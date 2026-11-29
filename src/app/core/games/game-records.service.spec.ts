@@ -175,6 +175,52 @@ describe('GameRecordsService', () => {
     );
   });
 
+  [1, 2, 3, 4].forEach((playerCount) => {
+    it(`saves a ${playerCount}-player Castle Combo game with a 3x3 grid`, async () => {
+      const service = TestBed.inject(GameRecordsService);
+      (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'castle-id' });
+      const playerNames = Array.from({ length: playerCount }, (_, index) => `Player ${index + 1}`);
+      const playerIds = playerNames.map((_, index) => index === 0 ? 'ada' : null);
+      const scores = playerNames.map((_, index) => ({
+        cardScores: [index + 1, 0, 0, 0, 0, 0, 0, 0, 0],
+        keys: 1,
+        gold: index,
+      }));
+
+      await service.saveCastleComboGame({
+        gameSlug: 'castle-combo',
+        playerNames,
+        playerIds,
+        scores,
+        totals: scores.map((score) => score.cardScores.reduce((sum, value) => sum + value, score.keys)),
+      });
+
+      expect(firebaseFirestoreApi.addDoc).toHaveBeenCalledWith(
+        jasmine.anything(),
+        jasmine.objectContaining({
+          playerNames,
+          playerIds,
+          scores,
+          winnerName: `Player ${playerCount}`,
+          winnerPlayerId: playerIds[playerCount - 1],
+        }),
+      );
+    });
+  });
+
+  it('requires authentication before saving Castle Combo', async () => {
+    authUser.set(null);
+    const service = TestBed.inject(GameRecordsService);
+
+    await expectAsync(service.saveCastleComboGame({
+      gameSlug: 'castle-combo',
+      playerNames: ['Solo'],
+      playerIds: [null],
+      scores: [{ cardScores: Array(9).fill(0), keys: 0, gold: 0 }],
+      totals: [0],
+    })).toBeRejectedWithError('Sign in before saving a game.');
+  });
+
   it('returns an empty history for signed-out users', async () => {
     authUser.set(null);
     const service = TestBed.inject(GameRecordsService);
@@ -216,7 +262,10 @@ describe('GameRecordsService', () => {
 
     expect(games[0].id).toBe('lost-id');
     expect(games[0].completedAt).toEqual(completedAt);
-    expect(games[1].roundScores).toEqual([[40, 20]]);
+    expect(games[1].gameSlug).toBe('sea-salt-paper');
+    if (games[1].gameSlug === 'sea-salt-paper') {
+      expect(games[1].roundScores).toEqual([[40, 20]]);
+    }
     expect(games[1].createdAt).toEqual(createdAt);
   });
 });
