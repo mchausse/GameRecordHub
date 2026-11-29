@@ -19,6 +19,7 @@ export class HistoryComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   roundDisplay(game: SavedGame, roundIndex: number): string {
+    if (game.gameSlug === 'castle-combo') return '';
     const round = game.roundScores[roundIndex];
     return Array.isArray(round)
       ? round.join('–')
@@ -29,6 +30,16 @@ export class HistoryComponent implements OnInit {
     return Array.isArray(game.totals)
       ? game.totals.join(' – ')
       : `${game.totals.player1} – ${game.totals.player2}`;
+  }
+
+  gameLabel(game: SavedGame): string {
+    if (game.gameSlug === 'lost-cities') {
+      return this.i18n.translate('Lost Cities · {{count}} expeditions', {
+        count: game.expeditionCount ?? 5,
+      });
+    }
+    if (game.gameSlug === 'castle-combo') return 'Castle Combo';
+    return 'Sea Salt & Paper';
   }
 
   dateDisplay(game: SavedGame): string {

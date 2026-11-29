@@ -44,6 +44,18 @@ describe('HistoryComponent', () => {
     expect(component.totalDisplay(sea)).toBe('40 – 20');
   });
 
+  it('labels and totals Castle Combo games without rounds', () => {
+    const component = TestBed.createComponent(HistoryComponent).componentInstance;
+    const castle = {
+      gameSlug: 'castle-combo',
+      totals: [42, 38],
+    } as unknown as SavedGame;
+
+    expect(component.gameLabel(castle)).toBe('Castle Combo');
+    expect(component.roundDisplay(castle, 0)).toBe('');
+    expect(component.totalDisplay(castle)).toBe('42 – 38');
+  });
+
   it('reports history loading failures', async () => {
     records.history.and.rejectWith(new Error('failed'));
     const fixture = TestBed.createComponent(HistoryComponent);

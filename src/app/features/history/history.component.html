@@ -7,17 +7,19 @@
   <section class="history-list">
     @for (game of games(); track game.id) {
       <article class="history-card">
-        <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'">{{ game.gameSlug === 'lost-cities' ? 'LC' : 'SS' }}</div>
+        <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'" [class.castle]="game.gameSlug === 'castle-combo'">{{ game.gameSlug === 'lost-cities' ? 'LC' : game.gameSlug === 'castle-combo' ? 'CC' : 'SS' }}</div>
         <div class="summary">
-          <p class="tag">{{ game.gameSlug === 'lost-cities' ? ('Lost Cities · {{count}} expeditions' | translate:{ count: game.expeditionCount ?? 5 }) : 'Sea Salt & Paper' }}</p>
+          <p class="tag">{{ gameLabel(game) }}</p>
           <h2>{{ game.playerNames.join(' vs ') }}</h2>
           <p>{{ dateDisplay(game) }} · {{ game.winnerName === 'Tie' ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
         </div>
-        <div class="rounds">
-          @for (round of game.roundScores; track $index) {
-            <span>R{{ $index + 1 }}<b>{{ roundDisplay(game, $index) }}</b></span>
-          }
-        </div>
+        @if (game.gameSlug !== 'castle-combo') {
+          <div class="rounds">
+            @for (round of game.roundScores; track $index) {
+              <span>R{{ $index + 1 }}<b>{{ roundDisplay(game, $index) }}</b></span>
+            }
+          </div>
+        }
         <div class="total"><span>{{ 'Total' | translate }}</span><strong>{{ totalDisplay(game) }}</strong></div>
       </article>
     }

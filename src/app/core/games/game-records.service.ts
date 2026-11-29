@@ -7,12 +7,14 @@ import { AuthService } from '../auth/auth.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
 import { LostCitiesExpeditionCount, SavedLostCitiesGame } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
+import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
   expeditionCount: LostCitiesExpeditionCount;
 };
 export type NewSeaSaltPaperGame = Omit<SavedSeaSaltPaperGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame;
+export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
+export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame;
 
 @Injectable({ providedIn: 'root' })
 export class GameRecordsService {
@@ -60,6 +62,27 @@ export class GameRecordsService {
       createdAt: firebaseFirestoreApi.serverTimestamp(),
       completedAt: firebaseFirestoreApi.serverTimestamp(),
     });
+    return reference.id;
+  }
+
+  async saveCastleComboGame(game: NewCastleComboGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+
+    const winnerIndex = determineCastleComboWinner(game.scores);
+    const winnerName = winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex];
+    const playerIds = game.playerIds ?? game.playerNames.map(() => null);
+    const reference = await firebaseFirestoreApi.addDoc(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
+        ...game,
+        playerIds,
+        ownerUid: user.uid,
+        winnerName,
+        winnerPlayerId: winnerIndex === null ? null : playerIds[winnerIndex] ?? null,
+        createdAt: firebaseFirestoreApi.serverTimestamp(),
+        completedAt: firebaseFirestoreApi.serverTimestamp(),
+      },
+    );
     return reference.id;
   }
 
