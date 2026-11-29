@@ -11,6 +11,10 @@ rules_version = '2';
 // Cities requires 2 players/3 rounds; Sea Salt & Paper permits 2-4 players and
 // 1-20 manually entered rounds. Castle Combo permits 1-4 players with exactly
 // 9 integer card scores per player plus bounded Keys and Gold values.
+// Concordia permits 2-5 players, calculated or manual deity scores, card
+// holders and totals, with the Praefectus Magnus deciding tied scores.
+// Concordia scores are immutable per-player documents in games/{gameId}/scores/{index},
+// created atomically with the game and containing bounded deity points.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
@@ -54,11 +58,15 @@ service cloud.firestore {
         && (playerCount < 2 || isValidPlayerReference(uid, playerIds, 1))
         && (playerCount < 3 || isValidPlayerReference(uid, playerIds, 2))
         && (playerCount < 4 || isValidPlayerReference(uid, playerIds, 3))
+        && (playerCount < 5 || isValidPlayerReference(uid, playerIds, 4))
         && (playerCount < 2 || playerIds[1] == null || playerIds[1] != playerIds[0])
         && (playerCount < 3 || playerIds[2] == null
           || (playerIds[2] != playerIds[0] && playerIds[2] != playerIds[1]))
         && (playerCount < 4 || playerIds[3] == null
-          || (playerIds[3] != playerIds[0] && playerIds[3] != playerIds[1] && playerIds[3] != playerIds[2]));
+          || (playerIds[3] != playerIds[0] && playerIds[3] != playerIds[1] && playerIds[3] != playerIds[2]))
+        && (playerCount < 5 || playerIds[4] == null
+          || (playerIds[4] != playerIds[0] && playerIds[4] != playerIds[1]
+            && playerIds[4] != playerIds[2] && playerIds[4] != playerIds[3]));
     }
     function isScorePair(score, minScore, maxScore) {
       return score is map
@@ -235,6 +243,78 @@ service cloud.firestore {
         && data.completedAt is timestamp && data.completedAt == request.time;
     }
 
+    function concordiaManualScore(score) {
+      return score is map
+        && score.keys().hasOnly(['vesta','jupiter','saturnus','mercurius','mars','minerva'])
+        && score.keys().hasAll(['vesta','jupiter','saturnus','mercurius','mars','minerva'])
+        && score.vesta is int && score.vesta >= 0 && score.vesta <= 65520
+        && score.jupiter is int && score.jupiter >= 0 && score.jupiter <= 65520
+        && score.saturnus is int && score.saturnus >= 0 && score.saturnus <= 65520
+        && score.mercurius is int && score.mercurius >= 0 && score.mercurius <= 65520
+        && score.mars is int && score.mars >= 0 && score.mars <= 65520
+        && score.minerva is int && score.minerva >= 0 && score.minerva <= 65520;
+    }
+    function concordiaManualTotal(score) {
+      return score.vesta + score.jupiter + score.saturnus + score.mercurius + score.mars + score.minerva;
+    }
+    function concordiaPlayer(data, uid, gameId, index) {
+      let name = data.playerNames[index];
+      return name is string && name.size() >= 1 && name.size() <= 50
+        && data.totals[index] is int && data.totals[index] >= 0 && data.totals[index] <= 393127
+        && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.baseTotal
+          + (data.concordiaHolder == index ? 7 : 0) == data.totals[index]
+        && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.createdAt == request.time;
+    }
+    function concordiaBeats(data, winningScore, distance, other, count) {
+      return winningScore > data.totals[other]
+        || (winningScore == data.totals[other]
+          && distance <= (data.praefectusHolder - other + count) % count);
+    }
+    function concordiaWinner(data) {
+      let n = data.playerNames.size();
+      let index = data.winnerIndex;
+      let winningScore = data.totals[index];
+      let distance = (data.praefectusHolder - index + n) % n;
+      return data.winnerName == data.playerNames[index] && data.winnerPlayerId == data.playerIds[index]
+        && concordiaBeats(data, winningScore, distance, 0, n) && concordiaBeats(data, winningScore, distance, 1, n)
+        && (n < 3 || concordiaBeats(data, winningScore, distance, 2, n))
+        && (n < 4 || concordiaBeats(data, winningScore, distance, 3, n))
+        && (n < 5 || concordiaBeats(data, winningScore, distance, 4, n));
+    }
+    function isValidConcordiaGame(data, uid, gameId) {
+      let count = data.playerNames.size();
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','scoringMode','totals','concordiaHolder','praefectusHolder','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','scoringMode','totals','concordiaHolder','praefectusHolder','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.ownerUid == uid && data.gameSlug == 'concordia'
+        && data.playerNames is list && count >= 2 && count <= 5
+        && data.scoringMode in ['manual','calculated']
+        && data.totals is list && data.totals.size() == count
+        && data.concordiaHolder is int && data.concordiaHolder >= 0 && data.concordiaHolder < count
+        && data.praefectusHolder is int && data.praefectusHolder >= 0 && data.praefectusHolder < count
+        && data.winnerIndex is int && data.winnerIndex >= 0 && data.winnerIndex < count
+        && data.playerIds is list && data.playerIds.size() == count
+        && concordiaPlayer(data, uid, gameId, 0) && concordiaPlayer(data, uid, gameId, 1)
+        && (count < 3 || concordiaPlayer(data, uid, gameId, 2))
+        && (count < 4 || concordiaPlayer(data, uid, gameId, 3))
+        && (count < 5 || concordiaPlayer(data, uid, gameId, 4))
+        && concordiaWinner(data)
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.completedAt is timestamp && data.completedAt == request.time;
+    }
+    function concordiaScoreMatchesParent(uid, gameId, data) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      let id = parent.playerIds[data.index];
+      return parent.gameSlug == 'concordia'
+        && data.index < parent.playerNames.size()
+        && isValidPlayerReference(uid, parent.playerIds, data.index)
+        && (id == null || ((data.index < 1 || id != parent.playerIds[0])
+          && (data.index < 2 || id != parent.playerIds[1])
+          && (data.index < 3 || id != parent.playerIds[2])
+          && (data.index < 4 || id != parent.playerIds[3])))
+        && data.baseTotal is int && data.baseTotal == concordiaManualTotal(data.score)
+        && data.baseTotal + (parent.concordiaHolder == data.index ? 7 : 0) == parent.totals[data.index];
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data, uid)
@@ -255,10 +335,29 @@ service cloud.firestore {
       match /games/{gameId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) &&
-          (isValidLostCitiesGame(request.resource.data, uid)
-            || isValidSeaSaltPaperGame(request.resource.data, uid)
-            || isValidCastleComboGame(request.resource.data, uid));
+          (request.resource.data.gameSlug == 'concordia'
+            ? isValidConcordiaGame(request.resource.data, uid, gameId)
+            : request.resource.data.gameSlug == 'lost-cities'
+              ? isValidLostCitiesGame(request.resource.data, uid)
+              : request.resource.data.gameSlug == 'sea-salt-paper'
+                ? isValidSeaSaltPaperGame(request.resource.data, uid)
+                : isValidCastleComboGame(request.resource.data, uid));
         allow update: if false;
+
+        match /scores/{scoreId} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
+            && request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
+            && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0 && request.resource.data.index < 5
+            && scoreId == string(request.resource.data.index)
+            && concordiaManualScore(request.resource.data.score)
+            && concordiaScoreMatchesParent(uid, gameId, request.resource.data);
+          allow update, delete: if false;
+        }
       }
     }
 

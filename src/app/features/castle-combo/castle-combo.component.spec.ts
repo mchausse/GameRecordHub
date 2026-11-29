@@ -52,6 +52,90 @@ describe('CastleComboComponent', () => {
     expect(component.currentPlayer()).toBe(0);
   });
 
+  [1, 2, 3, 4].forEach((count) => {
+    it(`clears scores and resources for each of ${count} players before saving`, async () => {
+      component.updatePlayerCount(count);
+      for (let player = 0; player < count; player++) {
+        component.updateCardScore(player, 0, 12);
+        component.updateKeys(player, 3);
+        component.updateGold(player, 4);
+      }
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (let player = 0; player < count; player++) {
+        component.currentPlayer.set(player);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host = fixture.nativeElement as HTMLElement;
+        const inputs = [
+          host.querySelector<HTMLInputElement>('.castle-grid input')!,
+          ...Array.from(host.querySelectorAll<HTMLInputElement>('.extras input')),
+        ];
+        for (const input of inputs) {
+          input.dispatchEvent(new Event('focus'));
+          fixture.detectChanges();
+          await fixture.whenStable();
+          fixture.detectChanges();
+          expect(input.value).toBe('');
+          input.dispatchEvent(new Event('blur'));
+          expect(input.value).toBe('0');
+        }
+        expect(component.scores()[player].cardScores[0]).toBe(0);
+        expect(component.scores()[player].keys).toBe(0);
+        expect(component.scores()[player].gold).toBe(0);
+      }
+      await component.saveGame();
+      const saved = records.saveCastleComboGame.calls.mostRecent().args[0];
+      expect(saved.scores.length).toBe(count);
+      expect(saved.scores.every((score) => score.cardScores[0] === 0 && score.keys === 0 && score.gold === 0)).toBeTrue();
+    });
+  });
+
+  it('clears temporary names and keeps typed replacements', async () => {
+    await fixture.whenStable();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.name-row input')!;
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+    expect(component.playerNames()[0]).toBe('');
+    input.value = 'Alex';
+    input.dispatchEvent(new Event('input'));
+    expect(component.playerNames()[0]).toBe('Alex');
+  });
+
+  it('accepts a negative card score after clearing', async () => {
+    component.updateCardScore(0, 0, 12);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.castle-grid input')!;
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    input.value = '-4';
+    input.dispatchEvent(new Event('input'));
+    expect(component.playerTotal(0)).toBe(-4);
+    await component.saveGame();
+    expect(records.saveCastleComboGame.calls.mostRecent().args[0].scores[0].cardScores[0]).toBe(-4);
+  });
+
+  it('clears an initial zero and saves a cleared score without requiring blur', async () => {
+    component.updateCardScore(0, 0, 9);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.castle-grid input');
+    inputs[1].dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(inputs[1].value).toBe('');
+    inputs[1].dispatchEvent(new Event('blur'));
+    inputs[0].dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(inputs[0].value).toBe('');
+    await component.saveGame();
+    expect(records.saveCastleComboGame.calls.mostRecent().args[0].scores[0].cardScores[0]).toBe(0);
+  });
+
   it('calculates card, Key, and Gold-tiebreak winners', () => {
     component.updatePlayerCount(2);
     component.updateCardScore(0, 0, 12);

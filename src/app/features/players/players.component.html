@@ -62,7 +62,7 @@
         <article>
           <span class="result">{{ gameResult(game, selectedPlayerId()!) }}</span>
           <div>
-            <strong>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : 'Sea Salt & Paper' }}</strong>
+            <strong>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'concordia' ? 'Concordia' : 'Sea Salt & Paper' }}</strong>
             <p>{{ game.playerNames.join(' vs ') }}</p>
           </div>
           <time [attr.datetime]="game.completedAt.toISOString()">{{ i18n.formatDate(game.completedAt) }}</time>

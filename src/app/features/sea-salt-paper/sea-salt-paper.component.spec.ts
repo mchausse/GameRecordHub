@@ -68,6 +68,60 @@ describe('SeaSaltPaperComponent', () => {
         expect(cell.querySelector('input')?.getAttribute('inputmode')).toBe('numeric');
       });
     });
+
+    it(`clears edited scores for all ${playerCount} players and saves zeros for blanks`, async () => {
+      component.updatePlayerCount(playerCount);
+      for (let index = 0; index < playerCount; index++) component.updateScore(0, index, 10 + index);
+      component.addRound();
+      component.updateScore(1, 0, 40);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.score-sheet tbody tr:first-child input');
+      for (const [index, input] of Array.from(inputs).entries()) {
+        input.dispatchEvent(new Event('focus'));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(input.value).toBe('');
+        expect(component.rounds()[0][index]).toBe(0);
+        input.dispatchEvent(new Event('blur'));
+        expect(input.value).toBe('0');
+      }
+
+      await component.saveGame();
+      expect(records.saveSeaSaltPaperGame).toHaveBeenCalledWith(jasmine.objectContaining({
+        roundScores: [Array(playerCount).fill(0), [40, ...Array(playerCount - 1).fill(0)]],
+      }));
+    });
+  });
+
+  it('updates scores after clearing and accepts zero', async () => {
+    component.updateScore(0, 0, 15);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.score-sheet tbody input')!;
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    input.value = '7';
+    input.dispatchEvent(new Event('input'));
+    expect(component.activeTotals[0]).toBe(7);
+    input.value = '0';
+    input.dispatchEvent(new Event('input'));
+    expect(component.activeTotals[0]).toBe(0);
+  });
+
+  it('clears temporary names and keeps typed replacements', async () => {
+    await fixture.whenStable();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.name-row input')!;
+    input.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+    expect(component.playerNames()[0]).toBe('');
+    input.value = 'Alex';
+    input.dispatchEvent(new Event('input'));
+    expect(component.playerNames()[0]).toBe('Alex');
   });
 
   it('adds, updates, and totals rounds', () => {

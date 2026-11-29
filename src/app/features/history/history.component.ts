@@ -19,7 +19,7 @@ export class HistoryComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   roundDisplay(game: SavedGame, roundIndex: number): string {
-    if (game.gameSlug === 'castle-combo') return '';
+    if (game.gameSlug === 'castle-combo' || game.gameSlug === 'concordia') return '';
     const round = game.roundScores[roundIndex];
     return Array.isArray(round)
       ? round.join('–')
@@ -39,6 +39,7 @@ export class HistoryComponent implements OnInit {
       });
     }
     if (game.gameSlug === 'castle-combo') return 'Castle Combo';
+    if (game.gameSlug === 'concordia') return 'Concordia';
     return 'Sea Salt & Paper';
   }
 

@@ -18,6 +18,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 import { environment } from '../../../environments/environment';
@@ -43,4 +44,5 @@ export const firebaseFirestoreApi = {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 };

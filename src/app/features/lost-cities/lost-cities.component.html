@@ -19,6 +19,7 @@
       </label>
       @if (!playerIds[$index]) {
         <input
+          appClearOnFocus
           [(ngModel)]="playerNames[$index]"
           maxlength="50"
           [attr.aria-label]="('Player {{number}} name' | translate:{ number: $index + 1 })">

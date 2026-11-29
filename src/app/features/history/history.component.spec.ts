@@ -56,6 +56,14 @@ describe('HistoryComponent', () => {
     expect(component.totalDisplay(castle)).toBe('42 – 38');
   });
 
+  it('labels Concordia games without rounds', () => {
+    const component = TestBed.createComponent(HistoryComponent).componentInstance;
+    const game = { gameSlug: 'concordia', totals: [10, 20, 30, 40, 50] } as SavedGame;
+    expect(component.gameLabel(game)).toBe('Concordia');
+    expect(component.roundDisplay(game, 0)).toBe('');
+    expect(component.totalDisplay(game)).toBe('10 – 20 – 30 – 40 – 50');
+  });
+
   it('reports history loading failures', async () => {
     records.history.and.rejectWith(new Error('failed'));
     const fixture = TestBed.createComponent(HistoryComponent);
