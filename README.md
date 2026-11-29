@@ -82,7 +82,8 @@ Complete these one-time steps before the first workflow run:
 
 SonarQube Cloud calculates technical debt from code smells and reports both
 covered and uncovered source lines. Generated reports in `coverage/` are not
-committed.
+committed. Translation dictionaries are excluded from duplication detection
+because their shared keys are intentional; they remain included in code analysis.
 
 ## Deploy Firebase resources
 
