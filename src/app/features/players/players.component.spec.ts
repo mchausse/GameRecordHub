@@ -19,7 +19,11 @@ describe('PlayersComponent', () => {
     players = jasmine.createSpyObj<PlayersService>('PlayersService', ['list', 'create', 'rename']);
     records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['history']);
     players.list.and.resolveTo([player]);
-    players.create.and.resolveTo('grace');
+    players.create.and.callFake(async ({ name }) => ({
+      ...player,
+      id: 'grace',
+      name,
+    }));
     players.rename.and.resolveTo();
     records.history.and.resolveTo([]);
 
@@ -43,13 +47,34 @@ describe('PlayersComponent', () => {
   it('creates and refreshes a player', async () => {
     const fixture = TestBed.createComponent(PlayersComponent);
     const component = fixture.componentInstance;
+    await component.ngOnInit();
     component.newPlayerName = 'Grace';
-    players.list.and.resolveTo([player, { ...player, id: 'grace', name: 'Grace' }]);
-
     await component.createPlayer();
 
     expect(players.create).toHaveBeenCalledWith({ name: 'Grace' });
     expect(component.selectedPlayerId()).toBe('grace');
+    expect(component.players().map(({ name }) => name)).toEqual(['Ada', 'Grace']);
+  });
+
+  it('updates the rendered player list after the add button submits', async () => {
+    const fixture = TestBed.createComponent(PlayersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('.create-player input') as HTMLInputElement;
+    input.value = 'Grace';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.create-player button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const names = Array.from(
+      fixture.nativeElement.querySelectorAll('.player-select strong') as NodeListOf<HTMLElement>,
+      (element) => element.textContent?.trim(),
+    );
+    expect(names).toEqual(['Ada', 'Grace']);
   });
 
   it('renames a player and refreshes the draft', async () => {

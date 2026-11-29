@@ -70,8 +70,8 @@ export class PlayersComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     try {
-      const id = await this.playersService.create({ name: this.newPlayerName });
-      await this.refreshPlayers(id);
+      const player = await this.playersService.create({ name: this.newPlayerName });
+      this.addPlayerLocally(player);
       this.newPlayerName = '';
     } catch (error) {
       this.error.set(error instanceof Error ? this.i18n.translate(error.message) : this.i18n.translate('Unable to create this player. Please try again.'));
@@ -106,5 +106,13 @@ export class PlayersComponent implements OnInit {
     this.players.set(players);
     this.selectedPlayerId.set(selectedId);
     this.draftNames.set(Object.fromEntries(players.map((player) => [player.id, player.name])));
+  }
+
+  private addPlayerLocally(player: SavedPlayer): void {
+    const players = [...this.players(), player]
+      .sort((left, right) => left.name.localeCompare(right.name));
+    this.players.set(players);
+    this.selectedPlayerId.set(player.id);
+    this.draftNames.set(Object.fromEntries(players.map((saved) => [saved.id, saved.name])));
   }
 }
