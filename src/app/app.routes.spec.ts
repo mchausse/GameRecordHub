@@ -1,0 +1,22 @@
+import { TestBed } from '@angular/core/testing';
+import { routes } from './app.routes';
+import { CastleComboComponent } from './features/castle-combo/castle-combo.component';
+import { ConcordiaComponent } from './features/concordia/concordia.component';
+import { LostCitiesComponent } from './features/lost-cities/lost-cities.component';
+import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
+
+describe('game routes', () => {
+  [
+    { path: 'games/castle-combo', component: CastleComboComponent },
+    { path: 'games/concordia', component: ConcordiaComponent },
+    { path: 'games/lost-cities', component: LostCitiesComponent },
+    { path: 'games/sea-salt-paper', component: SeaSaltPaperComponent },
+  ].forEach(({ path, component }) => {
+    it(`loads ${path}`, async () => {
+      const route = routes.find((candidate) => candidate.path === path);
+      expect(route?.loadComponent).toBeDefined();
+      const loaded = await TestBed.runInInjectionContext(() => route!.loadComponent!());
+      expect(loaded).toBe(component);
+    });
+  });
+});
