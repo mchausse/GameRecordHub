@@ -32,7 +32,7 @@ export class PlayersService {
     });
   }
 
-  async create(player: NewSavedPlayer): Promise<string> {
+  async create(player: NewSavedPlayer): Promise<SavedPlayer> {
     const user = this.auth.user();
     if (!user) throw new Error('Sign in to manage players.');
     const name = this.validName(player.name);
@@ -45,7 +45,14 @@ export class PlayersService {
         updatedAt: firebaseFirestoreApi.serverTimestamp(),
       },
     );
-    return reference.id;
+    const now = new Date();
+    return {
+      id: reference.id,
+      ownerUid: user.uid,
+      name,
+      createdAt: now,
+      updatedAt: now,
+    };
   }
 
   async rename(playerId: string, name: string): Promise<void> {

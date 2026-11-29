@@ -65,13 +65,18 @@ describe('PlayersService', () => {
     (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'ada' });
     const service = TestBed.inject(PlayersService);
 
-    await service.create({ name: '  Ada  ' });
+    const player = await service.create({ name: '  Ada  ' });
     await service.rename('ada', '  Ada Lovelace ');
 
     expect(firebaseFirestoreApi.addDoc).toHaveBeenCalledWith(
       jasmine.anything(),
       jasmine.objectContaining({ ownerUid: 'user-1', name: 'Ada' }),
     );
+    expect(player).toEqual(jasmine.objectContaining({
+      id: 'ada',
+      ownerUid: 'user-1',
+      name: 'Ada',
+    }));
     expect(firebaseFirestoreApi.updateDoc as jasmine.Spy).toHaveBeenCalledWith(
       jasmine.anything(),
       jasmine.objectContaining({ name: 'Ada Lovelace' }),
