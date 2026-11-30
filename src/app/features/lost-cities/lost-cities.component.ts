@@ -8,6 +8,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { ClearOnFocusDirective } from '../../shared/clear-on-focus.directive';
 import {
   CARD_VALUES,
   ExpeditionId,
@@ -20,7 +21,7 @@ import {
 
 @Component({
   selector: 'app-lost-cities',
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective],
   templateUrl: './lost-cities.component.html',
   styleUrl: './lost-cities.component.scss',
 })

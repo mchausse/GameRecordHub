@@ -35,6 +35,7 @@
       </label>
       @if (!playerIds()[$index]) {
         <input
+          appClearOnFocus
           [ngModel]="name"
           (ngModelChange)="updateName($index, $event)"
           maxlength="50"
@@ -72,6 +73,7 @@
       <label>
         <span>{{ 'Row {{row}}, column {{column}}' | translate:{ row: cardRow($index), column: cardColumn($index) } }}</span>
         <input
+          appClearOnFocus
           type="number"
           inputmode="numeric"
           min="-99"
@@ -86,12 +88,12 @@
   <div class="extras">
     <label>
       {{ 'Leftover Keys' | translate }}
-      <input type="number" inputmode="numeric" min="0" max="99" [ngModel]="scores()[currentPlayer()].keys" (ngModelChange)="updateKeys(currentPlayer(), $event)">
+      <input appClearOnFocus type="number" inputmode="numeric" min="0" max="99" [ngModel]="scores()[currentPlayer()].keys" (ngModelChange)="updateKeys(currentPlayer(), $event)">
       <small>{{ 'Each Key adds 1 point.' | translate }}</small>
     </label>
     <label>
       {{ 'Leftover Gold' | translate }}
-      <input type="number" inputmode="numeric" min="0" max="999" [ngModel]="scores()[currentPlayer()].gold" (ngModelChange)="updateGold(currentPlayer(), $event)">
+      <input appClearOnFocus type="number" inputmode="numeric" min="0" max="999" [ngModel]="scores()[currentPlayer()].gold" (ngModelChange)="updateGold(currentPlayer(), $event)">
       <small>{{ 'Gold breaks tied scores; otherwise it scores 0.' | translate }}</small>
     </label>
   </div>

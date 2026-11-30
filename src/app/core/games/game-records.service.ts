@@ -8,13 +8,15 @@ import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
 import { LostCitiesExpeditionCount, SavedLostCitiesGame } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
 import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
+import { SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
   expeditionCount: LostCitiesExpeditionCount;
 };
 export type NewSeaSaltPaperGame = Omit<SavedSeaSaltPaperGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
 export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame;
+export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'ownerUid'>;
+export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame;
 
 @Injectable({ providedIn: 'root' })
 export class GameRecordsService {
@@ -86,6 +88,32 @@ export class GameRecordsService {
     return reference.id;
   }
 
+  async saveConcordiaGame(game: NewConcordiaGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+    const winnerIndex = determineConcordiaWinner(game.totals, game.praefectusHolder);
+    const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'));
+    const batch = firebaseFirestoreApi.writeBatch(firestore);
+    const { scores, ...summary } = game;
+    batch.set(reference, {
+        ...summary,
+        ownerUid: user.uid,
+        winnerIndex,
+        winnerName: game.playerNames[winnerIndex],
+        winnerPlayerId: game.playerIds[winnerIndex],
+        createdAt: firebaseFirestoreApi.serverTimestamp(),
+        completedAt: firebaseFirestoreApi.serverTimestamp(),
+      });
+    scores.forEach((score, index) => {
+      batch.set(firebaseFirestoreApi.doc(reference, 'scores', String(index)), {
+        score, index, baseTotal: game.totals[index] - (game.concordiaHolder === index ? 7 : 0),
+        createdAt: firebaseFirestoreApi.serverTimestamp(),
+      });
+    });
+    await batch.commit();
+    return reference.id;
+  }
+
   async history(): Promise<SavedGame[]> {
     const user = this.auth.user();
     if (!user) return [];
@@ -95,20 +123,28 @@ export class GameRecordsService {
       firebaseFirestoreApi.orderBy('completedAt', 'desc'),
     ));
 
-    return result.docs
-      .map((snapshot) => {
+    return Promise.all(result.docs
+      .map(async (snapshot) => {
         const data = snapshot.data();
         const roundScores = data['roundScores'] as StoredSeaSaltRound[];
+        const concordiaScores = data['gameSlug'] === 'concordia'
+          ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
+            const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
+            if (!score.exists()) throw new Error('A Concordia score is missing.');
+            return score.data()['score'];
+          }))
+          : null;
         return {
           ...data,
           ...(data['gameSlug'] === 'sea-salt-paper'
             ? { roundScores: fromStoredSeaSaltRounds(roundScores) }
             : {}),
+          ...(concordiaScores ? { scores: concordiaScores } : {}),
           id: snapshot.id,
           completedAt: (data['completedAt'] as Timestamp).toDate(),
           createdAt: (data['createdAt'] as Timestamp).toDate(),
         } as SavedGame;
-      });
+      }));
   }
 
 }

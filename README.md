@@ -82,7 +82,8 @@ Complete these one-time steps before the first workflow run:
 
 SonarQube Cloud calculates technical debt from code smells and reports both
 covered and uncovered source lines. Generated reports in `coverage/` are not
-committed.
+committed. Translation dictionaries are excluded from duplication detection
+because their shared keys are intentional; they remain included in code analysis.
 
 ## Deploy Firebase resources
 
@@ -99,9 +100,10 @@ npx -y firebase-tools@latest deploy --only hosting
 - Google Sign-in with a dedicated login page
 - Runtime language selection for Canadian/American/UK English, Canadian/European
   French, Spanish, and German
-- Supported-games library for Lost Cities and Sea Salt & Paper
+- Supported-games library for Lost Cities, Sea Salt & Paper, Castle Combo, and Concordia
 - Official 2-player, 3-round Lost Cities score sheet
 - Sea Salt & Paper round table for 2–4 players with automatic totals
+- Concordia base-game scoring for 2–5 players, calculated or entered manually by deity
 - Automatic expedition scoring, including investment multipliers and the 8-card +20 bonus
 - Immutable completed-game history under the signed-in user's private `users/{uid}/games` collection
 
@@ -110,6 +112,29 @@ selection and formatting, while each language dictionary is maintained in its
 own typed file. The selected locale is persisted in local storage and regional
 date formatting uses the matching `Intl` locale. `en-UK` is accepted as an alias
 for the standard `en-GB` identifier.
+
+### Concordia scoring
+
+The base game supports 2–5 players. Enter players in clockwise seating order.
+Calculate scores from coins, goods, houses, colonists and cards, or enter final
+points for each deity manually. For Minerva, enter the sum of the values printed
+on the relevant specialist cards for each good. Both entry modes retain their
+own drafts when switching. The Concordia card adds 7 points separately in both
+modes. Saved games retain the selected mode and final points by deity, not the
+individual game pieces used in the calculation. Ties are awarded to the Praefectus Magnus holder or the next tied player
+who would receive it, passing to the right (counterclockwise).
+
+Rules: [Concordia rules summary](https://www.ultraboardgames.com/concordia/game-rules.php).
+Concordia's per-player deity breakdowns are stored atomically in score
+subcollection documents; deleting a game document does not automatically delete
+its subcollection in Firestore.
+
+To exercise the Concordia Firestore rules against a local emulator (with Java
+and the Firebase CLI installed), run:
+
+```bash
+firebase emulators:exec --project demo-concordia --only firestore "node e2e/concordia-rules.mjs"
+```
 
 ### Lost Cities scoring
 

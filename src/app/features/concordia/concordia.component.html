@@ -1,0 +1,116 @@
+<header class="heading">
+  <div>
+    <p class="eyebrow">{{ 'Concordia · Base game' | translate }}</p>
+    <h1>{{ 'Score your empire.' | translate }}</h1>
+    <p>{{ 'Enter players in clockwise seating order, then score each deity.' | translate }}</p>
+  </div>
+  <a href="https://www.ultraboardgames.com/concordia/game-rules.php" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
+</header>
+
+<section class="setup">
+  <label>{{ 'Players' | translate }}
+    <select [ngModel]="playerCount()" (ngModelChange)="updatePlayerCount($event)">
+      @for (count of [2, 3, 4, 5]; track count) {
+        <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
+      }
+    </select>
+  </label>
+  <label>{{ 'Score entry' | translate }}
+    <select [ngModel]="scoringMode()" (ngModelChange)="scoringMode.set($event)">
+      <option value="calculated">{{ 'Calculate from game pieces' | translate }}</option>
+      <option value="manual">{{ 'Enter deity points' | translate }}</option>
+    </select>
+  </label>
+  <label>{{ 'Concordia card holder' | translate }}
+    <select [ngModel]="concordiaHolder()" (ngModelChange)="concordiaHolder.set($event)">
+      <option [ngValue]="null">{{ 'Select a player' | translate }}</option>
+      @for (name of activeNames; track $index) { <option [ngValue]="$index">{{ name }}</option> }
+    </select>
+  </label>
+  <label>{{ 'Praefectus Magnus holder' | translate }}
+    <select [ngModel]="praefectusHolder()" (ngModelChange)="praefectusHolder.set($event)">
+      <option [ngValue]="null">{{ 'Select a player' | translate }}</option>
+      @for (name of activeNames; track $index) { <option [ngValue]="$index">{{ name }}</option> }
+    </select>
+  </label>
+</section>
+
+<section class="name-row">
+  @for (name of activeNames; track $index) {
+    <div class="player-choice">
+      <label>{{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
+        @if (auth.user() && savedPlayers().length > 0) {
+          <select [ngModel]="playerIds()[$index] ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
+            <option value="">{{ 'Temporary player' | translate }}</option>
+            @for (player of savedPlayers(); track player.id) {
+              <option [value]="player.id" [disabled]="selectedByAnotherPlayer($index, player.id)">{{ player.name }}</option>
+            }
+          </select>
+        }
+      </label>
+      @if (!playerIds()[$index]) {
+        <input appClearOnFocus [ngModel]="name" (ngModelChange)="updateName($index, $event)" maxlength="50"
+          [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
+      } @else { <strong class="selected-player-name">{{ name }}</strong> }
+    </div>
+  }
+</section>
+
+<nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
+  @for (name of activeNames; track $index) {
+    <button type="button" [class.active]="currentPlayer() === $index" (click)="currentPlayer.set($index)">
+      <span>{{ name }}</span><strong>{{ playerTotal($index) }}</strong>
+    </button>
+  }
+</nav>
+
+<section class="score-panel">
+  <header><h2>{{ activeNames[currentPlayer()] }}</h2><strong>{{ playerTotal(currentPlayer()) }} {{ 'points' | translate }}</strong></header>
+  @if (scoringMode() === 'calculated') {
+    @let score = scores()[currentPlayer()];
+    <p class="hint">{{ 'Count all deity cards, including your starting cards.' | translate }}</p>
+    <div class="fields">
+      <label>{{ 'Coins (sestertii)' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="9999" [ngModel]="score.coins" (ngModelChange)="updateField('coins', $event)"></label>
+      <label>{{ 'Provinces with houses' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="12" [ngModel]="score.provinces" (ngModelChange)="updateField('provinces', $event)"></label>
+      <label>{{ 'Colonists on the board' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="6" [ngModel]="score.colonists" (ngModelChange)="updateField('colonists', $event)"></label>
+    </div>
+    <h3>{{ 'Goods, houses and Minerva cards' | translate }}</h3>
+    <p class="hint">{{ 'For each good, add up the values printed on your Minerva cards.' | translate }}</p>
+    @for (good of goods; track good) {
+      <div class="goods-row">
+        <strong>{{ good | translate }}</strong>
+        <label>{{ 'Goods' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="12" [ngModel]="score.goods[good]" (ngModelChange)="updateGood('goods', good, $event)"></label>
+        <label>{{ 'Houses' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="15" [ngModel]="score.houses[good]" (ngModelChange)="updateGood('houses', good, $event)"></label>
+        <label>{{ 'Minerva values' | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="65" [ngModel]="score.specialists[good]" (ngModelChange)="updateGood('specialists', good, $event)"></label>
+      </div>
+    }
+    <h3>{{ 'Deity cards' | translate }}</h3>
+    <div class="fields">
+      @for (god of gods; track god) {
+        <label>{{ god | translate }}<input appClearOnFocus type="number" inputmode="numeric" min="0" max="65" [ngModel]="score.cards[god]" (ngModelChange)="updateCards(god, $event)"></label>
+      }
+    </div>
+  }
+  <h3>{{ 'Points by deity' | translate }}</h3>
+  <div class="fields">
+    @for (category of categories; track category) {
+      <label>{{ category | translate }}
+        @if (scoringMode() === 'manual') {
+          <input appClearOnFocus type="number" inputmode="numeric" min="0" max="9999" [ngModel]="manualScores()[currentPlayer()][category]" (ngModelChange)="updateManual(category, $event)">
+        } @else { <output>{{ categoryTotal(category) }}</output> }
+      </label>
+    }
+  </div>
+  <p class="hint">{{ 'The Concordia card adds 7 points separately.' | translate }}</p>
+</section>
+
+<aside class="rules-note">{{ 'Ties go to the Praefectus Magnus holder or the next tied player to receive it, moving counterclockwise.' | translate }}</aside>
+<section class="complete-bar">
+  <div><span>{{ 'Current result' | translate }}</span>
+    <strong>{{ winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Select the Praefectus Magnus holder' | translate) }}</strong>
+  </div>
+  @if (auth.user()) {
+    <button type="button" (click)="saveGame()" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
+  } @else { <a class="sign-in-to-save" href="/login">{{ 'Sign in to save this game' | translate }}</a> }
+</section>
+@if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }

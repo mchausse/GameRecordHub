@@ -150,4 +150,9 @@ describe('PlayersComponent', () => {
     expect(component.error()).toContain('Unable to rename');
     expect(component.saving()).toBeFalse();
   });
+
+  it('shows a temporary Concordia winner as played, not tied', () => {
+    const component = TestBed.createComponent(PlayersComponent).componentInstance;
+    expect(component.gameResult({ gameSlug: 'concordia', winnerPlayerId: null } as never, 'ada')).toBe('Played');
+  });
 });

@@ -49,6 +49,23 @@ describe('LostCitiesComponent', () => {
     expect(component.score('player1', 'red')).toBe(-15);
   });
 
+  it('clears temporary names on focus and saves replacements', async () => {
+    await fixture.whenStable();
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.players input');
+    inputs.forEach((input, index) => {
+      input.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(input.value).toBe('');
+      expect(component.playerNames[index]).toBe('');
+      input.value = ['Alex', 'Sam'][index];
+      input.dispatchEvent(new Event('input'));
+    });
+    await component.saveGame();
+    expect(records.saveLostCitiesGame).toHaveBeenCalledWith(jasmine.objectContaining({
+      playerNames: ['Alex', 'Sam'],
+    }));
+  });
+
   it('saves stable IDs alongside editable temporary names', async () => {
     await component.ngOnInit();
     component.selectSavedPlayer(0, 'ada');

@@ -24,6 +24,7 @@
       </label>
       @if (!playerIds()[$index]) {
         <input
+          appClearOnFocus
           [ngModel]="name"
           (ngModelChange)="updateName($index, $event)"
           maxlength="50"
@@ -52,6 +53,7 @@
           @for (name of activeNames; track $index; let playerIndex = $index) {
             <td [attr.data-label]="name">
               <input
+                appClearOnFocus
                 type="number"
                 min="0"
                 max="99"

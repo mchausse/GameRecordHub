@@ -4,8 +4,6 @@ import { authGuard, guestGuard } from './auth.guard';
 import { GamesComponent } from './features/games/games.component';
 import { HistoryComponent } from './features/history/history.component';
 import { LoginComponent } from './features/login/login.component';
-import { LostCitiesComponent } from './features/lost-cities/lost-cities.component';
-import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
@@ -15,8 +13,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/castle-combo/castle-combo.component')
       .then(({ CastleComboComponent }) => CastleComboComponent),
   },
-  { path: 'games/lost-cities', component: LostCitiesComponent },
-  { path: 'games/sea-salt-paper', component: SeaSaltPaperComponent },
+  { path: 'games/lost-cities', loadComponent: () => import('./features/lost-cities/lost-cities.component')
+    .then(({ LostCitiesComponent }) => LostCitiesComponent) },
+  { path: 'games/sea-salt-paper', loadComponent: () => import('./features/sea-salt-paper/sea-salt-paper.component')
+    .then(({ SeaSaltPaperComponent }) => SeaSaltPaperComponent) },
+  {
+    path: 'games/concordia',
+    loadComponent: () => import('./features/concordia/concordia.component')
+      .then(({ ConcordiaComponent }) => ConcordiaComponent),
+  },
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
   {
     path: 'players',

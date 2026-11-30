@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase/firestore';
 import { AuthService } from '../auth/auth.service';
 import { firebaseFirestoreApi } from '../firebase/firebase';
 import { GameRecordsService, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
+import { emptyConcordiaManualScore } from '../../features/concordia/concordia.models';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
@@ -24,8 +25,35 @@ describe('GameRecordsService', () => {
         { provide: AuthService, useValue: { user: authUser.asReadonly() } },
       ],
     });
+
   });
 
+    for (const count of [2, 3, 4, 5]) {
+      for (const mode of ['calculated', 'manual'] as const) {
+        it(`persists ${mode} Concordia with ${count} players and the tiebreak winner`, async () => {
+          const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+          batch.commit.and.resolveTo();
+          spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'concordia-id' } as never);
+          spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+          const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+          const ids = names.map((_, i) => i === count - 1 ? 'winner' : null);
+          const scores = names.map((_, i) => ({ ...emptyConcordiaManualScore(), vesta: i >= 2 ? 7 : 0 }));
+          const totals = names.map((_, i) => i === 0 ? 0 : 7);
+          await TestBed.inject(GameRecordsService).saveConcordiaGame({
+            gameSlug: 'concordia', playerNames: names, playerIds: ids,
+            scoringMode: mode, scores, totals, concordiaHolder: 1, praefectusHolder: 0,
+          });
+          expect(batch.set).toHaveBeenCalledWith(
+            jasmine.anything(), jasmine.objectContaining({
+              scoringMode: mode, playerIds: ids, winnerName: names[count - 1], winnerPlayerId: 'winner',
+            }),
+          );
+          expect(batch.set).toHaveBeenCalledTimes(count + 1);
+          expect(batch.set.calls.argsFor(1)[1]).toEqual({ score: scores[0], index: 0, baseTotal: 0, createdAt: { timestamp: true } });
+          expect(batch.commit).toHaveBeenCalled();
+        });
+      }
+    }
   const lostCitiesGame = (player1: number, player2: number): NewLostCitiesGame => ({
     gameSlug: 'lost-cities',
     expeditionCount: 5,
@@ -227,6 +255,36 @@ describe('GameRecordsService', () => {
 
     expect(await service.history()).toEqual([]);
     expect(firebaseFirestoreApi.getDocs).not.toHaveBeenCalled();
+  });
+
+  it('hydrates Concordia deity scores from player documents in seat order', async () => {
+    const now = Timestamp.fromDate(new Date('2026-01-01'));
+    const scores = [{ ...emptyConcordiaManualScore(), vesta: 1 }, { ...emptyConcordiaManualScore(), mars: 2 }];
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [{ id: 'concordia', ref: {}, data: () => ({
+        gameSlug: 'concordia', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
+      }) }],
+    });
+
+    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
+    spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
+      exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
+    }) as never);
+    const [game] = await TestBed.inject(GameRecordsService).history();
+    expect(game.gameSlug).toBe('concordia');
+    if (game.gameSlug === 'concordia') expect(game.scores).toEqual(scores);
+  });
+
+  it('reports a missing Concordia score instead of returning incomplete history', async () => {
+    const now = Timestamp.fromDate(new Date('2026-01-01'));
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [{ id: 'concordia', ref: {}, data: () => ({
+        gameSlug: 'concordia', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
+      }) }],
+    });
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
+    spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
+    await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Concordia score is missing.');
   });
 
   it('hydrates both stored game formats and converts timestamps', async () => {

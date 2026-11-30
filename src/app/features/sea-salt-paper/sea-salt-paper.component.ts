@@ -8,11 +8,12 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.models';
 
 @Component({
   selector: 'app-sea-salt-paper',
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './sea-salt-paper.component.html',
   styleUrl: './sea-salt-paper.component.scss',
 })

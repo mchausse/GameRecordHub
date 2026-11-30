@@ -96,7 +96,7 @@ export class PlayersComponent implements OnInit {
   gameResult(game: SavedGame, playerId: string): string {
     return game.winnerPlayerId === playerId
       ? this.i18n.translate('Won')
-      : game.winnerPlayerId === null
+      : game.winnerPlayerId === null && game.gameSlug !== 'concordia'
         ? this.i18n.translate('Tied')
         : this.i18n.translate('Played');
   }
