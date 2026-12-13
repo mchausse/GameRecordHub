@@ -23,6 +23,11 @@ export const routes: Routes = [
       .then(({ ConcordiaComponent }) => ConcordiaComponent),
   },
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
+  {
+    path: 'leaderboards/:gameSlug', canActivate: [authGuard],
+    loadComponent: () => import('./features/leaderboard/leaderboard.component')
+      .then(({ LeaderboardComponent }) => LeaderboardComponent),
+  },
   { path: 'admin', canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/admin.component').then(({ AdminComponent }) => AdminComponent) },
   {

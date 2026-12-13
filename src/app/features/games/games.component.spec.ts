@@ -34,6 +34,21 @@ describe('GamesComponent', () => {
     expect(links[2].textContent).toContain('Castle Combo');
     expect(links[3].textContent).toContain('Concordia');
     expect(links[3].getAttribute('href')).toContain('/games/concordia');
+    const leaderboards = Array.from(element.querySelectorAll<HTMLAnchorElement>('.leaderboard-link'));
+    expect(leaderboards.map((link) => link.getAttribute('href'))).toEqual([
+      '/leaderboards/lost-cities', '/leaderboards/sea-salt-paper',
+      '/leaderboards/castle-combo', '/leaderboards/concordia',
+    ]);
+    expect(leaderboards[0].getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
+  });
+
+  it('underlines the leaderboard label without underlining its arrow', () => {
+    const links = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.leaderboard-link');
+    for (const link of links) {
+      expect(getComputedStyle(link).textDecorationLine).toBe('none');
+      expect(getComputedStyle(link.querySelector('.leaderboard-label')!).textDecorationLine).toBe('underline');
+      expect(getComputedStyle(link.querySelector('.arrow')!).textDecorationLine).toBe('none');
+    }
   });
 
   [
