@@ -21,6 +21,7 @@ describe('AnalyticsService', () => {
     sdk.isSupported.calls.reset();
     sdk.getAnalytics.calls.reset();
     sdk.logEvent.calls.reset();
+    sdk.logEvent.and.stub();
     sdk.isSupported.and.resolveTo(true);
     sdk.getAnalytics.and.returnValue({ app: firebaseApp });
     spyOn(analyticsApi, 'enabled').and.returnValue(true);
@@ -74,5 +75,14 @@ describe('AnalyticsService', () => {
     flushMicrotasks();
     expect(console.error).toHaveBeenCalledWith('Unable to initialize analytics.', error);
     expect(sdk.logEvent).not.toHaveBeenCalled();
+  }));
+
+  it('reports event logging failures without interrupting the app', fakeAsync(() => {
+    const error = new Error('Event unavailable');
+    sdk.logEvent.and.throwError(error);
+    spyOn(console, 'error');
+    TestBed.inject(AnalyticsService).saved('lost-cities');
+    flushMicrotasks();
+    expect(console.error).toHaveBeenCalledWith('Unable to record analytics event.', error);
   }));
 });

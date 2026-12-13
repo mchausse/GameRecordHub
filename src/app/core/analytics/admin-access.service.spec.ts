@@ -55,4 +55,31 @@ describe('AdminAccessService', () => {
     expect(allowed).toBeFalse();
     expect(getIdTokenResult).not.toHaveBeenCalled();
   }));
+
+  it('denies access and reports token errors', fakeAsync(() => {
+    const error = new Error('Token unavailable');
+    user.set({ getIdTokenResult: () => Promise.reject(error) });
+    spyOn(console, 'error');
+    const service = TestBed.inject(AdminAccessService);
+    let allowed = true;
+    void service.check().then(result => allowed = result);
+    TestBed.flushEffects();
+    flushMicrotasks();
+    expect(service.isAdmin()).toBeFalse();
+    expect(allowed).toBeFalse();
+    expect(console.error).toHaveBeenCalledWith('Unable to check admin access.', error);
+  }));
+
+  it('does not restore access when a previous user token resolves after sign-out', fakeAsync(() => {
+    let resolveToken!: (token: { claims: Record<string, unknown> }) => void;
+    const token = new Promise<{ claims: Record<string, unknown> }>(resolve => resolveToken = resolve);
+    user.set({ getIdTokenResult: () => token });
+    const service = TestBed.inject(AdminAccessService);
+    TestBed.flushEffects();
+    user.set(null);
+    TestBed.flushEffects();
+    resolveToken({ claims: { admin: true } });
+    flushMicrotasks();
+    expect(service.isAdmin()).toBeFalse();
+  }));
 });
