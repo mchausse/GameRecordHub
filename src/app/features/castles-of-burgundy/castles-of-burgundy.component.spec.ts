@@ -35,6 +35,18 @@ describe('CastlesOfBurgundyComponent', () => {
 
   afterEach(() => localStorage.removeItem('game-record-hub-locale'));
 
+  const scoringFields = [
+    { label: 'Score on the track before final scoring', points: 1 },
+    { label: 'Unsold goods tiles', points: 1 },
+    { label: 'Remaining Silverlings', points: 1 },
+    { label: 'Remaining workers', points: 0.5 },
+    { label: 'Tile 15: different sold goods types', points: 3 },
+    { label: 'Tiles 16–23: matching buildings', points: 4 },
+    { label: 'Tile 24: different animal types', points: 4 },
+    { label: 'Tile 25: sold goods tiles', points: 1 },
+    { label: 'Tile 26: colour bonus tiles', points: 2 },
+  ];
+
   it('restores the previous running score as the score-track value and saves a correction', async () => {
     const players = [emptyBurgundyPlayer(0), { ...emptyBurgundyPlayer(1), running: 9 }];
     records.loadDraft.and.resolveTo({ players, revision: 2 });
@@ -48,7 +60,7 @@ describe('CastlesOfBurgundyComponent', () => {
     component.currentPlayer.set(1);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.score-panel input')?.value).toBe('9');
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.score-panel:not([hidden]) input')?.value).toBe('9');
     component.setRunning(23);
     expect(component.players()[1].running).toBe(23);
     await component.saveDraft();
@@ -73,6 +85,48 @@ describe('CastlesOfBurgundyComponent', () => {
   });
 
   [2, 3, 4].forEach((count) => {
+    scoringFields.forEach(({ label, points }) => {
+      it(`scores each increment of ${label} independently for ${count} players`, async () => {
+        const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const component = fixture.componentInstance;
+        component.setPlayerCount(count);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const element = fixture.nativeElement as HTMLElement;
+
+        for (let index = 0; index < count; index++) {
+          component.currentPlayer.set(index);
+          fixture.detectChanges();
+          const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
+          const input = [...panel.querySelectorAll('label')]
+            .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
+          for (const value of [1, 2, index + 1]) {
+            input.value = String(value);
+            input.dispatchEvent(new Event('input'));
+            fixture.detectChanges();
+            expect(component.total(component.players()[index])).withContext(`${label}, player ${index + 1}, value ${value}`)
+              .toBe(Math.floor(value * points));
+            expect(panel.querySelector('header strong')?.textContent)
+              .toContain(`${Math.floor(value * points)} points`);
+          }
+        }
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(component.players().map((player) => component.total(player)))
+          .toEqual(Array.from({ length: count }, (_, index) => Math.floor((index + 1) * points)));
+        for (let index = 0; index < count; index++) {
+          component.currentPlayer.set(index);
+          fixture.detectChanges();
+          const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
+          const input = [...panel.querySelectorAll('label')]
+            .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
+          expect(input.value).withContext(`${label}, player ${index + 1}`).toBe(String(index + 1));
+        }
+      });
+    });
+
     it(`calculates final totals from the score track for ${count} players`, async () => {
       const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
       fixture.detectChanges();
@@ -82,7 +136,7 @@ describe('CastlesOfBurgundyComponent', () => {
       for (let index = 0; index < count; index++) {
         component.currentPlayer.set(index);
         fixture.detectChanges();
-        const element = fixture.nativeElement as HTMLElement;
+        const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.score-panel:not([hidden])')!;
         const input = (label: string, value: number) => {
           const field = [...element.querySelectorAll('label')]
             .find((item) => item.textContent?.includes(label))?.querySelector('input');
@@ -94,7 +148,7 @@ describe('CastlesOfBurgundyComponent', () => {
         input('Score on the track before final scoring', 100 + index);
         input('Unsold goods tiles', index + 1);
         input('Remaining workers', 5);
-        expect(element.querySelector('.score-panel header strong')?.textContent)
+        expect(element.querySelector('header strong')?.textContent)
           .toContain(String(103 + 2 * index));
       }
       const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -104,6 +158,114 @@ describe('CastlesOfBurgundyComponent', () => {
         .toEqual(Array.from({ length: count }, (_, index) => 103 + 2 * index));
       await component.saveDraft();
       expect(records.saveDraft).toHaveBeenCalledWith(component.players(), null);
+    });
+
+    scoringFields.forEach(({ label, points }) => it(`keeps invalid ${label} on its own player with ${count} players`, async () => {
+      const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      fixture.componentInstance.setPlayerCount(count);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const panels = element.querySelectorAll<HTMLElement>('.score-panel');
+      const field = (panel: HTMLElement) => [...panel.querySelectorAll('label')]
+        .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
+      const first = field(panels[0]);
+      const second = field(panels[1]);
+      const invalid = String(Number(first.max) + 1);
+      first.value = invalid;
+      first.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(first.getAttribute('aria-invalid')).toBe('true');
+      fixture.componentInstance.currentPlayer.set(1);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(second.value).toBe('0');
+      expect(first.value).toBe(invalid);
+      expect(fixture.componentInstance.total(fixture.componentInstance.players()[1])).toBe(0);
+      await fixture.componentInstance.saveDraft();
+      fixture.detectChanges();
+      expect(records.saveDraft).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.currentPlayer()).toBe(0);
+      expect(fixture.componentInstance.error()).toContain('Player 1');
+      expect(panels[0].hidden).toBeFalse();
+      first.value = '1';
+      first.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.invalidFields().size).toBe(0);
+      expect(first.getAttribute('aria-invalid')).toBeNull();
+      expect(fixture.componentInstance.total(fixture.componentInstance.players()[0])).toBe(Math.floor(points));
+      await fixture.componentInstance.saveDraft();
+      expect(records.saveDraft).toHaveBeenCalledTimes(1);
+    }));
+
+    it(`shows an invalid tie-break field on the correct player before saving ${count}-player progress`, async () => {
+      const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      component.setPlayerCount(count);
+      component.currentPlayer.set(count - 1);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
+      const input = [...panel.querySelectorAll('label')]
+        .find((item) => item.textContent?.includes('Empty estate spaces'))!.querySelector('input')!;
+      input.value = '38';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      component.currentPlayer.set(0);
+      fixture.detectChanges();
+      await component.saveDraft();
+      fixture.detectChanges();
+      expect(component.currentPlayer()).toBe(count - 1);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(panel.querySelector('.field-error')?.textContent).toContain('0 to 37');
+      expect(records.saveDraft).not.toHaveBeenCalled();
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(input.getAttribute('aria-invalid')).toBeNull();
+      await component.saveDraft();
+      expect(records.saveDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it(`locates a cleared scoring input and saves after it is corrected for ${count} players`, async () => {
+      const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      component.setPlayerCount(count);
+      component.currentPlayer.set(count - 1);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
+      const input = [...panel.querySelectorAll('label')]
+        .find((item) => item.textContent?.includes('Unsold goods tiles'))!.querySelector('input')!;
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      component.currentPlayer.set(0);
+      fixture.detectChanges();
+      await component.saveDraft();
+      fixture.detectChanges();
+      expect(component.currentPlayer()).toBe(count - 1);
+      expect(input.value).toBe('');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(records.saveDraft).not.toHaveBeenCalled();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(input);
+      input.value = '0';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await component.saveDraft();
+      expect(records.saveDraft).toHaveBeenCalledTimes(1);
     });
 
     [

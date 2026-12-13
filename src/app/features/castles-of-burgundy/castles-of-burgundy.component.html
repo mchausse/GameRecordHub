@@ -53,32 +53,42 @@
       }
     </nav>
 
-    <section class="score-panel">
-      <header><h2>{{ player.name }}</h2><strong>{{ total(player) }} {{ 'points' | translate }}</strong></header>
+    @for (scorePlayer of players(); track $index; let playerIndex = $index) {
+    <section class="score-panel" [hidden]="currentPlayer() !== playerIndex">
+      <header><h2>{{ scorePlayer.name }}</h2><strong>{{ total(scorePlayer) }} {{ 'points' | translate }}</strong></header>
       <div class="fields">
-        <label>{{ 'Score on the track before final scoring' | translate }}<input type="number" inputmode="numeric" min="0" max="9000" [ngModel]="player.running" (ngModelChange)="setRunning($event)"></label>
+        <label>{{ 'Score on the track before final scoring' | translate }}<input type="number" inputmode="numeric" min="0" max="9000" [ngModel]="scorePlayer.running" (ngModelChange)="setRunning($event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':running') ? 'true' : null">
+          @if (invalidFields().has(playerIndex + ':running')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: 9000 } }}</span> }
+        </label>
       </div>
 
       <h3>{{ 'Final scoring' | translate }}</h3>
       <p class="hint">{{ 'Enter knowledge counts only for tiles in this player’s estate.' | translate }}</p>
+      <p class="hint">{{ 'Each unsold good and Silverling scores 1 point; every 2 workers score 1 point.' | translate }}</p>
       <div class="fields">
         @for (field of finalFields; track field.key) {
-          <label>{{ field.label | translate }}<input type="number" min="0" [max]="field.max" [ngModel]="player.finalScore[field.key]" (ngModelChange)="setFinal(field.key, $event, field.max)"></label>
+          <label>{{ field.label | translate }}<input type="number" min="0" [max]="field.max" [ngModel]="scorePlayer.finalScore[field.key]" (ngModelChange)="setFinal(field.key, $event, field.max)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':' + field.key) ? 'true' : null">
+            @if (invalidFields().has(playerIndex + ':' + field.key)) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: field.max } }}</span> }
+          </label>
         }
       </div>
-      <p class="hint">{{ 'Final bonus' | translate }}: {{ finalPoints(player) }} · {{ 'Total' | translate }}: <strong>{{ total(player) }}</strong></p>
+      <p class="hint">{{ 'Final bonus' | translate }}: {{ finalPoints(scorePlayer) }} · {{ 'Total' | translate }}: <strong>{{ total(scorePlayer) }}</strong></p>
       <h3>{{ 'Tie-break details' | translate }}</h3>
       <div class="fields">
-        <label>{{ 'Empty estate spaces' | translate }}<input type="number" min="0" max="37" [ngModel]="player.emptySpaces" (ngModelChange)="setTieField('emptySpaces', $event)"></label>
+        <label>{{ 'Empty estate spaces' | translate }}<input type="number" min="0" max="37" [ngModel]="scorePlayer.emptySpaces" (ngModelChange)="setTieField('emptySpaces', $event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':emptySpaces') ? 'true' : null">
+          @if (invalidFields().has(playerIndex + ':emptySpaces')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: 37 } }}</span> }
+        </label>
         <label>{{ 'Final turn order (1 = first)' | translate }}
-          <select [ngModel]="player.finalTurnOrder" (ngModelChange)="setTieField('finalTurnOrder', $event)">
+          <select [ngModel]="scorePlayer.finalTurnOrder" (ngModelChange)="setTieField('finalTurnOrder', $event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':finalTurnOrder') ? 'true' : null">
             <option [ngValue]="null">{{ 'Select a position' | translate }}</option>
             @for (entry of players(); track $index) { <option [ngValue]="$index + 1">{{ $index + 1 }}</option> }
           </select>
+          @if (invalidFields().has(playerIndex + ':finalTurnOrder')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 1, max: playerCount } }}</span> }
         </label>
       </div>
       <p class="hint">{{ 'Ties go to the player with fewer empty estate spaces, then the player later in final turn order.' | translate }}</p>
     </section>
+    }
 
     <section class="complete-bar">
       <div><span>{{ 'Final result' | translate }}</span>

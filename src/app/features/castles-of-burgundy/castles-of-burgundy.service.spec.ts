@@ -37,24 +37,34 @@ describe('CastlesOfBurgundyService', () => {
       const service = TestBed.inject(CastlesOfBurgundyService);
       const players = Array.from({ length: count }, (_, index) => ({
         ...emptyBurgundyPlayer(index), running: 20, emptySpaces: 2, finalTurnOrder: index + 1,
-        finalScore: { ...emptyBurgundyPlayer(index).finalScore, workers: 5, unsoldGoods: index + 1 },
+        finalScore: {
+          unsoldGoods: index + 1, silverlings: index + 1, workers: 2 * index + 1,
+          knowledge15SoldTypes: index + 1, knowledge16To23Buildings: index + 1,
+          knowledge24AnimalTypes: index + 1, knowledge25SoldTiles: index + 1,
+          knowledge26Bonuses: index + 1,
+        },
       }));
       expect(await service.saveDraft(players, null)).toBe(1);
       expect(transaction.set).toHaveBeenCalledTimes(count + 1);
       expect(transaction.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
         ownerUid: 'owner', playerCount: count, playerIds: players.map(() => null), revision: 1,
       }));
+      players.forEach((player, index) => {
+        expect(transaction.set.calls.argsFor(index + 1)[1]).toEqual({ player, revision: 1 });
+      });
       transaction.set.calls.reset();
       transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 1, playerCount: count }) });
       expect(await service.complete(players, 1)).toBe('game-id');
       expect(transaction.set).toHaveBeenCalledTimes(count + 1);
       expect(transaction.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
-        gameSlug: 'castles-of-burgundy', totals: players.map((_, index) => 23 + index),
+        gameSlug: 'castles-of-burgundy', totals: players.map((_, index) => 36 + 17 * index),
         winnerIndex: count - 1, winnerName: players[count - 1].name,
       }));
-      expect(transaction.set.calls.argsFor(1)[1]).toEqual(jasmine.objectContaining({
-        score: players[0], total: 23,
-      }));
+      players.forEach((player, index) => {
+        expect(transaction.set.calls.argsFor(index + 1)[1]).toEqual(jasmine.objectContaining({
+          score: player, total: 36 + 17 * index,
+        }));
+      });
       expect(transaction.delete).toHaveBeenCalledTimes(count + 1);
       expect(analytics.saved).toHaveBeenCalledOnceWith('castles-of-burgundy');
     });
@@ -68,15 +78,21 @@ describe('CastlesOfBurgundyService', () => {
     expect(transaction.set).not.toHaveBeenCalled();
   });
 
-  it('loads the player documents belonging to the same draft revision', async () => {
-    const players = [emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)];
-    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
-    getDoc.and.returnValues(
-      Promise.resolve({ exists: () => true, ref: reference, data: () => ({ playerCount: 2, revision: 3 }) } as never),
-      Promise.resolve({ exists: () => true, data: () => ({ player: players[0], revision: 3 }) } as never),
-      Promise.resolve({ exists: () => true, data: () => ({ player: players[1], revision: 3 }) } as never),
-    );
-    expect(await TestBed.inject(CastlesOfBurgundyService).loadDraft()).toEqual({ players, revision: 3 });
+  [2, 3, 4].forEach((count) => {
+    it(`loads distinct scores from a ${count}-player draft`, async () => {
+      const players = Array.from({ length: count }, (_, index) => {
+        const player = emptyBurgundyPlayer(index);
+        player.finalScore.unsoldGoods = index + 1;
+        player.finalScore.knowledge15SoldTypes = index + 1;
+        return player;
+      });
+      const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+      getDoc.and.returnValues(
+        Promise.resolve({ exists: () => true, ref: reference, data: () => ({ playerCount: count, revision: 3 }) } as never),
+        ...players.map((player) => Promise.resolve({ exists: () => true, data: () => ({ player, revision: 3 }) } as never)),
+      );
+      expect(await TestBed.inject(CastlesOfBurgundyService).loadDraft()).toEqual({ players, revision: 3 });
+    });
   });
 
   it('rejects a draft whose player documents changed during loading', async () => {
