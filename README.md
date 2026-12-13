@@ -40,6 +40,12 @@ its score sheet without editing it. New Lost Cities and calculated Concordia
 games include the original scoring inputs; older games display the round or deity
 totals that were saved.
 
+Dominion supports two to four players. Enter each player's Estates, Duchies,
+Provinces, Curses and Gardens, plus the total number of cards in their deck for
+Gardens. Use the signed adjustment for expansion scoring. When the highest
+scores are tied, enter turns for those players: fewer turns wins, otherwise the
+victory is shared.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`
@@ -262,16 +268,17 @@ Concordia's per-player deity breakdowns are stored atomically in score
 subcollection documents; deleting a game document does not automatically delete
 its subcollection in Firestore.
 
-New Castle Combo games also store player scores atomically in subcollection
-documents. Older Castle Combo games retain their inline scores and remain
-readable. Deleting a game does not automatically delete its score documents.
+New Castle Combo and Dominion games also store player scores atomically in
+subcollection documents. Older Castle Combo games retain their inline scores and
+remain readable. Deleting a game does not automatically delete its score documents.
 
-To exercise the Castle Combo and Concordia Firestore rules against a local
+To exercise the Castle Combo, Concordia and Dominion Firestore rules against a local
 emulator (with Java and the Firebase CLI installed), run:
 
 ```bash
 firebase emulators:exec --project demo-castle-combo --only firestore "node e2e/castle-combo-rules.mjs"
 firebase emulators:exec --project demo-concordia --only firestore "node e2e/concordia-rules.mjs"
+firebase emulators:exec --project demo-dominion --only firestore "node e2e/dominion-rules.mjs"
 ```
 
 ### Lost Cities scoring

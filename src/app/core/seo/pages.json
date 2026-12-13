@@ -36,6 +36,12 @@
       "name": "The Castles of Burgundy",
       "title": "The Castles of Burgundy Score Calculator | GameRecordHub",
       "description": "Calculate The Castles of Burgundy final scores from the score track and end-game bonuses."
+    },
+    {
+      "path": "/games/dominion",
+      "name": "Dominion",
+      "title": "Dominion Score Calculator | GameRecordHub",
+      "description": "Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players."
     }
   ]
 }

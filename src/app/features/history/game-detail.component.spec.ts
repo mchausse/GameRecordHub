@@ -9,6 +9,7 @@ import { emptyBurgundyPlayer } from '../castles-of-burgundy/castles-of-burgundy.
 import { emptyConcordiaManualScore, emptyConcordiaScore } from '../concordia/concordia.models';
 import { emptyRound } from '../lost-cities/lost-cities.models';
 import { GameDetailComponent } from './game-detail.component';
+import { DominionScore } from '../dominion/dominion.models';
 
 describe('GameDetailComponent', () => {
   const user = signal<{ uid: string } | null>({ uid: 'owner' });
@@ -92,6 +93,25 @@ describe('GameDetailComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelectorAll('.grid > div').length).toBe(9);
       expect(fixture.nativeElement.textContent).toContain(`Leftover Gold${count + 6}`);
+    });
+  }
+
+  for (const count of [2, 3, 4]) {
+    it(`shows the selected Dominion player's recorded cards for ${count} players`, async () => {
+      const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+      const scores: DominionScore[] = names.map((_, i) => ({
+        estates: i + 1, duchies: 0, provinces: 0, curses: 0, gardens: 1,
+        deckSize: 20 + i, adjustment: -3, turns: null,
+      }));
+      queryParams = convertToParamMap({ player: String(count - 1) });
+      const fixture = await render({
+        ...base, gameSlug: 'dominion', playerNames: names, playerIds: names.map(() => null),
+        scores, totals: scores.map((_, i) => i), turns: names.map(() => null), winnerIndex: 0, tied: false, winnerPlayerId: null,
+      });
+      expect(fixture.nativeElement.textContent).toContain(`Estates${count}`);
+      expect(fixture.nativeElement.textContent).toContain(`Total cards in deck${19 + count}`);
+      expect(fixture.nativeElement.textContent).toContain('Expansion points adjustment-3');
+      expect(fixture.nativeElement.querySelector('input, select')).toBeNull();
     });
   }
 

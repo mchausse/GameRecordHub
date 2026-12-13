@@ -7,6 +7,8 @@ export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],
     loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
   { path: 'games', component: GamesComponent },
+  { path: 'games/dominion', loadComponent: () => import('./features/dominion/dominion.component')
+    .then(({ DominionComponent }) => DominionComponent) },
   {
     path: 'games/castle-combo',
     loadComponent: () => import('./features/castle-combo/castle-combo.component')

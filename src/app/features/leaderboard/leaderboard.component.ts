@@ -14,6 +14,7 @@ const GAME_NAMES: Record<GameSlug, string> = {
   'castle-combo': 'Castle Combo',
   'castles-of-burgundy': 'The Castles of Burgundy',
   concordia: 'Concordia',
+  dominion: 'Dominion',
 };
 
 function isGameSlug(value: string | null): value is GameSlug {

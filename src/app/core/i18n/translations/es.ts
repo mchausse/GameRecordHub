@@ -1,6 +1,22 @@
 import { TranslationDictionary } from './types';
 
 export const ES: TranslationDictionary = {
+  'Dominion Score Calculator | GameRecordHub': 'Calculadora de puntuación de Dominion | GameRecordHub',
+  'Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players.': 'Calcula las cartas de victoria, Jardines, Maldiciones y puntos de expansión de Dominion para dos a cuatro jugadores.',
+  'Calculate victory cards, Gardens, Curses, and expansion points.': 'Calcula las cartas de victoria, Jardines, Maldiciones y puntos de expansión.',
+  'Dominion · Base game': 'Dominion · Juego básico',
+  'Count your victory points.': 'Cuenta tus puntos de victoria.',
+  'Enter each player’s cards and any expansion points.': 'Introduce las cartas y los puntos de expansión de cada jugador.',
+  'Estates': 'Fincas', 'Duchies': 'Ducados', 'Provinces': 'Provincias', 'Curses': 'Maldiciones', 'Gardens': 'Jardines',
+  '1 point each': '1 punto cada una', '3 points each': '3 puntos cada una', '6 points each': '6 puntos cada una', '−1 point each': '−1 punto cada una',
+  '1 point per 10 cards each': '1 punto por cada 10 cartas cada uno',
+  'Total cards in deck': 'Total de cartas en el mazo', 'Include all cards, even in hand and discard.': 'Incluye todas las cartas, incluso las de la mano y el descarte.',
+  'Expansion points adjustment': 'Ajuste de puntos de expansión', 'Add or subtract points from expansion cards.': 'Suma o resta puntos de cartas de expansión.',
+  'Turns played': 'Turnos jugados', 'Required only for players tied on the highest score.': 'Solo se requiere para jugadores empatados en la puntuación máxima.',
+  'Correct the invalid score fields.': 'Corrige los campos de puntuación inválidos.',
+  'The deck must include all listed cards.': 'El mazo debe incluir todas las cartas indicadas.',
+  'Enter turns for players tied on the highest score.': 'Introduce los turnos de los jugadores empatados en la puntuación máxima.',
+  'For Gardens, the deck size must include all listed cards. Tied scores are decided by fewer turns; if turns are equal, the victory is shared.': 'Para los Jardines, el tamaño del mazo debe incluir todas las cartas indicadas. En caso de empate gana quien haya jugado menos turnos; si son iguales, se comparte la victoria.',
   'Board Game Score Calculators | GameRecordHub': 'Calculadoras de puntuación de juegos de mesa | GameRecordHub',
   'Calculate board game scores, record results, and revisit your private game history with GameRecordHub.': 'Calcula puntuaciones de juegos de mesa, guarda resultados y consulta tu historial privado con GameRecordHub.',
   'Lost Cities Score Calculator | GameRecordHub': 'Calculadora de puntuación Lost Cities | GameRecordHub',

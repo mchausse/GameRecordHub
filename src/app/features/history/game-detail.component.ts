@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { BurgundyFinalScore } from '../castles-of-burgundy/castles-of-burgundy.models';
 import { GOODS, God, ConcordiaCategory } from '../concordia/concordia.models';
 import { expeditionsForCount, scoreExpedition } from '../lost-cities/lost-cities.models';
+import { DominionScore } from '../dominion/dominion.models';
 
 @Component({
   selector: 'app-game-detail',
@@ -32,6 +33,12 @@ export class GameDetailComponent implements OnInit {
   readonly categories: ConcordiaCategory[] = [...this.gods, 'minerva'];
   readonly expeditionsForCount = expeditionsForCount;
   readonly scoreExpedition = scoreExpedition;
+  readonly dominionFields: ReadonlyArray<{ key: keyof DominionScore; label: string }> = [
+    { key: 'estates', label: 'Estates' }, { key: 'duchies', label: 'Duchies' },
+    { key: 'provinces', label: 'Provinces' }, { key: 'curses', label: 'Curses' },
+    { key: 'gardens', label: 'Gardens' }, { key: 'deckSize', label: 'Total cards in deck' },
+    { key: 'adjustment', label: 'Expansion points adjustment' }, { key: 'turns', label: 'Turns played' },
+  ];
   readonly cardRow = (index: number): number => Math.floor(index / 3) + 1;
   readonly finalFields: ReadonlyArray<{ key: keyof BurgundyFinalScore; label: string }> = [
     { key: 'unsoldGoods', label: 'Unsold goods tiles' },
