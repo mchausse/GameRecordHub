@@ -12,5 +12,10 @@ th:last-child, td:last-child { text-align: right; }
 th:last-child { width: 5rem; }
 td:nth-child(2) { overflow-wrap: anywhere; }
 td { color: #183d2d; }
+tbody tr { position: relative; }
+tbody tr:hover, tbody tr:focus-within { background: #f0ede5; }
+.entry-link { color: inherit; text-decoration: none; }
+.entry-link::after { position: absolute; inset: 0; content: ''; }
+.entry-link:focus-visible { outline: 2px solid #ae632d; outline-offset: 3px; }
 .date { display: block; margin-top: .25rem; color: #68736c; font-size: .85rem; }
 @media (max-width: 480px) { th, td { padding: .8rem .4rem; } th:first-child, td:first-child { width: 3rem; } }

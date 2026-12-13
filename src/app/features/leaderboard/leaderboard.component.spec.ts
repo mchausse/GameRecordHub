@@ -71,6 +71,25 @@ describe('LeaderboardComponent', () => {
     fixture.destroy();
   }));
 
+  it('links each entry to its game and player without affecting tied ranks', fakeAsync(() => {
+    records.leaderboard.and.resolveTo([
+      { ...entry('same-game', 'Alex', 30), playerIndex: 0 },
+      { ...entry('same-game', 'Sam', 30), playerIndex: 1 },
+      { ...entry('other-game', 'Sam', 20), playerIndex: 2 },
+    ]);
+    const fixture = TestBed.createComponent(LeaderboardComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('tbody a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/history/same-game?player=0&from=leaderboard',
+      '/history/same-game?player=1&from=leaderboard',
+      '/history/other-game?player=2&from=leaderboard',
+    ]);
+    fixture.destroy();
+  }));
+
   it('does not request unknown games and refreshes when the route changes', fakeAsync(() => {
     records.leaderboard.and.resolveTo([entry('1', 'A', 1)]);
     const fixture = TestBed.createComponent(LeaderboardComponent);

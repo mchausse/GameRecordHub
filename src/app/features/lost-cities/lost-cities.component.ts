@@ -130,6 +130,7 @@ export class LostCitiesComponent implements OnInit {
       await this.records.saveLostCitiesGame({
         gameSlug: 'lost-cities',
         expeditionCount: this.expeditionCount(),
+        rounds: structuredClone(this.rounds()),
         playerNames: [names[0], names[1]],
         playerIds: [...this.playerIds],
         roundScores: [

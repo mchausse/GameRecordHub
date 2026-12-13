@@ -175,6 +175,7 @@ describe('LostCitiesComponent', () => {
   it('saves exactly three round totals', async () => {
     component.toggleValue('player1', 'yellow', 10);
     await component.saveGame();
+    expect(records.saveLostCitiesGame.calls.mostRecent().args[0].rounds?.[0].player1.yellow.values).toEqual([10]);
     expect(records.saveLostCitiesGame).toHaveBeenCalledWith(jasmine.objectContaining({
       roundScores: jasmine.arrayWithExactContents([
         { player1: -10, player2: 0 },

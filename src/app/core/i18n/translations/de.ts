@@ -1,6 +1,13 @@
 import { TranslationDictionary } from './types';
 
 export const DE: TranslationDictionary = {
+  'Back to history': 'Zurück zum Verlauf',
+  'Back to leaderboard': 'Zurück zur Bestenliste',
+  'Loading your game…': 'Dein Spiel wird geladen…',
+  'Saved game · Read only': 'Gespeichertes Spiel · Nur lesen',
+  'Cards': 'Karten',
+  'The original scoring details were not saved for this game.': 'Die ursprünglichen Wertungsdetails wurden für dieses Spiel nicht gespeichert.',
+  'Unable to load this saved game. Please try again.': 'Dieses gespeicherte Spiel konnte nicht geladen werden. Bitte versuche es erneut.',
   '2–4 players · Base game': '2–4 Spieler · Grundspiel',
   'Calculate final scores from the score track and end-game bonuses.': 'Endpunkte anhand der Siegpunktleiste und Schlussboni berechnen.',
   'The Castles of Burgundy · Base game': 'Die Burgen von Burgund · Grundspiel',

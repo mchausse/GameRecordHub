@@ -6,10 +6,10 @@ import {
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
-import { LostCitiesExpeditionCount, SavedLostCitiesGame } from '../../features/lost-cities/lost-cities.models';
+import { LostCitiesExpeditionCount, LostCitiesRound, SavedLostCitiesGame, expeditionsForCount, scoreExpedition } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
 import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
-import { SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
+import { ConcordiaPlayerScore, SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 import { SavedBurgundyGame } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
@@ -44,18 +44,38 @@ export class GameRecordsService {
       ? 'Tie'
       : game.playerNames[winnerIndex];
     const playerIds: [string | null, string | null] = game.playerIds ?? [null, null];
-    const reference = await firebaseFirestoreApi.addDoc(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
-      ...game,
+    const { rounds, ...summary } = game;
+    const collection = firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games');
+    const data = {
+      ...summary,
+      ...(rounds ? { hasDetails: true } : {}),
       playerIds,
       ownerUid: user.uid,
       winnerName,
       winnerPlayerId: winnerIndex === -1 ? null : playerIds[winnerIndex],
       createdAt: firebaseFirestoreApi.serverTimestamp(),
       completedAt: firebaseFirestoreApi.serverTimestamp(),
-    });
+    };
+    let id: string;
+    if (rounds) {
+      const reference = firebaseFirestoreApi.doc(collection);
+      const batch = firebaseFirestoreApi.writeBatch(firestore);
+      batch.set(reference, data);
+      rounds.forEach((round, roundIndex) => {
+        (['player1', 'player2'] as const).forEach((player, playerIndex) => {
+          const index = roundIndex * 2 + playerIndex;
+          batch.set(firebaseFirestoreApi.doc(reference, 'details', String(index)), {
+            index, expeditions: round[player],
+          });
+        });
+      });
+      await batch.commit();
+      id = reference.id;
+    } else {
+      id = (await firebaseFirestoreApi.addDoc(collection, data)).id;
+    }
     this.analytics.saved('lost-cities');
-    return reference.id;
+    return id;
   }
 
   async saveSeaSaltPaperGame(game: NewSeaSaltPaperGame): Promise<string> {
@@ -115,9 +135,10 @@ export class GameRecordsService {
     const winnerIndex = determineConcordiaWinner(game.totals, game.praefectusHolder);
     const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'));
     const batch = firebaseFirestoreApi.writeBatch(firestore);
-    const { scores, ...summary } = game;
+    const { scores, calculatedScores, ...summary } = game;
     batch.set(reference, {
         ...summary,
+        ...(calculatedScores ? { hasInputs: true } : {}),
         ownerUid: user.uid,
         winnerIndex,
         winnerName: game.playerNames[winnerIndex],
@@ -130,6 +151,9 @@ export class GameRecordsService {
         score, index, baseTotal: game.totals[index] - (game.concordiaHolder === index ? 7 : 0),
         createdAt: firebaseFirestoreApi.serverTimestamp(),
       });
+      if (calculatedScores) {
+        batch.set(firebaseFirestoreApi.doc(reference, 'inputs', String(index)), { index, input: calculatedScores[index] });
+      }
     });
     await batch.commit();
     this.analytics.saved('concordia');
@@ -159,6 +183,7 @@ export class GameRecordsService {
                 : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy' : 'Castle Combo';
               throw new Error(`A ${label} score is missing.`);
             }
+
             return score.data()['score'];
           }))
           : null;
@@ -173,6 +198,58 @@ export class GameRecordsService {
           createdAt: (data['createdAt'] as Timestamp).toDate(),
         } as SavedGame;
       }));
+  }
+
+  async game(gameId: string): Promise<SavedGame> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before loading a game.');
+    const reference = firebaseFirestoreApi.doc(firestore, 'users', user.uid, 'games', gameId);
+    const snapshot = await firebaseFirestoreApi.getDoc(reference);
+    if (!snapshot.exists()) throw new Error('Game not found.');
+    const data = snapshot.data();
+    const gameSlug = data['gameSlug'];
+    const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy'
+      || (gameSlug === 'castle-combo' && !('scores' in data));
+    const scoreData = scoreDocuments
+      ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
+        const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(reference, 'scores', String(index)));
+        if (!score.exists()) throw new Error('A saved score is missing.');
+        return score.data();
+      })) : null;
+    let rounds: LostCitiesRound[] | undefined;
+    if (gameSlug === 'lost-cities' && data['hasDetails'] === true) {
+      const details = await Promise.all(Array.from({ length: 6 }, async (_, index) => {
+        const detail = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(reference, 'details', String(index)));
+        if (!detail.exists()) throw new Error('A saved score sheet is missing.');
+        return detail.data()['expeditions'] as LostCitiesRound['player1'];
+      }));
+      rounds = [0, 1, 2].map((index) => ({ player1: details[index * 2], player2: details[index * 2 + 1] }));
+      const roundScores = data['roundScores'] as SavedLostCitiesGame['roundScores'];
+      const expeditions = expeditionsForCount(data['expeditionCount'] as LostCitiesExpeditionCount);
+      if (rounds.some((round, index) => (['player1', 'player2'] as const).some((player) =>
+        expeditions.reduce((sum, expedition) => sum + scoreExpedition(round[player][expedition.id]), 0)
+          !== roundScores[index][player]))) {
+        throw new Error('Saved score sheet does not match the recorded scores.');
+      }
+    }
+    const calculatedScores = gameSlug === 'concordia' && data['hasInputs'] === true
+      ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
+        const detail = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(reference, 'inputs', String(index)));
+        if (!detail.exists()) throw new Error('A saved score sheet is missing.');
+        return detail.data()['input'] as ConcordiaPlayerScore;
+      })) : undefined;
+    if (this.auth.user()?.uid !== user.uid) throw new Error('Your account changed. Reload this page.');
+    return {
+      ...data,
+      ...(gameSlug === 'sea-salt-paper'
+        ? { roundScores: fromStoredSeaSaltRounds(data['roundScores'] as StoredSeaSaltRound[]) } : {}),
+      ...(scoreData ? { scores: scoreData.map((score) => score['score']) } : {}),
+      ...(rounds ? { rounds } : {}),
+      ...(calculatedScores ? { calculatedScores } : {}),
+      id: snapshot.id,
+      completedAt: (data['completedAt'] as Timestamp).toDate(),
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    } as SavedGame;
   }
 
   async leaderboard(gameSlug: GameSlug): Promise<LeaderboardEntry[]> {

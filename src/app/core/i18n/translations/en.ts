@@ -1,4 +1,11 @@
 export const ENGLISH = {
+  'Back to history': 'Back to history',
+  'Back to leaderboard': 'Back to leaderboard',
+  'Loading your game…': 'Loading your game…',
+  'Saved game · Read only': 'Saved game · Read only',
+  'Cards': 'Cards',
+  'The original scoring details were not saved for this game.': 'The original scoring details were not saved for this game.',
+  'Unable to load this saved game. Please try again.': 'Unable to load this saved game. Please try again.',
   '2–4 players · Base game': '2–4 players · Base game',
   'Calculate final scores from the score track and end-game bonuses.': 'Calculate final scores from the score track and end-game bonuses.',
   'The Castles of Burgundy · Base game': 'The Castles of Burgundy · Base game',

@@ -52,6 +52,8 @@ describe('ConcordiaComponent', () => {
         expect(game.totals[0]).toBe(mode === 'manual' ? 10 : 2);
         expect(game.totals[count - 1]).toBe(7);
         expect(game.scores[0].vesta).toBe(mode === 'manual' ? 10 : 2);
+        expect(game.calculatedScores?.length).toBe(mode === 'calculated' ? count : undefined);
+        if (mode === 'calculated') expect(game.calculatedScores?.[0].coins).toBe(20);
       });
     }
   }

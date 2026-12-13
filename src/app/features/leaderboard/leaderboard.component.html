@@ -19,7 +19,7 @@
           @for (entry of rankedEntries(); track entry.gameId + ':' + entry.playerIndex) {
             <tr>
               <td>{{ entry.rank }}</td>
-              <td><strong>{{ entry.playerName }}</strong><span class="date">{{ i18n.formatDate(entry.completedAt) }}</span></td>
+              <td><a class="entry-link" [routerLink]="['/history', entry.gameId]" [queryParams]="{ player: entry.playerIndex, from: 'leaderboard' }"><strong>{{ entry.playerName }}</strong><span class="date">{{ i18n.formatDate(entry.completedAt) }}</span></a></td>
               <td>{{ entry.score }}</td>
             </tr>
           }

@@ -29,6 +29,8 @@ export const routes: Routes = [
   },
   { path: 'history', canActivate: [authGuard],
     loadComponent: () => import('./features/history/history.component').then(({ HistoryComponent }) => HistoryComponent) },
+  { path: 'history/:gameId', canActivate: [authGuard],
+    loadComponent: () => import('./features/history/game-detail.component').then(({ GameDetailComponent }) => GameDetailComponent) },
   {
     path: 'leaderboards/:gameSlug', canActivate: [authGuard],
     loadComponent: () => import('./features/leaderboard/leaderboard.component')

@@ -1,0 +1,181 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+
+import { AuthService } from '../../core/auth/auth.service';
+import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
+import { emptyCastleComboScore } from '../castle-combo/castle-combo.models';
+import { emptyBurgundyPlayer } from '../castles-of-burgundy/castles-of-burgundy.models';
+import { emptyConcordiaManualScore, emptyConcordiaScore } from '../concordia/concordia.models';
+import { emptyRound } from '../lost-cities/lost-cities.models';
+import { GameDetailComponent } from './game-detail.component';
+
+describe('GameDetailComponent', () => {
+  const user = signal<{ uid: string } | null>({ uid: 'owner' });
+  let records: jasmine.SpyObj<GameRecordsService>;
+  let queryParams = convertToParamMap({});
+  const base = { id: 'game', ownerUid: 'owner', playerNames: ['A', 'B'], winnerName: 'A',
+    createdAt: new Date(), completedAt: new Date() };
+
+  beforeEach(() => {
+    user.set({ uid: 'owner' });
+    queryParams = convertToParamMap({});
+    records = jasmine.createSpyObj('records', ['game']);
+    TestBed.configureTestingModule({
+      imports: [GameDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: {
+          paramMap: { get: () => 'game' },
+          get queryParamMap() { return queryParams; },
+        } } },
+        { provide: AuthService, useValue: { user: user.asReadonly(), ready: Promise.resolve() } },
+        { provide: GameRecordsService, useValue: records },
+      ],
+    });
+  });
+
+  async function render(game: SavedGame) {
+    records.game.and.resolveTo(game);
+    const fixture = TestBed.createComponent(GameDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  for (const expeditionCount of [5, 6] as const) {
+    it(`shows the correct Lost Cities cards for both players in ${expeditionCount}-expedition games`, async () => {
+      const rounds = [emptyRound(), emptyRound(), emptyRound()];
+      queryParams = convertToParamMap({ player: '1' });
+      rounds[1].player2.yellow.values = [8, 10];
+      rounds[1].player2.yellow.investments = 1;
+      const fixture = await render({ ...base, gameSlug: 'lost-cities', expeditionCount, rounds,
+        roundScores: [{ player1: 0, player2: 0 }, { player1: 0, player2: -4 }, { player1: 0, player2: 0 }],
+        totals: { player1: 0, player2: -4 }, playerNames: ['A', 'B'] });
+      fixture.componentInstance.round.set(1);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('8, 10');
+      expect(fixture.nativeElement.textContent).toContain('Investments: 1');
+      expect(fixture.nativeElement.querySelectorAll('.detail-row').length).toBe(expeditionCount);
+      expect(fixture.nativeElement.querySelector('input, select')).toBeNull();
+    });
+  }
+
+  it('explains unavailable old Lost Cities scoring details', async () => {
+    const fixture = await render({ ...base, gameSlug: 'lost-cities', playerNames: ['A', 'B'],
+      roundScores: [{ player1: 10, player2: 0 }, { player1: 0, player2: 0 }, { player1: 0, player2: 0 }],
+      totals: { player1: 10, player2: 0 } });
+    expect(fixture.nativeElement.textContent).toContain('original scoring details were not saved');
+    expect(fixture.nativeElement.textContent).toContain('Round 1: 10');
+  });
+
+  for (const count of [2, 3, 4]) {
+    it(`shows all recorded Sea Salt & Paper rounds for ${count} players`, async () => {
+      const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+      const values = names.map((_, i) => 40 + i);
+      queryParams = convertToParamMap({ player: String(count - 1) });
+      const fixture = await render({ ...base, playerNames: names, gameSlug: 'sea-salt-paper',
+        roundScores: [values], totals: values, targetScore: 40 });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.detail-row').textContent).toContain(String(values[count - 1]));
+    });
+  }
+
+  for (const count of [1, 2, 3, 4]) {
+    it(`shows the nine-card Castle Combo grid for ${count} players`, async () => {
+      const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+      const scores = names.map((_, i) => ({ ...emptyCastleComboScore(), keys: i + 1, gold: i + 7 }));
+      queryParams = convertToParamMap({ player: String(count - 1) });
+      const fixture = await render({ ...base, playerNames: names, playerIds: names.map(() => null), gameSlug: 'castle-combo',
+        scores, totals: scores.map((score) => score.keys), winnerPlayerId: null });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.grid > div').length).toBe(9);
+      expect(fixture.nativeElement.textContent).toContain(`Leftover Gold${count + 6}`);
+    });
+  }
+
+  for (const count of [2, 3, 4, 5]) {
+    for (const mode of ['manual', 'calculated'] as const) {
+      it(`shows ${mode} Concordia for ${count} players`, async () => {
+        const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+        const calculatedScores = names.map((_, i) => ({ ...emptyConcordiaScore(), coins: 20 + i }));
+        queryParams = convertToParamMap({ player: String(count - 1) });
+        const fixture = await render({ ...base, gameSlug: 'concordia', playerNames: names,
+          playerIds: names.map(() => null), scoringMode: mode, scores: names.map(() => emptyConcordiaManualScore()),
+          ...(mode === 'calculated' ? { calculatedScores } : {}), totals: names.map(() => 0),
+          concordiaHolder: 0, praefectusHolder: 1, winnerIndex: 0, winnerPlayerId: null });
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Points by deity');
+        if (mode === 'calculated') expect(fixture.nativeElement.textContent).toContain(`Coins (sestertii)${19 + count}`);
+        else expect(fixture.nativeElement.textContent).not.toContain('Coins (sestertii)');
+      });
+    }
+  }
+
+  it('shows saved deity totals for older calculated Concordia games without piece inputs', async () => {
+    const fixture = await render({ ...base, gameSlug: 'concordia', playerIds: [null, null], scoringMode: 'calculated',
+      scores: [{ ...emptyConcordiaManualScore(), vesta: 12 }, emptyConcordiaManualScore()], totals: [12, 0],
+      concordiaHolder: 1, praefectusHolder: 0, winnerIndex: 0, winnerPlayerId: null });
+    expect(fixture.nativeElement.textContent).toContain('original scoring details were not saved');
+    expect(fixture.nativeElement.textContent).toContain('Vesta12');
+  });
+
+  for (const count of [2, 3, 4]) {
+    it(`shows Burgundy bonuses and tie-break fields for ${count} players`, async () => {
+      const scores = Array.from({ length: count }, (_, i) => ({
+        ...emptyBurgundyPlayer(i), running: 100 + i, emptySpaces: i, finalTurnOrder: i + 1,
+        finalScore: { ...emptyBurgundyPlayer(i).finalScore, unsoldGoods: i + 2 },
+      }));
+      queryParams = convertToParamMap({ player: String(count - 1) });
+      const fixture = await render({ ...base, gameSlug: 'castles-of-burgundy', scores,
+        playerNames: scores.map((score) => score.name), playerIds: scores.map(() => null),
+        totals: scores.map((score) => score.running + score.finalScore.unsoldGoods),
+        winnerIndex: count - 1, winnerPlayerId: null });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(`Unsold goods tiles${count + 1}`);
+      expect(fixture.nativeElement.textContent).toContain(`Empty estate spaces${count - 1}`);
+    });
+  }
+
+  it('clears private details on an account change', async () => {
+    const fixture = await render({ ...base, gameSlug: 'sea-salt-paper', roundScores: [[40, 0]],
+      totals: [40, 0], targetScore: 40 });
+    user.set({ uid: 'other' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.game()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Your account changed');
+  });
+
+  it('switches players using the score tabs', async () => {
+    const fixture = await render({ ...base, gameSlug: 'sea-salt-paper', roundScores: [[40, 17]],
+      totals: [40, 17], targetScore: 40 });
+    const buttons = fixture.nativeElement.querySelectorAll('.player-tabs button') as NodeListOf<HTMLButtonElement>;
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.sheet h2').textContent).toBe('B');
+    expect(fixture.nativeElement.querySelector('.detail-row').textContent).toContain('17');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('links back to the originating leaderboard', async () => {
+    queryParams = convertToParamMap({ player: '1', from: 'leaderboard' });
+    const fixture = await render({ ...base, gameSlug: 'sea-salt-paper', roundScores: [[40, 17]],
+      totals: [40, 17], targetScore: 40 });
+    const link = fixture.nativeElement.querySelector('.back') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/leaderboards/sea-salt-paper');
+    expect(link.textContent).toContain('Back to leaderboard');
+    expect(fixture.componentInstance.player()).toBe(1);
+  });
+
+  for (const player of ['', '-1', '1.5', '2', 'abc', '999999999999999999999']) {
+    it(`falls back safely for invalid player index "${player}"`, async () => {
+      spyOn(console, 'warn');
+      queryParams = convertToParamMap({ player });
+      const fixture = await render({ ...base, gameSlug: 'sea-salt-paper', roundScores: [[40, 17]],
+        totals: [40, 17], targetScore: 40 });
+      expect(fixture.componentInstance.player()).toBe(0);
+      expect(console.warn).toHaveBeenCalled();
+    });
+  }
+});

@@ -1,0 +1,80 @@
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../core/auth/auth.service';
+import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { BurgundyFinalScore } from '../castles-of-burgundy/castles-of-burgundy.models';
+import { GOODS, God, ConcordiaCategory } from '../concordia/concordia.models';
+import { expeditionsForCount, scoreExpedition } from '../lost-cities/lost-cities.models';
+
+@Component({
+  selector: 'app-game-detail',
+  imports: [RouterLink, TranslatePipe],
+  templateUrl: './game-detail.component.html',
+  styleUrl: './game-detail.component.scss',
+})
+export class GameDetailComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly records = inject(GameRecordsService);
+  private readonly auth = inject(AuthService);
+  readonly i18n = inject(I18nService);
+  readonly game = signal<SavedGame | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly ownerUid = signal<string | null>(null);
+  readonly player = signal(0);
+  readonly round = signal(0);
+  readonly fromLeaderboard = this.route.snapshot.queryParamMap.get('from') === 'leaderboard';
+  readonly goods = GOODS;
+  readonly gods: God[] = ['vesta', 'jupiter', 'saturnus', 'mercurius', 'mars'];
+  readonly categories: ConcordiaCategory[] = [...this.gods, 'minerva'];
+  readonly expeditionsForCount = expeditionsForCount;
+  readonly scoreExpedition = scoreExpedition;
+  readonly cardRow = (index: number): number => Math.floor(index / 3) + 1;
+  readonly finalFields: ReadonlyArray<{ key: keyof BurgundyFinalScore; label: string }> = [
+    { key: 'unsoldGoods', label: 'Unsold goods tiles' },
+    { key: 'silverlings', label: 'Remaining Silverlings' },
+    { key: 'workers', label: 'Remaining workers' },
+    { key: 'knowledge15SoldTypes', label: 'Tile 15: different sold goods types' },
+    { key: 'knowledge16To23Buildings', label: 'Tiles 16–23: matching buildings' },
+    { key: 'knowledge24AnimalTypes', label: 'Tile 24: different animal types' },
+    { key: 'knowledge25SoldTiles', label: 'Tile 25: sold goods tiles' },
+    { key: 'knowledge26Bonuses', label: 'Tile 26: colour bonus tiles' },
+  ];
+
+  constructor() {
+    effect(() => {
+      if (this.game() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
+        this.game.set(null);
+        this.error.set(this.i18n.translate('Your account changed. Reload this page.'));
+      }
+    });
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      await this.auth.ready;
+      this.ownerUid.set(this.auth.user()?.uid ?? null);
+      const id = this.route.snapshot.paramMap.get('gameId');
+      if (!id) throw new Error('Missing game ID.');
+      const game = await this.records.game(id);
+      const playerParam = this.route.snapshot.queryParamMap.get('player');
+      if (playerParam !== null) {
+        const index = Number(playerParam);
+        if (/^(0|[1-9]\d*)$/.test(playerParam) && Number.isSafeInteger(index) && index < game.playerNames.length) {
+          this.player.set(index);
+        } else {
+          console.warn('Invalid player index in saved game link.', playerParam);
+        }
+      }
+      this.game.set(game);
+    } catch (error) {
+      console.error('Unable to load saved game', error);
+      this.error.set(this.i18n.translate('Unable to load this saved game. Please try again.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

@@ -24,6 +24,7 @@ export interface SavedConcordiaGame {
   playerIds: Array<string | null>;
   scoringMode: ConcordiaMode;
   scores: ConcordiaManualScore[];
+  calculatedScores?: ConcordiaPlayerScore[];
   totals: number[];
   concordiaHolder: number;
   praefectusHolder: number;
