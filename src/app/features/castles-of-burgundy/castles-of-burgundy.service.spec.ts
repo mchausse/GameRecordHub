@@ -1,0 +1,98 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { AnalyticsService } from '../../core/analytics/analytics.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { firebaseFirestoreApi } from '../../core/firebase/firebase';
+import { emptyBurgundyPlayer } from './castles-of-burgundy.models';
+import { CastlesOfBurgundyService } from './castles-of-burgundy.service';
+
+describe('CastlesOfBurgundyService', () => {
+  const user = signal<{ uid: string } | null>({ uid: 'owner' });
+  const analytics = jasmine.createSpyObj('analytics', ['saved']);
+  const transaction = jasmine.createSpyObj('transaction', ['get', 'set', 'delete']);
+  const reference = { id: 'game-id', path: 'ref' };
+
+  beforeEach(() => {
+    user.set({ uid: 'owner' });
+    analytics.saved.calls.reset();
+    transaction.get.calls.reset();
+    transaction.set.calls.reset();
+    transaction.delete.calls.reset();
+    transaction.get.and.resolveTo({ exists: () => false });
+    spyOn(firebaseFirestoreApi, 'collection').and.returnValue(reference as never);
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue(reference as never);
+    spyOn(firebaseFirestoreApi, 'serverTimestamp').and.returnValue('timestamp' as never);
+    spyOn(firebaseFirestoreApi, 'runTransaction').and.callFake(async (_db, update) => update(transaction));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { user: user.asReadonly() } },
+        { provide: AnalyticsService, useValue: analytics },
+      ],
+    });
+  });
+
+  [2, 3, 4].forEach((count) => {
+    it(`saves and completes a ${count}-player game atomically`, async () => {
+      const service = TestBed.inject(CastlesOfBurgundyService);
+      const players = Array.from({ length: count }, (_, index) => ({
+        ...emptyBurgundyPlayer(index), running: 20, emptySpaces: 2, finalTurnOrder: index + 1,
+        finalScore: { ...emptyBurgundyPlayer(index).finalScore, workers: 5, unsoldGoods: index + 1 },
+      }));
+      expect(await service.saveDraft(players, null)).toBe(1);
+      expect(transaction.set).toHaveBeenCalledTimes(count + 1);
+      expect(transaction.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
+        ownerUid: 'owner', playerCount: count, playerIds: players.map(() => null), revision: 1,
+      }));
+      transaction.set.calls.reset();
+      transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 1, playerCount: count }) });
+      expect(await service.complete(players, 1)).toBe('game-id');
+      expect(transaction.set).toHaveBeenCalledTimes(count + 1);
+      expect(transaction.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
+        gameSlug: 'castles-of-burgundy', totals: players.map((_, index) => 23 + index),
+        winnerIndex: count - 1, winnerName: players[count - 1].name,
+      }));
+      expect(transaction.set.calls.argsFor(1)[1]).toEqual(jasmine.objectContaining({
+        score: players[0], total: 23,
+      }));
+      expect(transaction.delete).toHaveBeenCalledTimes(count + 1);
+      expect(analytics.saved).toHaveBeenCalledOnceWith('castles-of-burgundy');
+    });
+  });
+
+  it('rejects a stale draft instead of overwriting changes from another device', async () => {
+    transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 2, playerCount: 2 }) });
+    await expectAsync(TestBed.inject(CastlesOfBurgundyService).saveDraft(
+      [emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)], 1,
+    )).toBeRejectedWithError('This game was changed on another device. Reload before saving.');
+    expect(transaction.set).not.toHaveBeenCalled();
+  });
+
+  it('loads the player documents belonging to the same draft revision', async () => {
+    const players = [emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)];
+    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+    getDoc.and.returnValues(
+      Promise.resolve({ exists: () => true, ref: reference, data: () => ({ playerCount: 2, revision: 3 }) } as never),
+      Promise.resolve({ exists: () => true, data: () => ({ player: players[0], revision: 3 }) } as never),
+      Promise.resolve({ exists: () => true, data: () => ({ player: players[1], revision: 3 }) } as never),
+    );
+    expect(await TestBed.inject(CastlesOfBurgundyService).loadDraft()).toEqual({ players, revision: 3 });
+  });
+
+  it('rejects a draft whose player documents changed during loading', async () => {
+    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+    getDoc.and.returnValues(
+      Promise.resolve({ exists: () => true, ref: reference, data: () => ({ playerCount: 2, revision: 3 }) } as never),
+      Promise.resolve({ exists: () => true, data: () => ({ player: emptyBurgundyPlayer(0), revision: 4 }) } as never),
+      Promise.resolve({ exists: () => true, data: () => ({ player: emptyBurgundyPlayer(1), revision: 3 }) } as never),
+    );
+    await expectAsync(TestBed.inject(CastlesOfBurgundyService).loadDraft())
+      .toBeRejectedWithError('This game was changed on another device. Reload before saving.');
+  });
+
+  it('rejects saves without a signed-in user', async () => {
+    user.set(null);
+    await expectAsync(TestBed.inject(CastlesOfBurgundyService).loadDraft())
+      .toBeRejectedWithError('Sign in before saving a game.');
+  });
+});

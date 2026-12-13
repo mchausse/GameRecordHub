@@ -16,6 +16,9 @@ rules_version = '2';
 // holders and totals, with the Praefectus Magnus deciding tied scores.
 // Concordia scores are immutable per-player documents in games/{gameId}/scores/{index},
 // created atomically with the game and containing bounded deity points.
+// Castles of Burgundy stores 2-4 bounded player scores atomically in score
+// subdocuments. users/{uid}/drafts/castles-of-burgundy is a private resumable
+// draft with atomic player subdocuments, immutable createdAt and revision.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
@@ -356,6 +359,113 @@ service cloud.firestore {
         && data.baseTotal + (parent.concordiaHolder == data.index ? 7 : 0) == parent.totals[data.index];
     }
 
+    function burgundyCount(value, max) {
+      return value is int && value >= 0 && value <= max;
+    }
+    function burgundyFinal(score) {
+      return score is map
+        && score.keys().hasOnly(['unsoldGoods','silverlings','workers','knowledge15SoldTypes','knowledge16To23Buildings','knowledge24AnimalTypes','knowledge25SoldTiles','knowledge26Bonuses'])
+        && score.keys().hasAll(['unsoldGoods','silverlings','workers','knowledge15SoldTypes','knowledge16To23Buildings','knowledge24AnimalTypes','knowledge25SoldTiles','knowledge26Bonuses'])
+        && burgundyCount(score.unsoldGoods, 42) && burgundyCount(score.silverlings, 999)
+        && burgundyCount(score.workers, 999) && burgundyCount(score.knowledge15SoldTypes, 6)
+        && burgundyCount(score.knowledge16To23Buildings, 12) && burgundyCount(score.knowledge24AnimalTypes, 4)
+        && burgundyCount(score.knowledge25SoldTiles, 42) && burgundyCount(score.knowledge26Bonuses, 6);
+    }
+    function burgundyScore(player) {
+      let s = player.finalScore;
+      return player.running + s.unsoldGoods + s.silverlings + math.floor(s.workers / 2)
+        + s.knowledge15SoldTypes * 3 + s.knowledge16To23Buildings * 4
+        + s.knowledge24AnimalTypes * 4 + s.knowledge25SoldTiles + s.knowledge26Bonuses * 2;
+    }
+    function burgundyPlayer(player, count) {
+      return player is map
+        && player.keys().hasOnly(['name','playerId','running','finalScore','emptySpaces','finalTurnOrder'])
+        && player.keys().hasAll(['name','playerId','running','finalScore','emptySpaces','finalTurnOrder'])
+        && player.name is string && player.name.size() >= 1 && player.name.size() <= 50
+        && (player.playerId == null || (player.playerId is string && player.playerId.size() >= 1 && player.playerId.size() <= 128))
+        && burgundyCount(player.running, 9000) && burgundyFinal(player.finalScore)
+        && (player.emptySpaces == null || burgundyCount(player.emptySpaces, 37))
+        && (player.finalTurnOrder == null || (player.finalTurnOrder is int && player.finalTurnOrder >= 1 && player.finalTurnOrder <= count));
+    }
+    function burgundyDraftPlayerMatches(data, uid, index) {
+      let child = getAfter(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy/players/$(string(index))).data;
+      return child.revision == data.revision && child.player.playerId == data.playerIds[index];
+    }
+    function isValidBurgundyDraft(data, uid) {
+      return data.keys().hasOnly(['ownerUid','playerCount','playerIds','revision','createdAt','updatedAt'])
+        && data.keys().hasAll(['ownerUid','playerCount','playerIds','revision','createdAt','updatedAt'])
+        && data.ownerUid == uid
+        && data.playerCount is int && data.playerCount >= 2 && data.playerCount <= 4
+        && isValidPlayerIdList(data.playerIds, data.playerCount, uid)
+        && data.revision is int && data.revision >= 1 && data.revision <= 1000000
+        && burgundyDraftPlayerMatches(data, uid, 0) && burgundyDraftPlayerMatches(data, uid, 1)
+        && (data.playerCount < 3 || burgundyDraftPlayerMatches(data, uid, 2))
+        && (data.playerCount < 4 || burgundyDraftPlayerMatches(data, uid, 3))
+        && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function isValidBurgundyDraftPlayer(data, uid, index) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy).data;
+      return data.keys().hasOnly(['player','revision']) && data.keys().hasAll(['player','revision'])
+        && parent.updatedAt == request.time && index < parent.playerCount
+        && (!exists(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy)
+          ? parent.revision == 1
+          : parent.revision == get(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy).data.revision + 1)
+        && data.revision == parent.revision && data.player.playerId == parent.playerIds[index]
+        && burgundyPlayer(data.player, parent.playerCount);
+    }
+    function burgundyCompletedPlayer(data, uid, gameId, index) {
+      let child = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
+      return child.total == data.totals[index] && child.createdAt == request.time;
+    }
+    function burgundyWinnerBeats(data, index) {
+      return data.totals[data.winnerIndex] > data.totals[index]
+        || (data.totals[data.winnerIndex] == data.totals[index] && data.emptySpaces[data.winnerIndex] < data.emptySpaces[index])
+        || (data.totals[data.winnerIndex] == data.totals[index] && data.emptySpaces[data.winnerIndex] == data.emptySpaces[index]
+          && data.finalTurnOrders[data.winnerIndex] >= data.finalTurnOrders[index]);
+    }
+    function burgundyDistinctTurns(turns) {
+      let n = turns.size();
+      return turns[0] != turns[1]
+        && (n < 3 || (turns[2] != turns[0] && turns[2] != turns[1]))
+        && (n < 4 || (turns[3] != turns[0] && turns[3] != turns[1] && turns[3] != turns[2]));
+    }
+    function isValidBurgundyGame(data, uid, gameId) {
+      let count = data.playerNames.size();
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','totals','emptySpaces','finalTurnOrders','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','totals','emptySpaces','finalTurnOrders','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.ownerUid == uid && data.gameSlug == 'castles-of-burgundy'
+        && data.playerNames is list && count >= 2 && count <= 4
+        && data.playerIds is list && data.playerIds.size() == count
+        && data.totals is list && data.totals.size() == count
+        && data.emptySpaces is list && data.emptySpaces.size() == count
+        && data.finalTurnOrders is list && data.finalTurnOrders.size() == count
+        && burgundyCompletedPlayer(data, uid, gameId, 0) && burgundyCompletedPlayer(data, uid, gameId, 1)
+        && (count < 3 || burgundyCompletedPlayer(data, uid, gameId, 2))
+        && (count < 4 || burgundyCompletedPlayer(data, uid, gameId, 3))
+        && burgundyDistinctTurns(data.finalTurnOrders)
+        && data.winnerIndex is int && data.winnerIndex >= 0 && data.winnerIndex < count
+        && data.winnerName == data.playerNames[data.winnerIndex] && data.winnerPlayerId == data.playerIds[data.winnerIndex]
+        && burgundyWinnerBeats(data, 0) && burgundyWinnerBeats(data, 1)
+        && (count < 3 || burgundyWinnerBeats(data, 2))
+        && (count < 4 || burgundyWinnerBeats(data, 3))
+        && data.createdAt == request.time && data.completedAt == request.time;
+    }
+    function burgundyScoreMatchesParent(uid, gameId, data) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      let player = data.score;
+      let id = parent.playerIds[data.index];
+      return parent.gameSlug == 'castles-of-burgundy' && data.index < parent.playerNames.size()
+        && burgundyPlayer(player, parent.playerNames.size())
+        && isValidPlayerReference(uid, parent.playerIds, data.index)
+        && (id == null || ((data.index < 1 || id != parent.playerIds[0])
+          && (data.index < 2 || id != parent.playerIds[1])
+          && (data.index < 3 || id != parent.playerIds[2])))
+        && player.emptySpaces is int && player.finalTurnOrder is int
+        && player.name == parent.playerNames[data.index] && player.playerId == parent.playerIds[data.index]
+        && player.emptySpaces == parent.emptySpaces[data.index] && player.finalTurnOrder == parent.finalTurnOrders[data.index]
+        && data.total is int && data.total == burgundyScore(player) && data.total == parent.totals[data.index];
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data, uid)
@@ -373,10 +483,35 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 
+      match /drafts/{draftId} {
+        allow read, delete: if isOwner(uid) && draftId == 'castles-of-burgundy';
+        allow create: if isOwner(uid) && draftId == 'castles-of-burgundy'
+          && isValidBurgundyDraft(request.resource.data, uid)
+          && request.resource.data.revision == 1 && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && draftId == 'castles-of-burgundy'
+          && isValidBurgundyDraft(request.resource.data, uid)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.revision == resource.data.revision + 1;
+
+        match /players/{playerIndex} {
+          allow read: if isOwner(uid) && draftId == 'castles-of-burgundy';
+          allow create, update: if isOwner(uid) && draftId == 'castles-of-burgundy'
+            && playerIndex in ['0','1','2','3']
+            && isValidBurgundyDraftPlayer(request.resource.data, uid, int(playerIndex));
+          allow delete: if isOwner(uid) && draftId == 'castles-of-burgundy'
+            && playerIndex in ['0','1','2','3']
+            && (!existsAfter(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy)
+              || int(playerIndex) >= getAfter(/databases/$(database)/documents/users/$(uid)/drafts/castles-of-burgundy).data.playerCount);
+        }
+      }
+
       match /games/{gameId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) &&
-          (request.resource.data.gameSlug == 'concordia'
+          (request.resource.data.gameSlug == 'castles-of-burgundy'
+            ? isValidBurgundyGame(request.resource.data, uid, gameId)
+            : request.resource.data.gameSlug == 'concordia'
             ? isValidConcordiaGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'lost-cities'
               ? isValidLostCitiesGame(request.resource.data, uid)
@@ -401,8 +536,11 @@ service cloud.firestore {
               && concordiaScoreMatchesParent(uid, gameId, request.resource.data)
               || request.resource.data.keys().hasOnly(['score','index','total','createdAt'])
               && request.resource.data.keys().hasAll(['score','index','total','createdAt'])
-              && isValidCastleComboScore(request.resource.data.score)
-              && castleComboScoreMatchesParent(uid, gameId, request.resource.data));
+              && request.resource.data.score is map
+              && ('cardScores' in request.resource.data.score
+                ? (isValidCastleComboScore(request.resource.data.score)
+                  && castleComboScoreMatchesParent(uid, gameId, request.resource.data))
+                : burgundyScoreMatchesParent(uid, gameId, request.resource.data)));
           allow update, delete: if false;
         }
       }

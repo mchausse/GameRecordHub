@@ -27,17 +27,19 @@ describe('GamesComponent', () => {
   it('shows links for all currently supported games', () => {
     const element = fixture.nativeElement as HTMLElement;
     const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('.game-card'));
-    expect(links.length).toBe(4);
+    expect(links.length).toBe(5);
     expect(links[0].textContent).toContain('Lost Cities');
     expect(links[1].textContent).toContain('Sea Salt & Paper');
     expect(links[1].getAttribute('href')).toContain('/games/sea-salt-paper');
     expect(links[2].textContent).toContain('Castle Combo');
     expect(links[3].textContent).toContain('Concordia');
     expect(links[3].getAttribute('href')).toContain('/games/concordia');
+    expect(links[4].textContent).toContain('The Castles of Burgundy');
+    expect(links[4].getAttribute('href')).toContain('/games/castles-of-burgundy');
     const leaderboards = Array.from(element.querySelectorAll<HTMLAnchorElement>('.leaderboard-link'));
     expect(leaderboards.map((link) => link.getAttribute('href'))).toEqual([
       '/leaderboards/lost-cities', '/leaderboards/sea-salt-paper',
-      '/leaderboards/castle-combo', '/leaderboards/concordia',
+      '/leaderboards/castle-combo', '/leaderboards/concordia', '/leaderboards/castles-of-burgundy',
     ]);
     expect(leaderboards[0].getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
   });

@@ -12,6 +12,7 @@ const GAME_NAMES: Record<GameSlug, string> = {
   'lost-cities': 'Lost Cities',
   'sea-salt-paper': 'Sea Salt & Paper',
   'castle-combo': 'Castle Combo',
+  'castles-of-burgundy': 'The Castles of Burgundy',
   concordia: 'Concordia',
 };
 

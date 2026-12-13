@@ -2,11 +2,10 @@ import { Routes } from '@angular/router';
 
 import { adminGuard, authGuard, guestGuard } from './auth.guard';
 import { GamesComponent } from './features/games/games.component';
-import { HistoryComponent } from './features/history/history.component';
-import { LoginComponent } from './features/login/login.component';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'login', canActivate: [guestGuard],
+    loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
   { path: 'games', component: GamesComponent },
   {
     path: 'games/castle-combo',
@@ -18,11 +17,18 @@ export const routes: Routes = [
   { path: 'games/sea-salt-paper', loadComponent: () => import('./features/sea-salt-paper/sea-salt-paper.component')
     .then(({ SeaSaltPaperComponent }) => SeaSaltPaperComponent) },
   {
+    path: 'games/castles-of-burgundy',
+    canDeactivate: [(component: import('./features/castles-of-burgundy/castles-of-burgundy.component').CastlesOfBurgundyComponent) => component.canLeave()],
+    loadComponent: () => import('./features/castles-of-burgundy/castles-of-burgundy.component')
+      .then(({ CastlesOfBurgundyComponent }) => CastlesOfBurgundyComponent),
+  },
+  {
     path: 'games/concordia',
     loadComponent: () => import('./features/concordia/concordia.component')
       .then(({ ConcordiaComponent }) => ConcordiaComponent),
   },
-  { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
+  { path: 'history', canActivate: [authGuard],
+    loadComponent: () => import('./features/history/history.component').then(({ HistoryComponent }) => HistoryComponent) },
   {
     path: 'leaderboards/:gameSlug', canActivate: [authGuard],
     loadComponent: () => import('./features/leaderboard/leaderboard.component')

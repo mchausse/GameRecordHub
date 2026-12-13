@@ -1,0 +1,99 @@
+<header class="heading">
+  <div>
+    <p class="eyebrow">{{ 'The Castles of Burgundy · Base game' | translate }}</p>
+    <h1>{{ 'Calculate your final score.' | translate }}</h1>
+    <p>{{ 'Enter the score from the board before adding end-game bonuses.' | translate }}</p>
+  </div>
+  <a href="https://cdn.1j1ju.com/medias/04/f5/f9-the-castles-of-burgundy-rulebook.pdf" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
+</header>
+
+@if (error(); as text) { <p class="error" role="alert">{{ text }}</p> }
+@if (message(); as text) { <p class="notice" role="status">{{ text }}</p> }
+@if (!loaded()) {
+  <p>{{ 'Loading your saved game…' | translate }}</p>
+} @else {
+  <fieldset class="sheet" [disabled]="saving()">
+    <section class="setup">
+      <label>{{ 'Players' | translate }}
+        <select [ngModel]="playerCount" (ngModelChange)="setPlayerCount($event)">
+          @for (count of [2, 3, 4]; track count) {
+            <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
+          }
+        </select>
+      </label>
+      <p>{{ 'Save progress to your account to resume on another device. Changes are not saved automatically.' | translate }}</p>
+    </section>
+
+    <section class="name-row">
+      @for (player of players(); track $index) {
+        <div class="player-choice">
+          <label>{{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
+            @if (auth.user() && savedPlayers().length > 0) {
+              <select [ngModel]="player.playerId ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
+                <option value="">{{ 'Temporary player' | translate }}</option>
+                @for (saved of savedPlayers(); track saved.id) {
+                  <option [value]="saved.id" [disabled]="selectedByAnotherPlayer($index, saved.id)">{{ saved.name }}</option>
+                }
+              </select>
+            }
+          </label>
+          @if (!player.playerId) {
+            <input [ngModel]="player.name" (ngModelChange)="updateName($index, $event)" maxlength="50"
+              [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
+          } @else { <strong class="selected-player-name">{{ player.name }}</strong> }
+        </div>
+      }
+    </section>
+
+    <nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
+      @for (entry of players(); track $index) {
+        <button type="button" [class.active]="currentPlayer() === $index" (click)="currentPlayer.set($index)">
+          <span>{{ entry.name }}</span><strong>{{ total(entry) }}</strong>
+        </button>
+      }
+    </nav>
+
+    <section class="score-panel">
+      <header><h2>{{ player.name }}</h2><strong>{{ total(player) }} {{ 'points' | translate }}</strong></header>
+      <div class="fields">
+        <label>{{ 'Score on the track before final scoring' | translate }}<input type="number" inputmode="numeric" min="0" max="9000" [ngModel]="player.running" (ngModelChange)="setRunning($event)"></label>
+      </div>
+
+      <h3>{{ 'Final scoring' | translate }}</h3>
+      <p class="hint">{{ 'Enter knowledge counts only for tiles in this player’s estate.' | translate }}</p>
+      <div class="fields">
+        @for (field of finalFields; track field.key) {
+          <label>{{ field.label | translate }}<input type="number" min="0" [max]="field.max" [ngModel]="player.finalScore[field.key]" (ngModelChange)="setFinal(field.key, $event, field.max)"></label>
+        }
+      </div>
+      <p class="hint">{{ 'Final bonus' | translate }}: {{ finalPoints(player) }} · {{ 'Total' | translate }}: <strong>{{ total(player) }}</strong></p>
+      <h3>{{ 'Tie-break details' | translate }}</h3>
+      <div class="fields">
+        <label>{{ 'Empty estate spaces' | translate }}<input type="number" min="0" max="37" [ngModel]="player.emptySpaces" (ngModelChange)="setTieField('emptySpaces', $event)"></label>
+        <label>{{ 'Final turn order (1 = first)' | translate }}
+          <select [ngModel]="player.finalTurnOrder" (ngModelChange)="setTieField('finalTurnOrder', $event)">
+            <option [ngValue]="null">{{ 'Select a position' | translate }}</option>
+            @for (entry of players(); track $index) { <option [ngValue]="$index + 1">{{ $index + 1 }}</option> }
+          </select>
+        </label>
+      </div>
+      <p class="hint">{{ 'Ties go to the player with fewer empty estate spaces, then the player later in final turn order.' | translate }}</p>
+    </section>
+
+    <section class="complete-bar">
+      <div><span>{{ 'Final result' | translate }}</span>
+        <strong>{{ winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Enter tie-break details for every player' | translate) }}</strong>
+      </div>
+      @if (auth.user()) {
+        <button type="button" (click)="saveDraft()">{{ 'Save progress' | translate }}</button>
+        <button type="button" (click)="complete()">{{ 'Complete & save game' | translate }}</button>
+      } @else {
+        <a class="sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
+      }
+    </section>
+    @if (auth.user()) {
+      <p class="hint">{{ (dirty() ? 'You have unsaved changes.' : 'No unsaved changes.') | translate }}</p>
+      <button class="discard" type="button" (click)="discard()">{{ 'Discard unfinished game' | translate }}</button>
+    }
+  </fieldset>
+}
