@@ -1,0 +1,41 @@
+<section class="admin">
+  <h1>{{ 'Admin analytics' | translate }}</h1>
+  <p>{{ 'Analytics are approximate, may be delayed, and only include activity since tracking began.' | translate }}</p>
+  @if (loading()) {
+    <p role="status">{{ 'Loading analytics…' | translate }}</p>
+  } @else if (error()) {
+    <p role="alert">{{ 'Analytics are unavailable. Check the analytics setup and try again.' | translate }}</p>
+  } @else {
+   @if (report(); as data) {
+    <p class="total">{{ 'Games saved' | translate }}: <strong>{{ data.totalSaved }}</strong></p>
+    <div class="charts">
+      <section>
+        <h2>{{ 'Saved games by game' | translate }}</h2>
+        @for (row of data.byGame; track row.game) {
+          <div class="bar-row"><span>{{ row.game }}</span><div class="bar" [style.width.%]="width(row.count, gameMax(data))"></div><strong>{{ row.count }}</strong></div>
+        } @empty { <p>{{ 'No data yet.' | translate }}</p> }
+      </section>
+      <section>
+        <h2>{{ 'Saved games by day (last 30 days)' | translate }}</h2>
+        @for (row of dailyTotals(data); track row.date) {
+          <div class="bar-row"><span>{{ row.date }}</span><div class="bar" [style.width.%]="width(row.count, dailyMax(data))"></div><strong>{{ row.count }}</strong></div>
+        } @empty { <p>{{ 'No data yet.' | translate }}</p> }
+      </section>
+      <section>
+        <h2>{{ 'Visitors and activity' | translate }}</h2>
+        <p>{{ 'Unique visitors per event; these groups can overlap.' | translate }}</p>
+        <div class="bar-row"><span>{{ 'Visited' | translate }}</span><div class="bar" [style.width.%]="width(data.funnel.site_visit, funnelMax(data))"></div><strong>{{ data.funnel.site_visit }}</strong></div>
+        <div class="bar-row"><span>{{ 'Opened a score sheet' | translate }}</span><div class="bar" [style.width.%]="width(data.funnel.game_started, funnelMax(data))"></div><strong>{{ data.funnel.game_started }}</strong></div>
+        <div class="bar-row"><span>{{ 'Saved a game' | translate }}</span><div class="bar" [style.width.%]="width(data.funnel.game_saved, funnelMax(data))"></div><strong>{{ data.funnel.game_saved }}</strong></div>
+      </section>
+      <section>
+        <h2>{{ 'Selected languages' | translate }}</h2>
+        <p>{{ 'Visitors can appear under more than one language.' | translate }}</p>
+        @for (row of data.languages; track row.language) {
+          <div class="bar-row"><span>{{ row.language }}</span><div class="bar" [style.width.%]="width(row.users, languageMax(data))"></div><strong>{{ row.users }}</strong></div>
+        } @empty { <p>{{ 'No data yet.' | translate }}</p> }
+      </section>
+    </div>
+   }
+  }
+</section>

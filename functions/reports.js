@@ -1,0 +1,68 @@
+'use strict';
+
+const eventFilter = (eventName) => ({
+  filter: { fieldName: 'eventName', stringFilter: { value: eventName } },
+});
+const range = (startDate) => [{ startDate, endDate: 'today' }];
+
+function reportRequests() {
+  return [
+    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'eventName' }],
+      metrics: [{ name: 'totalUsers' }, { name: 'eventCount' }],
+      dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: {
+        values: ['site_visit', 'game_started', 'game_saved'],
+      } } } },
+    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:game_slug' }],
+      metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_saved') },
+    { dateRanges: range('29daysAgo'), dimensions: [{ name: 'date' }, { name: 'customEvent:game_slug' }],
+      metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_saved'),
+      orderBys: [{ dimension: { dimensionName: 'date' } }], limit: '10000' },
+    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:app_language' }],
+      metrics: [{ name: 'totalUsers' }], dimensionFilter: eventFilter('language_used') },
+  ];
+}
+
+function parseCount(value) {
+  if (!/^\d+$/.test(value ?? '')) throw new Error('Invalid Analytics metric.');
+  const result = Number(value);
+  if (!Number.isSafeInteger(result)) throw new Error('Analytics metric is too large.');
+  return result;
+}
+
+function transformReports(reports) {
+  if (!reports || reports.length !== 4) throw new Error('Incomplete Analytics reports.');
+  for (const report of reports) {
+    if (!report || (report.rowCount != null && Number(report.rowCount) > (report.rows?.length ?? 0))
+        || report.metadata?.subjectToThresholding || report.metadata?.dataLossFromOtherRow
+        || report.metadata?.samplingMetadatas?.length) {
+      throw new Error('Analytics report is incomplete or restricted.');
+    }
+  }
+  const rows = reports.map((report) => report.rows ?? []);
+  const funnel = { site_visit: 0, game_started: 0, game_saved: 0 };
+  let totalSaved = 0;
+  for (const row of rows[0]) {
+    const event = row.dimensionValues?.[0]?.value;
+    if (event === 'site_visit' || event === 'game_started' || event === 'game_saved') {
+      funnel[event] = parseCount(row.metricValues?.[0]?.value);
+      if (event === 'game_saved') totalSaved = parseCount(row.metricValues?.[1]?.value);
+    }
+  }
+  const byGame = rows[1].map((row) => ({
+    game: row.dimensionValues?.[0]?.value ?? '(not set)',
+    count: parseCount(row.metricValues?.[0]?.value),
+  }));
+  const daily = rows[2].map((row) => {
+    const date = row.dimensionValues?.[0]?.value ?? '';
+    if (!/^\d{8}$/.test(date)) throw new Error('Invalid Analytics date.');
+    return { date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`,
+      game: row.dimensionValues?.[1]?.value ?? '(not set)', count: parseCount(row.metricValues?.[0]?.value) };
+  });
+  const languages = rows[3].map((row) => ({
+    language: row.dimensionValues?.[0]?.value ?? '(not set)',
+    users: parseCount(row.metricValues?.[0]?.value),
+  }));
+  return { funnel, totalSaved, byGame, daily, languages };
+}
+
+module.exports = { reportRequests, transformReports };

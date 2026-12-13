@@ -9,6 +9,9 @@
         <a routerLink="/history" routerLinkActive="active">{{ 'History' | translate }}</a>
         <a routerLink="/players" routerLinkActive="active">{{ 'Players' | translate }}</a>
       }
+      @if (admin.isAdmin()) {
+        <a routerLink="/admin" routerLinkActive="active">{{ 'Admin' | translate }}</a>
+      }
     </nav>
     <div class="account">
       @if (auth.user(); as user) {
