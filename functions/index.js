@@ -1,10 +1,15 @@
 'use strict';
 
 const { BetaAnalyticsDataClient } = require('@google-analytics/data');
+const { initializeApp } = require('firebase-admin/app');
+const firestoreAdmin = require('firebase-admin/firestore');
 const { defineString } = require('firebase-functions/params');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { reportRequests, transformReports, transformRealtimeReport } = require('./reports');
+const { savedGamesReport } = require('./saved-games');
+
+initializeApp();
 
 const propertyId = defineString('GA4_PROPERTY_ID', {
   description: 'Numeric Google Analytics 4 property ID',
@@ -13,12 +18,26 @@ const reportingServiceAccount = defineString('GA4_REPORTING_SERVICE_ACCOUNT', {
   description: 'Service account with Viewer access to the GA4 property',
 });
 
-function adminProperty(request) {
+function requireAdmin(request) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to access analytics.');
   if (request.auth.token.admin !== true) throw new HttpsError('permission-denied', 'Admin access required.');
+}
+
+function adminProperty(request) {
+  requireAdmin(request);
   const id = propertyId.value();
   if (!/^\d+$/.test(id)) throw new HttpsError('failed-precondition', 'Analytics property is not configured.');
   return `properties/${id}`;
+}
+
+async function savedGamesReportHandler(request) {
+  requireAdmin(request);
+  try {
+    return await savedGamesReport(firestoreAdmin.getFirestore());
+  } catch (error) {
+    logger.error('Saved games report failed', error);
+    throw new HttpsError('unavailable', 'Unable to load saved games report.');
+  }
 }
 
 async function analyticsReportHandler(request) {
@@ -60,3 +79,4 @@ const callableOptions = {
 
 exports.analyticsReport = onCall(callableOptions, analyticsReportHandler);
 exports.analyticsRealtime = onCall(callableOptions, analyticsRealtimeHandler);
+exports.savedGamesReport = onCall(callableOptions, savedGamesReportHandler);

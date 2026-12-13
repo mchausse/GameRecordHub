@@ -4,5 +4,6 @@
 .fields select { display:block; width:100%; margin-top:7px; padding:10px; border:1px solid #d7cbdc; border-radius:10px; background:white; color:#4d2861; font-size:1rem; }
 .discard { padding:10px 16px; border:1px solid #573566; border-radius:10px; background:#fff; color:#573566; font-weight:800; cursor:pointer; }
 .notice { color:#23643d; }
+.field-error { display:block; margin-top:4px; color:#a02121; }
 .complete-bar { flex-wrap:wrap; }
 .complete-bar>div { flex:1 1 220px; }

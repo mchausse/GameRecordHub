@@ -8,10 +8,14 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 export interface AnalyticsReport {
   funnel: { site_visit: number; game_started: number; game_saved: number };
+  languages: { language: string; users: number }[];
+  openings: { game: string; count: number }[];
+}
+
+export interface SavedGamesReport {
   totalSaved: number;
   byGame: { game: string; count: number }[];
-  daily: { date: string; game: string; count: number }[];
-  languages: { language: string; users: number }[];
+  daily: { date: string; count: number }[];
 }
 
 export const adminApi = {
@@ -21,6 +25,10 @@ export const adminApi = {
   },
   loadRealtime: async (): Promise<{ activeUsers: number }> => {
     const call = httpsCallable<void, { activeUsers: number }>(getFunctions(firebaseApp, 'us-central1'), 'analyticsRealtime');
+    return (await call()).data;
+  },
+  loadSavedGames: async (): Promise<SavedGamesReport> => {
+    const call = httpsCallable<void, SavedGamesReport>(getFunctions(firebaseApp, 'us-central1'), 'savedGamesReport');
     return (await call()).data;
   },
 };
@@ -36,11 +44,14 @@ export class AdminComponent implements OnInit {
   readonly report = signal<AnalyticsReport | null>(null);
   readonly error = signal(false);
   readonly loading = signal(true);
+  readonly savedGames = signal<SavedGamesReport | null>(null);
+  readonly savedGamesError = signal(false);
+  readonly savedGamesLoading = signal(false);
   readonly activeUsers = signal<number | null>(null);
   readonly realtimeLoading = signal(true);
   readonly realtimeError = signal(false);
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     timer(0, 60_000).pipe(
       exhaustMap(() => from(adminApi.loadRealtime()).pipe(
         tap(({ activeUsers }) => {
@@ -58,6 +69,11 @@ export class AdminComponent implements OnInit {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe();
+    void this.loadAnalytics();
+    void this.loadSavedGames();
+  }
+
+  private async loadAnalytics(): Promise<void> {
     try {
       this.report.set(await adminApi.load());
     } catch (error) {
@@ -68,16 +84,30 @@ export class AdminComponent implements OnInit {
     }
   }
 
+  async loadSavedGames(): Promise<void> {
+    if (this.savedGamesLoading()) return;
+    this.savedGamesLoading.set(true);
+    this.savedGamesError.set(false);
+    try {
+      this.savedGames.set(await adminApi.loadSavedGames());
+    } catch (error) {
+      console.error('Unable to load saved games report.', error);
+      this.savedGamesError.set(true);
+    } finally {
+      this.savedGamesLoading.set(false);
+    }
+  }
+
   width(value: number, max: number): number {
     return max ? value / max * 100 : 0;
   }
 
-  gameMax(report: AnalyticsReport): number {
+  gameMax(report: SavedGamesReport): number {
     return Math.max(0, ...report.byGame.map((row) => row.count));
   }
 
-  dailyMax(report: AnalyticsReport): number {
-    return Math.max(0, ...this.dailyTotals(report).map((row) => row.count));
+  dailyMax(report: SavedGamesReport): number {
+    return Math.max(0, ...report.daily.map((row) => row.count));
   }
 
   funnelMax(report: AnalyticsReport): number {
@@ -88,9 +118,7 @@ export class AdminComponent implements OnInit {
     return Math.max(0, ...report.languages.map((row) => row.users));
   }
 
-  dailyTotals(report: AnalyticsReport): { date: string; count: number }[] {
-    const totals = new Map<string, number>();
-    for (const row of report.daily) totals.set(row.date, (totals.get(row.date) ?? 0) + row.count);
-    return Array.from(totals, ([date, count]) => ({ date, count }));
+  openingMax(report: AnalyticsReport): number {
+    return Math.max(0, ...report.openings.map((row) => row.count));
   }
 }

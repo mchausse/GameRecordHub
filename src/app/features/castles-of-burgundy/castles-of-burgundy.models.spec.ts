@@ -1,5 +1,5 @@
 import { burgundyFinalPoints, burgundyTotal, determineBurgundyWinner, emptyBurgundyPlayer } from './castles-of-burgundy.models';
-import type { BurgundyPlayerCount } from './castles-of-burgundy.models';
+import type { BurgundyFinalScore, BurgundyPlayerCount } from './castles-of-burgundy.models';
 
 describe('Castles of Burgundy scoring', () => {
   ([2, 3, 4] as BurgundyPlayerCount[]).forEach((count) => {
@@ -25,5 +25,33 @@ describe('Castles of Burgundy scoring', () => {
     expect(burgundyFinalPoints({ ...score, workers: 4 })).toBe(70);
     expect(burgundyTotal({ ...emptyBurgundyPlayer(0), running: 125, finalScore: score })).toBe(195);
     expect(() => burgundyFinalPoints({ ...score, knowledge24AnimalTypes: 5 })).toThrow();
+  });
+
+  const bonuses: { key: keyof BurgundyFinalScore; points: number }[] = [
+    { key: 'unsoldGoods', points: 1 },
+    { key: 'silverlings', points: 1 },
+    { key: 'knowledge15SoldTypes', points: 3 },
+    { key: 'knowledge16To23Buildings', points: 4 },
+    { key: 'knowledge24AnimalTypes', points: 4 },
+    { key: 'knowledge25SoldTiles', points: 1 },
+    { key: 'knowledge26Bonuses', points: 2 },
+  ];
+  bonuses.forEach(({ key, points }) => {
+    it(`adds ${points} points per ${key} independently`, () => {
+      const score = emptyBurgundyPlayer(0).finalScore;
+      const initial = burgundyFinalPoints(score);
+      score[key]++;
+      expect(burgundyFinalPoints(score) - initial).toBe(points);
+      score[key]++;
+      expect(burgundyFinalPoints(score)).toBe(points * 2);
+    });
+  });
+
+  it('awards one point for each complete pair of workers', () => {
+    const score = emptyBurgundyPlayer(0).finalScore;
+    for (let workers = 0; workers <= 5; workers++) {
+      score.workers = workers;
+      expect(burgundyFinalPoints(score)).toBe(Math.floor(workers / 2));
+    }
   });
 });

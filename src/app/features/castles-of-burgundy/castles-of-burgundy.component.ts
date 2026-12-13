@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -26,6 +26,8 @@ export class CastlesOfBurgundyComponent implements OnInit {
   private readonly records = inject(CastlesOfBurgundyService);
   private readonly playersService = inject(PlayersService);
   private readonly router = inject(Router);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly players = signal<BurgundyPlayer[]>([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
   readonly savedPlayers = signal<SavedPlayer[]>([]);
@@ -211,8 +213,16 @@ export class CastlesOfBurgundyComponent implements OnInit {
 
   private canSave(): boolean {
     if (!this.accountMatches()) return false;
-    if (this.invalidFields().size) {
-      this.error.set(this.i18n.translate('Correct the invalid fields before saving.'));
+    const firstInvalid = this.invalidFields().values().next().value;
+    if (firstInvalid !== undefined) {
+      const index = Number(firstInvalid.split(':')[0]);
+      this.currentPlayer.set(index);
+      const name = this.players()[index].name.trim()
+        || this.i18n.translate('Player {{number}}', { number: index + 1 });
+      this.error.set(this.i18n.translate('Correct the invalid fields for {{name}} before saving.', { name }));
+      afterNextRender(() => {
+        this.host.nativeElement.querySelector<HTMLElement>('.score-panel:not([hidden]) [aria-invalid="true"]')?.focus();
+      }, { injector: this.injector });
       return false;
     }
     if (this.players().some((player) => !player.name.trim() || player.name.length > 50)) {

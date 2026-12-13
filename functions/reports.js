@@ -19,6 +19,8 @@ function reportRequests() {
       orderBys: [{ dimension: { dimensionName: 'date' } }], limit: '10000' },
     { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:app_language' }],
       metrics: [{ name: 'totalUsers' }], dimensionFilter: eventFilter('language_used') },
+    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:game_slug' }],
+      metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_started') },
   ];
 }
 
@@ -40,7 +42,7 @@ function transformRealtimeReport(report) {
 }
 
 function transformReports(reports) {
-  if (!reports || reports.length !== 4) throw new Error('Incomplete Analytics reports.');
+  if (!reports || reports.length !== 5) throw new Error('Incomplete Analytics reports.');
   for (const report of reports) {
     if (!report || (report.rowCount != null && Number(report.rowCount) > (report.rows?.length ?? 0))
         || report.metadata?.subjectToThresholding || report.metadata?.dataLossFromOtherRow
@@ -72,7 +74,11 @@ function transformReports(reports) {
     language: row.dimensionValues?.[0]?.value ?? '(not set)',
     users: parseCount(row.metricValues?.[0]?.value),
   }));
-  return { funnel, totalSaved, byGame, daily, languages };
+  const openings = rows[4].map((row) => ({
+    game: row.dimensionValues?.[0]?.value ?? '(not set)',
+    count: parseCount(row.metricValues?.[0]?.value),
+  }));
+  return { funnel, totalSaved, byGame, daily, languages, openings };
 }
 
 module.exports = { reportRequests, transformReports, transformRealtimeReport };

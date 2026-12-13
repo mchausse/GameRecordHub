@@ -114,14 +114,21 @@ npm run deploy
 
 ## Admin analytics setup
 
-The admin console displays aggregate GA4 events from when tracking is enabled,
-not historic Firestore records. A score-sheet opening is not proof of a game
-being played. A save is recorded only after the database write succeeds; events
-may be blocked, delayed or duplicated and are not an accounting record. Funnel
-counts are distinct users per event, not an ordered conversion funnel, and
-language groups can overlap. Custom dimensions may take time to appear and are
-not retroactive. Sampling, thresholding or truncated reports cause an error
-instead of displaying incomplete totals.
+The admin console counts completed game records across all users, including
+older records, grouped by game and by UTC day for the last 30 days. An
+admin-only callable reads only the game type and completion date and returns
+aggregate counts, never individual records. It scans the game collection group
+when the dashboard opens, so reads, latency and cost grow with the number of
+saved games. Use the dashboard refresh button to update these counts.
+
+The visitor and score-sheet opening statistics use GA4 events from when
+tracking was enabled. An opening is not proof of a game being played. The
+tracked-save visitor count is not the number of saved records: events may be
+blocked, delayed or duplicated. Funnel counts are distinct users per event,
+not an ordered conversion funnel, and language groups can overlap. Custom
+dimensions may take time to appear and are not retroactive. Sampling,
+thresholding or truncated reports cause an error instead of displaying
+incomplete totals.
 
 The active visitor count is GA4's approximate distinct active users over the
 last five minutes, not an instantaneous online count. It refreshes every minute
@@ -133,6 +140,8 @@ Realtime errors are shown separately and do not hide historical reports.
 Analytics and the admin dashboard are disabled in QA. QA deployments do not
 deploy the reporting function or require a GA4 property, service account, or
 admin user. Backend unit tests use mocks and do not contact QA or production.
+When releasing these changes, deploy the reporting functions before Hosting so
+the new dashboard receives the expected response and saved-games callable.
 
 Before deploying production:
 
@@ -145,9 +154,13 @@ Before deploying production:
    `app_language` with those exact event parameter names. Allow time for GA4
    processing. Do not send player names, scores, email addresses or UIDs.
 3. Give a dedicated runtime service account the GA4 Viewer role on that same
-   property. Google Cloud IAM access alone does not grant access to GA4. The
-   deployer must also have permission to act as the service account. Do not
-   create or commit service-account keys.
+   property. Google Cloud IAM access alone does not grant access to GA4. Also
+   grant the runtime account Firestore read access (for example, the
+   `roles/datastore.viewer` IAM role) for the aggregate saved-games report.
+   This role grants access to the database beyond the fields returned by the
+   callable; review its scope and use a dedicated service account. The deployer
+   must also have permission to act as the service account. Do not create or
+   commit service-account keys.
 4. Configure Firebase Functions parameters `GA4_PROPERTY_ID` (numeric property
    ID) and `GA4_REPORTING_SERVICE_ACCOUNT` (runtime service account email).
    Firebase CLI prompts on deployment, or use the ignored
@@ -207,14 +220,18 @@ for the standard `en-GB` identifier.
 The base game supports 2–4 players. At the end of the game, enter each
 player's score from the game's score track **before** final scoring, followed
 by their leftover resources and the counts corresponding to knowledge tiles
-they own. Points earned during play cannot be reconstructed from the final
-estate alone. Enter each player's empty spaces and position in the final turn
-order. Ties go to the player with fewer empty spaces, then the one later in
-final turn order.
+they own. Each unsold goods tile and Silverling is worth one point; every pair
+of workers is worth one point. Knowledge tiles 15 and 16–23/24 award three and
+four points per matching item, respectively; tiles 25 and 26 award one and two.
+Points earned during play cannot be reconstructed from the final estate alone.
+Enter each player's empty spaces and position in the final turn order. Ties go
+to the player with fewer empty spaces, then the one later in final turn order.
 
 Signed-in users can save one unfinished game to their private account and
 resume it on another device. Changes are **not** saved automatically: use
-Save progress after editing. A newer save on another device causes a conflict
+Save progress after editing. If a number is invalid, saving selects its player
+and highlights the field; tie-break details may be left blank in a draft.
+A newer save on another device causes a conflict
 instead of silently overwriting it. Guests can calculate scores but cannot
 save them. Completing a game atomically creates the history record and removes
 the unfinished draft. Scores and drafts use per-player Firestore documents;
