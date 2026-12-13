@@ -8,7 +8,7 @@ import { I18nService } from '../i18n/i18n.service';
 import { analyticsApi, AnalyticsService, shouldEnableAnalytics } from './analytics.service';
 
 describe('AnalyticsService', () => {
-  const events = new Subject<NavigationEnd>();
+  let events: Subject<NavigationEnd>;
   const locale = signal('en-US');
   const sdk = {
     isSupported: jasmine.createSpy('isSupported'),
@@ -17,6 +17,7 @@ describe('AnalyticsService', () => {
   };
 
   beforeEach(() => {
+    events = new Subject<NavigationEnd>();
     locale.set('en-US');
     sdk.isSupported.calls.reset();
     sdk.getAnalytics.calls.reset();
