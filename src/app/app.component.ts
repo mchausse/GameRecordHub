@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from './core/auth/auth.service';
 import { AdminAccessService } from './core/analytics/admin-access.service';
 import { AnalyticsService } from './core/analytics/analytics.service';
 import { LocaleSelectComponent } from './core/i18n/locale-select.component';
 import { TranslatePipe } from './core/i18n/translate.pipe';
+import { SeoService } from './core/seo/seo.service';
 
 @Component({
   selector: 'app-root',
@@ -26,8 +26,6 @@ export class AppComponent {
   }
 
   constructor() {
-    this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe();
+    inject(SeoService);
   }
 }

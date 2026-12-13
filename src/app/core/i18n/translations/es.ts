@@ -1,6 +1,18 @@
 import { TranslationDictionary } from './types';
 
 export const ES: TranslationDictionary = {
+  'Board Game Score Calculators | GameRecordHub': 'Calculadoras de puntuación de juegos de mesa | GameRecordHub',
+  'Calculate board game scores, record results, and revisit your private game history with GameRecordHub.': 'Calcula puntuaciones de juegos de mesa, guarda resultados y consulta tu historial privado con GameRecordHub.',
+  'Lost Cities Score Calculator | GameRecordHub': 'Calculadora de puntuación Lost Cities | GameRecordHub',
+  'Calculate Lost Cities expedition scores, investments, bonuses, and three-round match totals.': 'Calcula las expediciones, inversiones, bonificaciones y el total de las tres rondas de Lost Cities.',
+  'Sea Salt & Paper Score Tracker | GameRecordHub': 'Registro de puntuación Sea Salt & Paper | GameRecordHub',
+  'Track Sea Salt & Paper round scores and totals for two to four players.': 'Registra las puntuaciones por ronda y los totales de Sea Salt & Paper para dos a cuatro jugadores.',
+  'Castle Combo Score Calculator | GameRecordHub': 'Calculadora de puntuación Castle Combo | GameRecordHub',
+  'Calculate Castle Combo scores from card values, leftover keys, and gold tiebreaks.': 'Calcula Castle Combo con los valores de las cartas, las llaves restantes y el oro para desempatar.',
+  'Concordia Score Calculator | GameRecordHub': 'Calculadora de puntuación Concordia | GameRecordHub',
+  'Calculate Concordia deity scores from game pieces or enter points manually for two to five players.': 'Calcula los puntos de las deidades de Concordia con las piezas o introdúcelos manualmente para dos a cinco jugadores.',
+  'The Castles of Burgundy Score Calculator | GameRecordHub': 'Calculadora de puntuación The Castles of Burgundy | GameRecordHub',
+  'Calculate The Castles of Burgundy final scores from the score track and end-game bonuses.': 'Calcula las puntuaciones finales de The Castles of Burgundy con el marcador y las bonificaciones de final de partida.',
   'Back to history': 'Volver al historial',
   'Back to leaderboard': 'Volver a la clasificación',
   'Loading your game…': 'Cargando tu partida…',

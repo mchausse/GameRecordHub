@@ -1,6 +1,7 @@
 {
   "hosting": {
     "public": "dist/game-record-hub/browser",
+    "cleanUrls": true,
     "ignore": [
       "firebase.json",
       "firebase.qa.json",
@@ -14,6 +15,18 @@
       }
     ],
     "headers": [
+      {
+        "source": "**",
+        "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      },
+      {
+        "source": "/games",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      },
+      {
+        "source": "/games/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      },
       {
         "source": "/index.html",
         "headers": [

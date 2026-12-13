@@ -68,6 +68,18 @@ npm run test:ci
 npm run test:coverage
 ```
 
+## Search engine optimization
+
+Production uses `https://gamerecordhub.party` as its canonical domain.
+Maintain the public calculator paths, English titles, and descriptions in
+`src/app/core/seo/pages.json`, and add corresponding translations to the
+language dictionaries. The build generates crawlable HTML for those paths,
+plus `robots.txt` and a sitemap. The Angular app updates metadata as visitors
+navigate or change languages. Private pages are marked noindex.
+
+The QA build generates noindex pages, blocks crawling in `robots.txt`, and
+does not publish a sitemap. Run `npm run test:seo` to test the generator.
+
 ## Code quality and test coverage
 
 The `sonarcloud.yml` GitHub Actions workflow runs the tests, produces LCOV line

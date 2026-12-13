@@ -1,6 +1,18 @@
 import { TranslationDictionary } from './types';
 
 export const DE: TranslationDictionary = {
+  'Board Game Score Calculators | GameRecordHub': 'Brettspiel-Punkterechner | GameRecordHub',
+  'Calculate board game scores, record results, and revisit your private game history with GameRecordHub.': 'Berechne Brettspielpunkte, speichere Ergebnisse und sieh deinen privaten Spielverlauf mit GameRecordHub an.',
+  'Lost Cities Score Calculator | GameRecordHub': 'Lost Cities Punkterechner | GameRecordHub',
+  'Calculate Lost Cities expedition scores, investments, bonuses, and three-round match totals.': 'Berechne Expeditionspunkte, Wetten, Boni und das Gesamtergebnis aus drei Runden Lost Cities.',
+  'Sea Salt & Paper Score Tracker | GameRecordHub': 'Sea Salt & Paper Punkteübersicht | GameRecordHub',
+  'Track Sea Salt & Paper round scores and totals for two to four players.': 'Erfasse Rundenpunkte und Gesamtergebnisse von Sea Salt & Paper für zwei bis vier Spieler.',
+  'Castle Combo Score Calculator | GameRecordHub': 'Castle Combo Punkterechner | GameRecordHub',
+  'Calculate Castle Combo scores from card values, leftover keys, and gold tiebreaks.': 'Berechne Castle Combo mit Kartenwerten, übrigen Schlüsseln und Gold für Gleichstände.',
+  'Concordia Score Calculator | GameRecordHub': 'Concordia Punkterechner | GameRecordHub',
+  'Calculate Concordia deity scores from game pieces or enter points manually for two to five players.': 'Berechne Concordia-Götterpunkte aus den Spielsteinen oder gib Punkte für zwei bis fünf Spieler manuell ein.',
+  'The Castles of Burgundy Score Calculator | GameRecordHub': 'Die Burgen von Burgund Punkterechner | GameRecordHub',
+  'Calculate The Castles of Burgundy final scores from the score track and end-game bonuses.': 'Berechne die Endpunkte von Die Burgen von Burgund anhand der Punkteleiste und der Schlussboni.',
   'Back to history': 'Zurück zum Verlauf',
   'Back to leaderboard': 'Zurück zur Bestenliste',
   'Loading your game…': 'Dein Spiel wird geladen…',
