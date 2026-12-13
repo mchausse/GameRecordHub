@@ -3,3 +3,5 @@
 @media (max-width:800px) { .history-card { grid-template-columns:auto 1fr; }.rounds,.total { grid-column:2; } .total { text-align:left; } }
 .game-icon.sea { background:#34788a; }
 .game-icon.castle { background:#754786; }
+.history-card { color:inherit; text-decoration:none; }
+.history-card:hover, .history-card:focus-visible { border-color:#ae632d; outline-color:#ae632d; }

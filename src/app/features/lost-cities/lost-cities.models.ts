@@ -16,6 +16,7 @@ export interface SavedLostCitiesGame {
   ownerUid: string;
   gameSlug: 'lost-cities';
   expeditionCount?: LostCitiesExpeditionCount;
+  rounds?: LostCitiesRound[];
   playerNames: [string, string];
   playerIds?: [string | null, string | null];
   roundScores: [

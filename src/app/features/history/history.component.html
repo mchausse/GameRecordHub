@@ -6,7 +6,7 @@
 } @else {
   <section class="history-list">
     @for (game of games(); track game.id) {
-      <article class="history-card">
+      <a class="history-card" [routerLink]="['/history', game.id]">
         <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'" [class.castle]="game.gameSlug === 'castle-combo'">{{ game.gameSlug === 'lost-cities' ? 'LC' : game.gameSlug === 'castle-combo' ? 'CC' : game.gameSlug === 'concordia' ? 'CO' : game.gameSlug === 'castles-of-burgundy' ? 'CB' : 'SS' }}</div>
         <div class="summary">
           <p class="tag">{{ gameLabel(game) }}</p>
@@ -21,7 +21,7 @@
           </div>
         }
         <div class="total"><span>{{ 'Total' | translate }}</span><strong>{{ totalDisplay(game) }}</strong></div>
-      </article>
+      </a>
     }
   </section>
 }

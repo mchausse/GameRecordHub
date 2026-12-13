@@ -148,6 +148,8 @@ export class ConcordiaComponent implements OnInit {
       await this.records.saveConcordiaGame({
         gameSlug: 'concordia', playerNames: names, playerIds: ids,
         scoringMode: this.scoringMode(), scores: structuredClone(this.activeScores),
+        ...(this.scoringMode() === 'calculated'
+          ? { calculatedScores: structuredClone(this.scores().slice(0, this.playerCount())) } : {}),
         totals: this.activeTotals, concordiaHolder, praefectusHolder,
       });
       await this.router.navigateByUrl('/history');

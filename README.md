@@ -35,6 +35,11 @@ Production never renders the QA credential form.
 
 Angular 19 application for recording board game sessions, backed by Firebase Authentication and Cloud Firestore.
 
+Open a completed game from your private history or a leaderboard entry to view
+its score sheet without editing it. New Lost Cities and calculated Concordia
+games include the original scoring inputs; older games display the round or deity
+totals that were saved.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`

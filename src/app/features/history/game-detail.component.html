@@ -1,0 +1,106 @@
+@if (fromLeaderboard && game(); as savedGame) {
+  <a class="back" [routerLink]="['/leaderboards', savedGame.gameSlug]">← {{ 'Back to leaderboard' | translate }}</a>
+} @else {
+  <a class="back" routerLink="/history">← {{ 'Back to history' | translate }}</a>
+}
+@if (loading()) {
+  <p>{{ 'Loading your game…' | translate }}</p>
+} @else if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+} @else {
+ @if (game(); as game) {
+  <header class="heading">
+    <p class="eyebrow">{{ 'Saved game · Read only' | translate }}</p>
+    <h1>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'sea-salt-paper' ? 'Sea Salt & Paper' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'concordia' ? 'Concordia' : 'The Castles of Burgundy' }}</h1>
+    <p>{{ i18n.formatDate(game.completedAt) }} · {{ game.winnerName === 'Tie' && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy' ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
+  </header>
+  <nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
+    @for (name of game.playerNames; track $index) {
+      <button type="button" [class.active]="player() === $index" [attr.aria-pressed]="player() === $index" (click)="player.set($index)">
+        <span>{{ name }}</span>
+        <strong>{{ game.gameSlug === 'lost-cities' ? ($index === 0 ? game.totals.player1 : game.totals.player2) : game.totals[$index] }}</strong>
+      </button>
+    }
+  </nav>
+  <section class="sheet">
+    <h2>{{ game.playerNames[player()] }}</h2>
+    @switch (game.gameSlug) {
+      @case ('lost-cities') {
+        <p>{{ '{{count}} expeditions' | translate:{ count: game.expeditionCount ?? 5 } }}</p>
+        <nav class="round-tabs" [attr.aria-label]="'Rounds' | translate">
+          @for (score of game.roundScores; track $index) {
+            <button type="button" [class.active]="round() === $index" [attr.aria-pressed]="round() === $index" (click)="round.set($index)">
+              {{ 'Round {{number}}' | translate:{ number: $index + 1 } }}: {{ player() === 0 ? score.player1 : score.player2 }}
+            </button>
+          }
+        </nav>
+        @if (game.rounds; as rounds) {
+          @let entries = player() === 0 ? rounds[round()].player1 : rounds[round()].player2;
+          @for (expedition of expeditionsForCount(game.expeditionCount ?? 5); track expedition.id) {
+            @let entry = entries[expedition.id];
+            <div class="detail-row">
+              <strong>{{ expedition.symbol }} {{ expedition.name | translate }}</strong>
+              <span>{{ 'Cards' | translate }}: {{ entry.values.length ? entry.values.join(', ') : '—' }} · {{ 'Investments' | translate }}: {{ entry.investments }}</span>
+              <b>{{ scoreExpedition(entry) }} {{ 'points' | translate }}</b>
+            </div>
+          }
+        } @else {
+          <p class="notice">{{ 'The original scoring details were not saved for this game.' | translate }}</p>
+        }
+      }
+      @case ('sea-salt-paper') {
+        <p>{{ 'Game target' | translate }}: {{ game.targetScore }}</p>
+        @for (scores of game.roundScores; track $index) {
+          <div class="detail-row"><strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong><b>{{ scores[player()] }}</b></div>
+        }
+      }
+      @case ('castle-combo') {
+        @let score = game.scores[player()];
+        <div class="grid">
+          @for (value of score.cardScores; track $index) {
+            <div><span>{{ 'Row {{row}}, column {{column}}' | translate:{ row: cardRow($index), column: $index % 3 + 1 } }}</span><strong>{{ value }}</strong></div>
+          }
+        </div>
+        <div class="detail-row"><strong>{{ 'Leftover Keys' | translate }}</strong><b>{{ score.keys }}</b></div>
+        <div class="detail-row"><strong>{{ 'Leftover Gold' | translate }}</strong><b>{{ score.gold }}</b></div>
+      }
+      @case ('concordia') {
+        <p>{{ 'Concordia card holder' | translate }}: {{ game.playerNames[game.concordiaHolder] }} · {{ 'Praefectus Magnus holder' | translate }}: {{ game.playerNames[game.praefectusHolder] }}</p>
+        @if (game.scoringMode === 'calculated') {
+          @if (game.calculatedScores; as inputs) {
+            @let input = inputs[player()];
+            <div class="detail-row"><strong>{{ 'Coins (sestertii)' | translate }}</strong><b>{{ input.coins }}</b></div>
+            <div class="detail-row"><strong>{{ 'Provinces with houses' | translate }}</strong><b>{{ input.provinces }}</b></div>
+            <div class="detail-row"><strong>{{ 'Colonists on the board' | translate }}</strong><b>{{ input.colonists }}</b></div>
+            <h3>{{ 'Goods, houses and Minerva cards' | translate }}</h3>
+            @for (good of goods; track good) {
+              <div class="detail-row"><strong>{{ good | translate }}</strong><span>{{ 'Goods' | translate }}: {{ input.goods[good] }} · {{ 'Houses' | translate }}: {{ input.houses[good] }} · {{ 'Minerva values' | translate }}: {{ input.specialists[good] }}</span></div>
+            }
+            <h3>{{ 'Deity cards' | translate }}</h3>
+            @for (god of gods; track god) {
+              <div class="detail-row"><strong>{{ god | translate }}</strong><b>{{ input.cards[god] }}</b></div>
+            }
+          } @else {
+            <p class="notice">{{ 'The original scoring details were not saved for this game.' | translate }}</p>
+          }
+        }
+        <h3>{{ 'Points by deity' | translate }}</h3>
+        @for (category of categories; track category) {
+          <div class="detail-row"><strong>{{ category | translate }}</strong><b>{{ game.scores[player()][category] }}</b></div>
+        }
+      }
+      @case ('castles-of-burgundy') {
+        @let score = game.scores[player()];
+        <div class="detail-row"><strong>{{ 'Score on the track before final scoring' | translate }}</strong><b>{{ score.running }}</b></div>
+        <h3>{{ 'Final scoring' | translate }}</h3>
+        @for (field of finalFields; track field.key) {
+          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ score.finalScore[field.key] }}</b></div>
+        }
+        <h3>{{ 'Tie-break details' | translate }}</h3>
+        <div class="detail-row"><strong>{{ 'Empty estate spaces' | translate }}</strong><b>{{ score.emptySpaces }}</b></div>
+        <div class="detail-row"><strong>{{ 'Final turn order (1 = first)' | translate }}</strong><b>{{ score.finalTurnOrder }}</b></div>
+      }
+    }
+  </section>
+ }
+}

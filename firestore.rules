@@ -9,6 +9,7 @@ rules_version = '2';
 // bounded player-name snapshots, stable player IDs or null for temporary
 // players, round/total scores, a validated winner, and server timestamps. Lost
 // Cities requires 2 players/3 rounds; Sea Salt & Paper permits 2-4 players and
+// optional immutable Lost Cities score details in six per-player-round documents.
 // 1-20 manually entered rounds. Castle Combo permits 1-4 players with exactly
 // 9 card scores per player plus bounded Keys and Gold values; new games store
 // scores in immutable per-player documents created atomically with the game.
@@ -79,11 +80,36 @@ service cloud.firestore {
         && score.player1 is number && score.player1 >= minScore && score.player1 <= maxScore
         && score.player2 is number && score.player2 >= minScore && score.player2 <= maxScore;
     }
-    function isValidLostCitiesGame(data, uid) {
-      return data.keys().hasOnly(['ownerUid','gameSlug','expeditionCount','playerNames','playerIds','roundScores','totals','winnerName','winnerPlayerId','createdAt','completedAt'])
+    function lostExpedition(value) {
+      return value is map && value.keys().hasOnly(['values','investments'])
+        && value.keys().hasAll(['values','investments'])
+        && value.values is list && value.values.size() <= 9
+        && value.values.toSet().size() == value.values.size()
+        && value.values.toSet().hasOnly([2,3,4,5,6,7,8,9,10])
+        && value.investments is int && value.investments >= 0 && value.investments <= 3;
+    }
+    function isValidLostDetail(data, uid, gameId, index) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      let e = data.expeditions;
+      return data.keys().hasOnly(['index','expeditions']) && data.keys().hasAll(['index','expeditions'])
+        && data.index == index && parent.gameSlug == 'lost-cities' && parent.hasDetails == true
+        && e is map && e.keys().hasOnly(['yellow','blue','red','green','white','purple'])
+        && e.keys().hasAll(['yellow','blue','red','green','white','purple'])
+        && lostExpedition(e.yellow) && lostExpedition(e.blue) && lostExpedition(e.red)
+        && lostExpedition(e.green) && lostExpedition(e.white) && lostExpedition(e.purple);
+    }
+    function isValidLostCitiesGame(data, uid, gameId) {
+      return data.keys().hasOnly(['ownerUid','gameSlug','expeditionCount','playerNames','playerIds','roundScores','totals','winnerName','winnerPlayerId','createdAt','completedAt','hasDetails'])
         && data.keys().hasAll(['ownerUid','gameSlug','expeditionCount','playerNames','playerIds','roundScores','totals','winnerName','winnerPlayerId','createdAt','completedAt'])
         && data.ownerUid == uid
         && data.gameSlug == 'lost-cities'
+        && (!('hasDetails' in data) || (data.hasDetails == true
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/0)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/1)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/2)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/3)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/4)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/details/5)))
         && (data.expeditionCount == 5 || data.expeditionCount == 6)
         && data.playerNames is list && data.playerNames.size() == 2
         && data.playerNames[0] is string && data.playerNames[0].size() >= 1 && data.playerNames[0].size() <= 50
@@ -301,6 +327,39 @@ service cloud.firestore {
     function concordiaManualTotal(score) {
       return score.vesta + score.jupiter + score.saturnus + score.mercurius + score.mars + score.minerva;
     }
+    function concordiaCounts(value, max) {
+      return value is map && value.keys().hasOnly(['brick','food','tools','wine','cloth'])
+        && value.keys().hasAll(['brick','food','tools','wine','cloth'])
+        && burgundyCount(value.brick, max) && burgundyCount(value.food, max)
+        && burgundyCount(value.tools, max) && burgundyCount(value.wine, max) && burgundyCount(value.cloth, max);
+    }
+    function concordiaInput(input, score) {
+      let goods = input.goods;
+      let houses = input.houses;
+      let cards = input.cards;
+      let specialists = input.specialists;
+      let wealth = input.coins + goods.brick * 3 + goods.food * 4 + goods.tools * 5 + goods.wine * 6 + goods.cloth * 7;
+      let types = (houses.brick > 0 ? 1 : 0) + (houses.food > 0 ? 1 : 0) + (houses.tools > 0 ? 1 : 0)
+        + (houses.wine > 0 ? 1 : 0) + (houses.cloth > 0 ? 1 : 0);
+      return input is map
+        && input.keys().hasOnly(['coins','goods','houses','provinces','colonists','cards','specialists'])
+        && input.keys().hasAll(['coins','goods','houses','provinces','colonists','cards','specialists'])
+        && burgundyCount(input.coins, 9999) && burgundyCount(input.provinces, 12) && burgundyCount(input.colonists, 6)
+        && concordiaCounts(goods, 12) && concordiaCounts(houses, 15) && concordiaCounts(specialists, 65)
+        && goods.brick + goods.food + goods.tools + goods.wine + goods.cloth <= 12
+        && houses.brick + houses.food + houses.tools + houses.wine + houses.cloth <= 15
+        && cards is map && cards.keys().hasOnly(['vesta','jupiter','saturnus','mercurius','mars'])
+        && cards.keys().hasAll(['vesta','jupiter','saturnus','mercurius','mars'])
+        && burgundyCount(cards.vesta, 65) && burgundyCount(cards.jupiter, 65) && burgundyCount(cards.saturnus, 65)
+        && burgundyCount(cards.mercurius, 65) && burgundyCount(cards.mars, 65)
+        && score.vesta == ((wealth - wealth % 10) / 10) * cards.vesta
+        && score.jupiter == (houses.food + houses.tools + houses.wine + houses.cloth) * cards.jupiter
+        && score.saturnus == input.provinces * cards.saturnus
+        && score.mercurius == types * 2 * cards.mercurius
+        && score.mars == input.colonists * 2 * cards.mars
+        && score.minerva == houses.brick * specialists.brick + houses.food * specialists.food
+          + houses.tools * specialists.tools + houses.wine * specialists.wine + houses.cloth * specialists.cloth;
+    }
     function concordiaPlayer(data, uid, gameId, index) {
       let name = data.playerNames[index];
       return name is string && name.size() >= 1 && name.size() <= 50
@@ -327,11 +386,17 @@ service cloud.firestore {
     }
     function isValidConcordiaGame(data, uid, gameId) {
       let count = data.playerNames.size();
-      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','scoringMode','totals','concordiaHolder','praefectusHolder','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','scoringMode','totals','concordiaHolder','praefectusHolder','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt','hasInputs'])
         && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','scoringMode','totals','concordiaHolder','praefectusHolder','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
         && data.ownerUid == uid && data.gameSlug == 'concordia'
         && data.playerNames is list && count >= 2 && count <= 5
         && data.scoringMode in ['manual','calculated']
+        && (!('hasInputs' in data) || (data.hasInputs == true && data.scoringMode == 'calculated'
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/inputs/0)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/inputs/1)
+          && (count < 3 || existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/inputs/2))
+          && (count < 4 || existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/inputs/3))
+          && (count < 5 || existsAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/inputs/4))))
         && data.totals is list && data.totals.size() == count
         && data.concordiaHolder is int && data.concordiaHolder >= 0 && data.concordiaHolder < count
         && data.praefectusHolder is int && data.praefectusHolder >= 0 && data.praefectusHolder < count
@@ -514,7 +579,7 @@ service cloud.firestore {
             : request.resource.data.gameSlug == 'concordia'
             ? isValidConcordiaGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'lost-cities'
-              ? isValidLostCitiesGame(request.resource.data, uid)
+              ? isValidLostCitiesGame(request.resource.data, uid, gameId)
               : request.resource.data.gameSlug == 'sea-salt-paper'
                 ? isValidSeaSaltPaperGame(request.resource.data, uid)
                 : 'scores' in request.resource.data
@@ -541,6 +606,29 @@ service cloud.firestore {
                 ? (isValidCastleComboScore(request.resource.data.score)
                   && castleComboScoreMatchesParent(uid, gameId, request.resource.data))
                 : burgundyScoreMatchesParent(uid, gameId, request.resource.data)));
+          allow update, delete: if false;
+        }
+        match /details/{detailId} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
+            && detailId in ['0','1','2','3','4','5']
+            && isValidLostDetail(request.resource.data, uid, gameId, int(detailId));
+          allow update, delete: if false;
+        }
+        match /inputs/{inputId} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
+            && inputId in ['0','1','2','3','4']
+            && request.resource.data.keys().hasOnly(['index','input'])
+            && request.resource.data.keys().hasAll(['index','input'])
+            && request.resource.data.index == int(inputId)
+            && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data.gameSlug == 'concordia'
+            && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data.hasInputs == true
+            && int(inputId) < getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data.playerNames.size()
+            && concordiaInput(request.resource.data.input,
+              getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(inputId)).data.score);
           allow update, delete: if false;
         }
       }

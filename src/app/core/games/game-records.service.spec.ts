@@ -6,7 +6,8 @@ import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi } from '../firebase/firebase';
 import { GameRecordsService, GameSlug, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
-import { emptyConcordiaManualScore } from '../../features/concordia/concordia.models';
+import { emptyConcordiaManualScore, emptyConcordiaScore } from '../../features/concordia/concordia.models';
+import { emptyRound } from '../../features/lost-cities/lost-cities.models';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
@@ -59,6 +60,59 @@ describe('GameRecordsService', () => {
           expect(analytics.saved).toHaveBeenCalledOnceWith('concordia');
         });
       }
+
+      it('loads stored Sea Salt & Paper round arrays', async () => {
+        spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
+        const timestamp = Timestamp.fromDate(new Date());
+        spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({
+          id: 'game', exists: () => true,
+          data: () => ({ gameSlug: 'sea-salt-paper', roundScores: [{ scores: [10, 20, 30] }, { scores: [5, 6, 7] }],
+            createdAt: timestamp, completedAt: timestamp }),
+        } as never);
+        const game = await TestBed.inject(GameRecordsService).game('game');
+        expect(game.gameSlug === 'sea-salt-paper' && game.roundScores).toEqual([[10, 20, 30], [5, 6, 7]]);
+      });
+
+      for (const slug of ['castle-combo', 'concordia', 'castles-of-burgundy'] as const) {
+        it(`loads ${slug} player score documents and preserves old formats`, async () => {
+          spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
+          const timestamp = Timestamp.fromDate(new Date());
+          const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+          getDoc.and.callFake((() => {
+            const index = getDoc.calls.count() - 1;
+            const data = index === 0
+              ? { gameSlug: slug, playerNames: ['A', 'B'], createdAt: timestamp, completedAt: timestamp }
+              : { score: { marker: index } };
+            return Promise.resolve({ id: 'game', exists: () => true, data: () => data });
+          }) as never);
+          const game = await TestBed.inject(GameRecordsService).game('game');
+          expect(JSON.stringify('scores' in game && game.scores)).toBe(JSON.stringify([{ marker: 1 }, { marker: 2 }]));
+          if (game.gameSlug === 'concordia') expect(game.calculatedScores).toBeUndefined();
+        });
+      }
+
+      it('reports a missing score document rather than displaying incomplete data', async () => {
+        spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
+        spyOn(firebaseFirestoreApi, 'getDoc').and.returnValues(
+          Promise.resolve({ exists: () => true, data: () => ({ gameSlug: 'castle-combo', playerNames: ['A'] }) } as never),
+          Promise.resolve({ exists: () => false } as never),
+        );
+        await expectAsync(TestBed.inject(GameRecordsService).game('game'))
+          .toBeRejectedWithError('A saved score is missing.');
+      });
+
+      it('loads legacy Castle Combo scores directly from the game document', async () => {
+        spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
+        const timestamp = Timestamp.fromDate(new Date());
+        const scores = [{ cardScores: [1, 2, 3, 4, 5, 6, 7, 8, 9], keys: 2, gold: 3 }];
+        const getDoc = spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({
+          id: 'game', exists: () => true,
+          data: () => ({ gameSlug: 'castle-combo', playerNames: ['A'], scores, createdAt: timestamp, completedAt: timestamp }),
+        } as never);
+        const game = await TestBed.inject(GameRecordsService).game('game');
+        expect(game.gameSlug === 'castle-combo' && game.scores).toEqual(scores);
+        expect(getDoc).toHaveBeenCalledTimes(1);
+      });
     }
   const lostCitiesGame = (player1: number, player2: number): NewLostCitiesGame => ({
     gameSlug: 'lost-cities',
@@ -72,6 +126,77 @@ describe('GameRecordsService', () => {
     totals: { player1, player2 },
     playerIds: ['ada', null],
   });
+
+  for (const expeditionCount of [5, 6] as const) {
+    it(`atomically saves all Lost Cities inputs for ${expeditionCount} expeditions`, async () => {
+      const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+      batch.commit.and.resolveTo();
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
+      spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+      const rounds = [emptyRound(), emptyRound(), emptyRound()];
+      rounds[1].player2.purple.values = [10];
+      await TestBed.inject(GameRecordsService).saveLostCitiesGame({
+        ...lostCitiesGame(0, 0), expeditionCount, rounds,
+      });
+      expect(batch.set).toHaveBeenCalledTimes(7);
+      expect(batch.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({ hasDetails: true }));
+      expect(batch.set.calls.argsFor(4)[1]).toEqual({ index: 3, expeditions: rounds[1].player2 });
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  }
+
+  it('loads the stored Lost Cities sheet and rejects mismatched totals', async () => {
+    const ref = { id: 'game' };
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue(ref as never);
+    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+    const rounds = [emptyRound(), emptyRound(), emptyRound()];
+    rounds[0].player1.yellow.values = [10];
+    const timestamp = Timestamp.fromDate(new Date());
+    const snapshot = (data: object) => ({ id: 'game', exists: () => true, data: () => data });
+    const parent = { gameSlug: 'lost-cities', playerNames: ['A', 'B'], hasDetails: true, expeditionCount: 5,
+      roundScores: [{ player1: -10, player2: 0 }, { player1: 0, player2: 0 }, { player1: 0, player2: 0 }],
+      createdAt: timestamp, completedAt: timestamp };
+    getDoc.and.callFake((() => {
+      const calls = getDoc.calls.count() - 1;
+      return Promise.resolve(calls === 0 ? snapshot(parent)
+        : snapshot({ expeditions: rounds[Math.floor((calls - 1) / 2)][calls % 2 ? 'player1' : 'player2'] }));
+    }) as never);
+    const service = TestBed.inject(GameRecordsService);
+    const game = await service.game('game');
+    expect(game.gameSlug === 'lost-cities' && game.rounds).toEqual(rounds);
+    getDoc.calls.reset();
+    parent.roundScores[0].player1 = 0;
+    await expectAsync(service.game('game')).toBeRejectedWithError('Saved score sheet does not match the recorded scores.');
+  });
+
+  for (const count of [2, 3, 4, 5]) {
+    it(`writes and reloads calculated Concordia inputs for ${count} players`, async () => {
+      const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+      batch.commit.and.resolveTo();
+      const ref = { id: 'game' };
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue(ref as never);
+      spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+      const names = Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+      const inputs = names.map((_, i) => ({ ...emptyConcordiaScore(), coins: i }));
+      const scores = names.map(() => emptyConcordiaManualScore());
+      const service = TestBed.inject(GameRecordsService);
+      await service.saveConcordiaGame({ gameSlug: 'concordia', playerNames: names, playerIds: names.map(() => null),
+        scoringMode: 'calculated', scores, calculatedScores: inputs, totals: names.map((_, i) => i === 0 ? 7 : 0),
+        concordiaHolder: 0, praefectusHolder: 0 });
+      expect(batch.set).toHaveBeenCalledTimes(1 + count * 2);
+      expect(batch.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({ hasInputs: true }));
+      const timestamp = Timestamp.fromDate(new Date());
+      const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+      getDoc.and.callFake((() => {
+        const index = getDoc.calls.count() - 1;
+        const data = index === 0 ? { gameSlug: 'concordia', playerNames: names, hasInputs: true, createdAt: timestamp, completedAt: timestamp }
+          : index <= count ? { score: scores[index - 1] } : { input: inputs[index - count - 1] };
+        return Promise.resolve({ id: 'game', exists: () => true, data: () => data });
+      }) as never);
+      const game = await service.game('game');
+      expect(game.gameSlug === 'concordia' && game.calculatedScores).toEqual(inputs);
+    });
+  }
 
   it('requires authentication before saving Lost Cities', async () => {
     authUser.set(null);

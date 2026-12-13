@@ -107,5 +107,6 @@ describe('HistoryComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.tag').textContent).toContain('6 expeditions');
+    expect(fixture.nativeElement.querySelector('.history-card').getAttribute('href')).toBe('/history/game-id');
   });
 });
