@@ -2,10 +2,10 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
+import { AdminAccessService } from './core/analytics/admin-access.service';
 import { AppComponent } from './app.component';
 import { appConfig } from './app.config';
 import { AuthService } from './core/auth/auth.service';
-import { AdminAccessService } from './core/analytics/admin-access.service';
 
 @Component({
   template: '',
