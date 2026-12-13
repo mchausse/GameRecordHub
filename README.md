@@ -129,10 +129,15 @@ Concordia's per-player deity breakdowns are stored atomically in score
 subcollection documents; deleting a game document does not automatically delete
 its subcollection in Firestore.
 
-To exercise the Concordia Firestore rules against a local emulator (with Java
-and the Firebase CLI installed), run:
+New Castle Combo games also store player scores atomically in subcollection
+documents. Older Castle Combo games retain their inline scores and remain
+readable. Deleting a game does not automatically delete its score documents.
+
+To exercise the Castle Combo and Concordia Firestore rules against a local
+emulator (with Java and the Firebase CLI installed), run:
 
 ```bash
+firebase emulators:exec --project demo-castle-combo --only firestore "node e2e/castle-combo-rules.mjs"
 firebase emulators:exec --project demo-concordia --only firestore "node e2e/concordia-rules.mjs"
 ```
 

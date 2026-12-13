@@ -74,17 +74,24 @@ export class GameRecordsService {
     const winnerIndex = determineCastleComboWinner(game.scores);
     const winnerName = winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex];
     const playerIds = game.playerIds ?? game.playerNames.map(() => null);
-    const reference = await firebaseFirestoreApi.addDoc(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
-        ...game,
+    const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'));
+    const batch = firebaseFirestoreApi.writeBatch(firestore);
+    const { scores, ...summary } = game;
+    batch.set(reference, {
+        ...summary,
         playerIds,
         ownerUid: user.uid,
         winnerName,
         winnerPlayerId: winnerIndex === null ? null : playerIds[winnerIndex] ?? null,
         createdAt: firebaseFirestoreApi.serverTimestamp(),
         completedAt: firebaseFirestoreApi.serverTimestamp(),
-      },
-    );
+      });
+    scores.forEach((score, index) => {
+      batch.set(firebaseFirestoreApi.doc(reference, 'scores', String(index)), {
+        score, index, total: game.totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
+      });
+    });
+    await batch.commit();
     return reference.id;
   }
 
@@ -127,10 +134,12 @@ export class GameRecordsService {
       .map(async (snapshot) => {
         const data = snapshot.data();
         const roundScores = data['roundScores'] as StoredSeaSaltRound[];
-        const concordiaScores = data['gameSlug'] === 'concordia'
+        const usesScoreDocuments = data['gameSlug'] === 'concordia'
+          || (data['gameSlug'] === 'castle-combo' && !('scores' in data));
+        const playerScores = usesScoreDocuments
           ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
             const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
-            if (!score.exists()) throw new Error('A Concordia score is missing.');
+            if (!score.exists()) throw new Error(`A ${data['gameSlug'] === 'concordia' ? 'Concordia' : 'Castle Combo'} score is missing.`);
             return score.data()['score'];
           }))
           : null;
@@ -139,7 +148,7 @@ export class GameRecordsService {
           ...(data['gameSlug'] === 'sea-salt-paper'
             ? { roundScores: fromStoredSeaSaltRounds(roundScores) }
             : {}),
-          ...(concordiaScores ? { scores: concordiaScores } : {}),
+          ...(playerScores ? { scores: playerScores } : {}),
           id: snapshot.id,
           completedAt: (data['completedAt'] as Timestamp).toDate(),
           createdAt: (data['createdAt'] as Timestamp).toDate(),
