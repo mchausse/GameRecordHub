@@ -7,13 +7,13 @@
   <section class="history-list">
     @for (game of games(); track game.id) {
       <article class="history-card">
-        <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'" [class.castle]="game.gameSlug === 'castle-combo'">{{ game.gameSlug === 'lost-cities' ? 'LC' : game.gameSlug === 'castle-combo' ? 'CC' : game.gameSlug === 'concordia' ? 'CO' : 'SS' }}</div>
+        <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'" [class.castle]="game.gameSlug === 'castle-combo'">{{ game.gameSlug === 'lost-cities' ? 'LC' : game.gameSlug === 'castle-combo' ? 'CC' : game.gameSlug === 'concordia' ? 'CO' : game.gameSlug === 'castles-of-burgundy' ? 'CB' : 'SS' }}</div>
         <div class="summary">
           <p class="tag">{{ gameLabel(game) }}</p>
           <h2>{{ game.playerNames.join(' vs ') }}</h2>
-          <p>{{ dateDisplay(game) }} · {{ game.gameSlug !== 'concordia' && game.winnerName === 'Tie' ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
+          <p>{{ dateDisplay(game) }} · {{ game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy' && game.winnerName === 'Tie' ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
         </div>
-        @if (game.gameSlug !== 'castle-combo' && game.gameSlug !== 'concordia') {
+        @if (game.gameSlug !== 'castle-combo' && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy') {
           <div class="rounds">
             @for (round of game.roundScores; track $index) {
               <span>R{{ $index + 1 }}<b>{{ roundDisplay(game, $index) }}</b></span>

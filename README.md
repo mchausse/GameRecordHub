@@ -171,10 +171,11 @@ dependencies currently have moderate transitive npm audit findings; review
 - Google Sign-in with a dedicated login page
 - Runtime language selection for Canadian/American/UK English, Canadian/European
   French, Spanish, and German
-- Supported-games library for Lost Cities, Sea Salt & Paper, Castle Combo, and Concordia
+- Supported-games library for Lost Cities, Sea Salt & Paper, Castle Combo, Concordia, and The Castles of Burgundy
 - Official 2-player, 3-round Lost Cities score sheet
 - Sea Salt & Paper round table for 2–4 players with automatic totals
 - Concordia base-game scoring for 2–5 players, calculated or entered manually by deity
+- The Castles of Burgundy base-game final scoring for 2–4 players
 - Automatic expedition scoring, including investment multipliers and the 8-card +20 bonus
 - Immutable completed-game history under the signed-in user's private `users/{uid}/games` collection
 
@@ -183,6 +184,26 @@ selection and formatting, while each language dictionary is maintained in its
 own typed file. The selected locale is persisted in local storage and regional
 date formatting uses the matching `Intl` locale. `en-UK` is accepted as an alias
 for the standard `en-GB` identifier.
+
+### The Castles of Burgundy scoring
+
+The base game supports 2–4 players. At the end of the game, enter each
+player's score from the game's score track **before** final scoring, followed
+by their leftover resources and the counts corresponding to knowledge tiles
+they own. Points earned during play cannot be reconstructed from the final
+estate alone. Enter each player's empty spaces and position in the final turn
+order. Ties go to the player with fewer empty spaces, then the one later in
+final turn order.
+
+Signed-in users can save one unfinished game to their private account and
+resume it on another device. Changes are **not** saved automatically: use
+Save progress after editing. A newer save on another device causes a conflict
+instead of silently overwriting it. Guests can calculate scores but cannot
+save them. Completing a game atomically creates the history record and removes
+the unfinished draft. Scores and drafts use per-player Firestore documents;
+loading them incurs one read per player in addition to the summary read.
+
+Rules: [2011 base-game rulebook](https://cdn.1j1ju.com/medias/04/f5/f9-the-castles-of-burgundy-rulebook.pdf).
 
 ### Concordia scoring
 
