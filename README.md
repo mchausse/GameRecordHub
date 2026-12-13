@@ -114,8 +114,9 @@ Before deploying production:
 
 1. Link the Firebase project to its GA4 property, enable the Google
    Analytics Data API in Google Cloud, and use the Blaze plan required by Cloud
-   Functions. Check quotas and billing. The production web config already has a
-   measurement ID. Development mode and localhost never send events.
+   Functions. The reporting function uses Node.js 22. Check quotas and billing.
+   The production web config already has a measurement ID. Development mode
+   and localhost never send events.
 2. In GA4 Admin, register event-scoped custom dimensions `game_slug` and
    `app_language` with those exact event parameter names. Allow time for GA4
    processing. Do not send player names, scores, email addresses or UIDs.
