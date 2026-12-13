@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AppComponent } from './app.component';
 import { appConfig } from './app.config';
 import { AuthService } from './core/auth/auth.service';
+import { I18nService } from './core/i18n/i18n.service';
 
 @Component({
   template: '',
@@ -54,6 +55,54 @@ describe('AppComponent', () => {
     expect(compiled.querySelectorAll('nav a').length).toBe(1);
   });
 
+  it('renders the logo decoratively inside the accessible home link', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const brand = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.app-bar .brand')!;
+    const logo = brand.querySelector<HTMLImageElement>('img')!;
+
+    expect(brand.textContent).toContain('GameRecordHub');
+    expect(brand.getAttribute('href')).toBe('/games');
+    expect(logo.getAttribute('src')).toBe('logo.svg');
+    expect(logo.getAttribute('alt')).toBe('');
+  });
+
+  it('displays the beta and game-rights notices with a feedback email', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
+    const link = footer.querySelector<HTMLAnchorElement>('a')!;
+
+    expect(footer.textContent).toContain('Maxime Chaussé');
+    expect(footer.textContent).toContain('independent, unofficial project');
+    expect(footer.textContent).toContain('has not been paid');
+    expect(footer.textContent).toContain('in beta');
+    expect(link.getAttribute('href')).toBe('mailto:maxime.chausse.1@gmail.com');
+    expect(link.textContent).toContain('maxime.chausse.1@gmail.com');
+  });
+
+  it('translates footer notices when the language changes', () => {
+    const i18n = TestBed.inject(I18nService);
+    const originalLocale = i18n.locale();
+    const originalStorage = localStorage.getItem('game-record-hub-locale');
+    const fixture = TestBed.createComponent(AppComponent);
+    try {
+      for (const [locale, heading] of [
+        ['fr-CA', 'Avis de version bêta'],
+        ['es', 'Aviso de versión beta'],
+        ['de', 'Beta-Hinweis'],
+      ]) {
+        i18n.setLocale(locale);
+        fixture.detectChanges();
+        expect((fixture.nativeElement as HTMLElement).querySelector('footer')?.textContent).toContain(heading);
+      }
+    } finally {
+      i18n.setLocale(originalLocale);
+      if (originalStorage === null) localStorage.removeItem('game-record-hub-locale');
+      else localStorage.setItem('game-record-hub-locale', originalStorage);
+    }
+  });
+
   it('renders the history and sign-out actions for a signed-in user', () => {
     authMock.user.set({ displayName: 'Test Player' });
     const fixture = TestBed.createComponent(AppComponent);
@@ -76,6 +125,8 @@ describe('AppComponent', () => {
 
     expect(fixture.componentInstance.isLoginPage()).toBeTrue();
     expect((fixture.nativeElement as HTMLElement).querySelector('.app-bar')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('footer a')?.getAttribute('href'))
+      .toBe('mailto:maxime.chausse.1@gmail.com');
   });
 
   it('provides the application configuration', () => {

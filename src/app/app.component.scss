@@ -1,5 +1,6 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
 }
 
@@ -29,15 +30,10 @@
   text-decoration: none;
 }
 
-.brand span {
-  display: grid;
+.brand img {
+  display: block;
   width: 36px;
   height: 36px;
-  place-items: center;
-  border-radius: 11px;
-  background: #183d2d;
-  color: #f4d991;
-  font: 0.7rem Georgia, serif;
 }
 
 .app-bar nav {
@@ -85,9 +81,44 @@
 }
 
 .app-content {
+  flex: 1;
   width: min(1180px, calc(100% - 40px));
   margin: 0 auto;
   padding: 54px 0 80px;
+}
+
+.site-footer {
+  padding: 38px 20px;
+  border-top: 1px solid #ded8cb;
+  background: #eeeadf;
+  color: #536159;
+}
+
+.footer-content {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 36px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+
+.footer-content h2 {
+  margin: 0 0 10px;
+  color: #183d2d;
+  font-size: 0.9rem;
+}
+
+.footer-content p {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.footer-content a {
+  color: #205b40;
+  font-size: 0.86rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
 }
 
 .sign-in-link {
@@ -113,6 +144,11 @@
 }
 
 @media (max-width: 650px) {
+  .footer-content {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
   .app-bar {
     grid-template-areas:
       'brand locale'
@@ -129,10 +165,9 @@
     font-size: 0.92rem;
   }
 
-  .brand span {
+  .brand img {
     width: 32px;
     height: 32px;
-    border-radius: 10px;
   }
 
   .app-bar nav {
