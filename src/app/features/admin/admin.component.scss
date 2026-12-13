@@ -1,0 +1,10 @@
+.admin { max-width: 76rem; margin: 0 auto; padding: 1.5rem; }
+.total { font-size: 1.25rem; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.charts section { border: 1px solid #d5d9df; border-radius: .75rem; padding: 1rem; min-width: 0; }
+.charts h2 { font-size: 1.1rem; }
+.bar-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
+.bar-row span { flex: 0 0 10rem; overflow-wrap: anywhere; }
+.bar { background: #5374bf; height: .75rem; max-width: 30%; border-radius: .25rem; }
+.bar-row strong { margin-left: auto; }
+@media (max-width: 480px) { .admin { padding: 1rem; } .bar-row span { flex-basis: 7rem; } }

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './auth.guard';
+import { adminGuard, authGuard, guestGuard } from './auth.guard';
 import { GamesComponent } from './features/games/games.component';
 import { HistoryComponent } from './features/history/history.component';
 import { LoginComponent } from './features/login/login.component';
@@ -23,6 +23,8 @@ export const routes: Routes = [
       .then(({ ConcordiaComponent }) => ConcordiaComponent),
   },
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
+  { path: 'admin', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin.component').then(({ AdminComponent }) => AdminComponent) },
   {
     path: 'players',
     loadComponent: () => import('./features/players/players.component')

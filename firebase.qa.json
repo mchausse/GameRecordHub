@@ -1,4 +1,5 @@
 {
+  "functions": { "source": "functions" },
   "hosting": {
     "public": "dist/game-record-hub/browser",
     "ignore": [

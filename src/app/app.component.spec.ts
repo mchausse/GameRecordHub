@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AppComponent } from './app.component';
 import { appConfig } from './app.config';
 import { AuthService } from './core/auth/auth.service';
+import { AdminAccessService } from './core/analytics/admin-access.service';
 
 @Component({
   template: '',
@@ -12,6 +13,7 @@ import { AuthService } from './core/auth/auth.service';
 class TestRouteComponent {}
 
 describe('AppComponent', () => {
+  const isAdmin = signal(false);
   const authMock = {
     ready: Promise.resolve(),
     user: signal<{ displayName: string } | null>(null),
@@ -23,6 +25,7 @@ describe('AppComponent', () => {
   };
 
   beforeEach(async () => {
+    isAdmin.set(false);
     authMock.user.set(null);
     authMock.signOut.calls.reset();
     await TestBed.configureTestingModule({
@@ -30,6 +33,7 @@ describe('AppComponent', () => {
       providers: [
         provideRouter([{ path: 'login', component: TestRouteComponent }]),
         { provide: AuthService, useValue: authMock },
+        { provide: AdminAccessService, useValue: { isAdmin } },
       ],
     }).compileComponents();
   });
@@ -66,6 +70,15 @@ describe('AppComponent', () => {
     expect(signOut?.textContent).toContain('Sign out');
     signOut?.click();
     expect(authMock.signOut).toHaveBeenCalled();
+  });
+
+  it('only shows admin navigation when the admin claim is present', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/admin"]')).toBeNull();
+    isAdmin.set(true);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/admin"]')).not.toBeNull();
   });
 
   it('hides the application shell on the login page', async () => {

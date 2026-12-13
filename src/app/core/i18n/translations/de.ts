@@ -1,6 +1,22 @@
 import { TranslationDictionary } from './types';
 
 export const DE: TranslationDictionary = {
+  'Admin': 'Admin',
+  'Admin analytics': 'Admin-Statistiken',
+  'Analytics are approximate, may be delayed, and only include activity since tracking began.': 'Die Statistiken sind Näherungswerte, können verzögert sein und umfassen nur Aktivitäten seit Beginn der Erfassung.',
+  'Loading analytics…': 'Statistiken werden geladen…',
+  'Analytics are unavailable. Check the analytics setup and try again.': 'Statistiken sind nicht verfügbar. Prüfe die Konfiguration und versuche es erneut.',
+  'Games saved': 'Gespeicherte Partien',
+  'Saved games by game': 'Gespeicherte Partien pro Spiel',
+  'Saved games by day (last 30 days)': 'Gespeicherte Partien pro Tag (letzte 30 Tage)',
+  'No data yet.': 'Noch keine Daten.',
+  'Visitors and activity': 'Besucher und Aktivität',
+  'Unique visitors per event; these groups can overlap.': 'Eindeutige Besucher pro Ereignis; die Gruppen können sich überschneiden.',
+  'Visited': 'Besucht',
+  'Opened a score sheet': 'Wertungsblatt geöffnet',
+  'Saved a game': 'Partie gespeichert',
+  'Selected languages': 'Ausgewählte Sprachen',
+  'Visitors can appear under more than one language.': 'Besucher können unter mehreren Sprachen erscheinen.',
   '2–5 players · Base game': '2–5 Spieler · Grundspiel',
   'Calculate deity scores or enter points manually.': 'Götterpunkte berechnen oder manuell eingeben.',
   'Concordia · Base game': 'Concordia · Grundspiel',

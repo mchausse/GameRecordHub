@@ -3,15 +3,18 @@ import { TestBed } from '@angular/core/testing';
 import { Timestamp } from 'firebase/firestore';
 
 import { AuthService } from '../auth/auth.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi } from '../firebase/firebase';
 import { GameRecordsService, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
 import { emptyConcordiaManualScore } from '../../features/concordia/concordia.models';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
+  const analytics = jasmine.createSpyObj('analytics', ['saved']);
 
   beforeEach(() => {
     authUser.set({ uid: 'user-1' });
+    analytics.saved.calls.reset();
     spyOn(firebaseFirestoreApi, 'collection').and.returnValue({ path: 'games' } as never);
     spyOn(firebaseFirestoreApi, 'addDoc');
     spyOn(firebaseFirestoreApi, 'getDocs');
@@ -23,6 +26,7 @@ describe('GameRecordsService', () => {
       providers: [
         GameRecordsService,
         { provide: AuthService, useValue: { user: authUser.asReadonly() } },
+        { provide: AnalyticsService, useValue: analytics },
       ],
     });
 
@@ -51,6 +55,7 @@ describe('GameRecordsService', () => {
           expect(batch.set).toHaveBeenCalledTimes(count + 1);
           expect(batch.set.calls.argsFor(1)[1]).toEqual({ score: scores[0], index: 0, baseTotal: 0, createdAt: { timestamp: true } });
           expect(batch.commit).toHaveBeenCalled();
+          expect(analytics.saved).toHaveBeenCalledOnceWith('concordia');
         });
       }
     }
@@ -74,6 +79,7 @@ describe('GameRecordsService', () => {
     await expectAsync(service.saveLostCitiesGame(lostCitiesGame(1, 0)))
       .toBeRejectedWithError('Sign in before saving a game.');
     expect(firebaseFirestoreApi.addDoc).not.toHaveBeenCalled();
+    expect(analytics.saved).not.toHaveBeenCalled();
   });
 
   [
@@ -88,6 +94,7 @@ describe('GameRecordsService', () => {
       const id = await service.saveLostCitiesGame(lostCitiesGame(player1 as number, player2 as number));
 
       expect(id).toBe('lost-id');
+      expect(analytics.saved).toHaveBeenCalledOnceWith('lost-cities');
       expect(firebaseFirestoreApi.addDoc as jasmine.Spy).toHaveBeenCalledWith(
         jasmine.objectContaining({ path: 'games' }),
         jasmine.objectContaining({
@@ -130,6 +137,7 @@ describe('GameRecordsService', () => {
         totals,
         targetScore: playerCount === 2 ? 40 : playerCount === 3 ? 35 : 30,
       });
+      expect(analytics.saved).toHaveBeenCalledOnceWith('sea-salt-paper');
 
       expect(firebaseFirestoreApi.addDoc).toHaveBeenCalledWith(
         jasmine.anything(),
@@ -246,7 +254,27 @@ describe('GameRecordsService', () => {
         });
       });
       expect(batch.commit).toHaveBeenCalled();
+      expect(analytics.saved).toHaveBeenCalledOnceWith('castle-combo');
     });
+  });
+
+  it('does not track a game when a write fails', async () => {
+    (firebaseFirestoreApi.addDoc as jasmine.Spy).and.rejectWith(new Error('write failed'));
+    await expectAsync(TestBed.inject(GameRecordsService).saveLostCitiesGame(lostCitiesGame(1, 0)))
+      .toBeRejectedWithError('write failed');
+    expect(analytics.saved).not.toHaveBeenCalled();
+  });
+
+  it('does not track a game when a batch commit fails', async () => {
+    const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+    batch.commit.and.rejectWith(new Error('commit failed'));
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'castle-id' } as never);
+    spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+    await expectAsync(TestBed.inject(GameRecordsService).saveCastleComboGame({
+      gameSlug: 'castle-combo', playerNames: ['A'], playerIds: [null],
+      scores: [{ cardScores: Array(9).fill(0), keys: 0, gold: 0 }], totals: [0],
+    })).toBeRejectedWithError('commit failed');
+    expect(analytics.saved).not.toHaveBeenCalled();
   });
 
   it('saves a tied Castle Combo game without a winner player ID', async () => {

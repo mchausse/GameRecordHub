@@ -4,6 +4,7 @@ import {
 } from 'firebase/firestore';
 
 import { AuthService } from '../auth/auth.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
 import { LostCitiesExpeditionCount, SavedLostCitiesGame } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
@@ -21,6 +22,7 @@ export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastl
 @Injectable({ providedIn: 'root' })
 export class GameRecordsService {
   private readonly auth = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
 
   async saveLostCitiesGame(game: NewLostCitiesGame): Promise<string> {
     const user = this.auth.user();
@@ -43,6 +45,7 @@ export class GameRecordsService {
       createdAt: firebaseFirestoreApi.serverTimestamp(),
       completedAt: firebaseFirestoreApi.serverTimestamp(),
     });
+    this.analytics.saved('lost-cities');
     return reference.id;
   }
 
@@ -64,6 +67,7 @@ export class GameRecordsService {
       createdAt: firebaseFirestoreApi.serverTimestamp(),
       completedAt: firebaseFirestoreApi.serverTimestamp(),
     });
+    this.analytics.saved('sea-salt-paper');
     return reference.id;
   }
 
@@ -92,6 +96,7 @@ export class GameRecordsService {
       });
     });
     await batch.commit();
+    this.analytics.saved('castle-combo');
     return reference.id;
   }
 
@@ -118,6 +123,7 @@ export class GameRecordsService {
       });
     });
     await batch.commit();
+    this.analytics.saved('concordia');
     return reference.id;
   }
 

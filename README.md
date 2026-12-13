@@ -49,6 +49,7 @@ The Firebase web configuration in `src/app/core/firebase/firebase.ts` contains p
 
 ```bash
 npm install
+npm ci --prefix functions
 npm start
 ```
 
@@ -91,9 +92,68 @@ The Firebase project alias is configured in `.firebaserc`.
 
 ```bash
 npx -y firebase-tools@latest deploy --only auth,firestore:rules
-npm run build
-npx -y firebase-tools@latest deploy --only hosting
+npm run deploy
 ```
+
+## Admin analytics setup
+
+The admin console displays aggregate GA4 events from when tracking is enabled,
+not historic Firestore records. A score-sheet opening is not proof of a game
+being played. A save is recorded only after the database write succeeds; events
+may be blocked, delayed or duplicated and are not an accounting record. Funnel
+counts are distinct users per event, not an ordered conversion funnel, and
+language groups can overlap. Custom dimensions may take time to appear and are
+not retroactive. Sampling, thresholding or truncated reports cause an error
+instead of displaying incomplete totals.
+
+Before deploying either environment:
+
+1. Link the Firebase project to its own GA4 property, enable the Google
+   Analytics Data API in Google Cloud, and use the Blaze plan required by Cloud
+   Functions. Check quotas and billing. The production web config already has a
+   measurement ID. QA does not: add its own web measurement ID to
+   `environment.qa.ts` before expecting QA events. Development mode and
+   localhost never send events.
+2. In GA4 Admin, register event-scoped custom dimensions `game_slug` and
+   `app_language` with those exact event parameter names. Allow time for GA4
+   processing. Do not send player names, scores, email addresses or UIDs.
+3. Give a dedicated runtime service account the GA4 Viewer role on that same
+   property. Google Cloud IAM access alone does not grant access to GA4. The
+   deployer must also have permission to act as the service account. Do not
+   create or commit service-account keys.
+4. Configure Firebase Functions parameters `GA4_PROPERTY_ID` (numeric property
+   ID) and `GA4_REPORTING_SERVICE_ACCOUNT` (runtime service account email) for
+   each project. Firebase CLI prompts on deployment, or use the ignored
+   `functions/.env.<project-id>` file. For the QA GitHub workflow, set the
+   `QA_GA4_PROPERTY_ID` and `QA_GA4_REPORTING_SERVICE_ACCOUNT` variables in
+   the GitHub QA environment. Use a QA service account with access to the QA
+   property; never point QA at production Analytics.
+5. Grant the admin claim to the intended existing Firebase Auth UID using
+   trusted Admin SDK credentials. Obtain the UID from Firebase Authentication
+   and confirm the project and account before running the following locally
+   after `gcloud auth application-default login`:
+
+   ```bash
+   cd functions
+   GOOGLE_CLOUD_PROJECT=your-project-id ADMIN_UID=your-auth-uid node -e \
+     'const {initializeApp}=require("firebase-admin/app"); const {getAuth}=require("firebase-admin/auth"); initializeApp(); const a=getAuth(); a.getUser(process.env.ADMIN_UID).then(u=>a.setCustomUserClaims(u.uid,{...u.customClaims,admin:true})).then(()=>console.log("Claim set")).catch(e=>{console.error(e);process.exitCode=1})'
+   ```
+
+   Sign out and back in (or refresh the ID token) after the change. Only grant
+   this claim to trusted administrators; the callable checks it server-side.
+   The console does not grant access to private game records.
+
+The app collects events for signed-in and guest visitors, plus automatically
+collected GA4 data. Review the applicable privacy notice, consent requirements,
+retention, and GA4 settings before enabling collection; this setup alone does
+not establish legal compliance. Analytics blockers and unsupported browsers
+can prevent collection. The QA dashboard reports an error if its backend is not
+configured; an unconfigured QA measurement ID means no QA visitor events.
+
+Deploy with `npm run deploy` or `npm run deploy:qa`, which run Angular and
+Functions tests and the appropriate production build first. The Functions
+dependencies currently have moderate transitive npm audit findings; review
+`npm audit --prefix functions --omit=dev` before deploying.
 
 ## Features
 
