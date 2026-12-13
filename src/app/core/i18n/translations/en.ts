@@ -1,4 +1,11 @@
 export const ENGLISH = {
+  'Game rights': 'Game rights',
+  'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.': 'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.',
+  'Beta disclaimer': 'Beta disclaimer',
+  'This site is in beta and may contain bugs or scoring errors. Please check your results.': 'This site is in beta and may contain bugs or scoring errors. Please check your results.',
+  'Contact and feedback': 'Contact and feedback',
+  'Created by': 'Created by',
+  'Questions, feedback, or bug reports?': 'Questions, feedback, or bug reports?',
   '2–5 players · Base game': '2–5 players · Base game',
   'Calculate deity scores or enter points manually.': 'Calculate deity scores or enter points manually.',
   'Concordia · Base game': 'Concordia · Base game',

@@ -22,7 +22,10 @@ describe('LoginComponent', () => {
       imports: [LoginComponent],
       providers: [
         { provide: Router, useValue: router },
-        { provide: AuthService, useValue: { user, signInWithGoogle, signInWithQaEmail } },
+        { provide: AuthService, useValue: {
+          user, signInWithGoogle, signInWithQaEmail,
+          busy: signal(false), initialized: signal(true), error: signal(null),
+        } },
       ],
     }).compileComponents();
   });
@@ -35,6 +38,18 @@ describe('LoginComponent', () => {
 
     expect(signInWithGoogle).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/games');
+  });
+
+  it('renders the logo decoratively inside the home link', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const brand = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.brand')!;
+    const logo = brand.querySelector<HTMLImageElement>('img')!;
+
+    expect(brand.textContent).toContain('GameRecordHub');
+    expect(brand.getAttribute('href')).toBe('/');
+    expect(logo.getAttribute('src')).toBe('logo.svg');
+    expect(logo.getAttribute('alt')).toBe('');
   });
 
   it('stays on the login page when sign-in did not complete', async () => {
