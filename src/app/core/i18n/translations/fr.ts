@@ -1,6 +1,18 @@
 import { TranslationDictionary } from './types';
 
 export const FR: TranslationDictionary = {
+  'Board Game Score Calculators | GameRecordHub': 'Calculateurs de scores de jeux de société | GameRecordHub',
+  'Calculate board game scores, record results, and revisit your private game history with GameRecordHub.': 'Calculez les scores de jeux de société, enregistrez les résultats et consultez votre historique privé avec GameRecordHub.',
+  'Lost Cities Score Calculator | GameRecordHub': 'Calculateur de score Lost Cities | GameRecordHub',
+  'Calculate Lost Cities expedition scores, investments, bonuses, and three-round match totals.': 'Calculez les scores des expéditions, les investissements, les bonus et le total des trois manches de Lost Cities.',
+  'Sea Salt & Paper Score Tracker | GameRecordHub': 'Suivi des scores Sea Salt & Paper | GameRecordHub',
+  'Track Sea Salt & Paper round scores and totals for two to four players.': 'Suivez les scores par manche et les totaux de Sea Salt & Paper pour deux à quatre joueurs.',
+  'Castle Combo Score Calculator | GameRecordHub': 'Calculateur de score Castle Combo | GameRecordHub',
+  'Calculate Castle Combo scores from card values, leftover keys, and gold tiebreaks.': 'Calculez les scores de Castle Combo avec les valeurs des cartes, les clés restantes et l’or pour départager les joueurs.',
+  'Concordia Score Calculator | GameRecordHub': 'Calculateur de score Concordia | GameRecordHub',
+  'Calculate Concordia deity scores from game pieces or enter points manually for two to five players.': 'Calculez les scores des divinités de Concordia à partir des pièces ou entrez les points manuellement pour deux à cinq joueurs.',
+  'The Castles of Burgundy Score Calculator | GameRecordHub': 'Calculateur de score Les Châteaux de Bourgogne | GameRecordHub',
+  'Calculate The Castles of Burgundy final scores from the score track and end-game bonuses.': 'Calculez les scores finaux des Châteaux de Bourgogne à partir de la piste de score et des bonus de fin de partie.',
   'Back to history': 'Retour à l’historique',
   'Back to leaderboard': 'Retour au classement',
   'Loading your game…': 'Chargement de votre partie…',

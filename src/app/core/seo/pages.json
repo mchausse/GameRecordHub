@@ -1,0 +1,41 @@
+{
+  "origin": "https://gamerecordhub.party",
+  "pages": [
+    {
+      "path": "/games",
+      "name": "Board game score calculators",
+      "title": "Board Game Score Calculators | GameRecordHub",
+      "description": "Calculate board game scores, record results, and revisit your private game history with GameRecordHub."
+    },
+    {
+      "path": "/games/lost-cities",
+      "name": "Lost Cities",
+      "title": "Lost Cities Score Calculator | GameRecordHub",
+      "description": "Calculate Lost Cities expedition scores, investments, bonuses, and three-round match totals."
+    },
+    {
+      "path": "/games/sea-salt-paper",
+      "name": "Sea Salt & Paper",
+      "title": "Sea Salt & Paper Score Tracker | GameRecordHub",
+      "description": "Track Sea Salt & Paper round scores and totals for two to four players."
+    },
+    {
+      "path": "/games/castle-combo",
+      "name": "Castle Combo",
+      "title": "Castle Combo Score Calculator | GameRecordHub",
+      "description": "Calculate Castle Combo scores from card values, leftover keys, and gold tiebreaks."
+    },
+    {
+      "path": "/games/concordia",
+      "name": "Concordia",
+      "title": "Concordia Score Calculator | GameRecordHub",
+      "description": "Calculate Concordia deity scores from game pieces or enter points manually for two to five players."
+    },
+    {
+      "path": "/games/castles-of-burgundy",
+      "name": "The Castles of Burgundy",
+      "title": "The Castles of Burgundy Score Calculator | GameRecordHub",
+      "description": "Calculate The Castles of Burgundy final scores from the score track and end-game bonuses."
+    }
+  ]
+}
