@@ -1,6 +1,17 @@
 <section class="admin">
   <h1>{{ 'Admin analytics' | translate }}</h1>
   <p>{{ 'Analytics are approximate, may be delayed, and only include activity since tracking began.' | translate }}</p>
+  <section class="realtime">
+    <h2>{{ 'Active visitors in the last 5 minutes' | translate }}</h2>
+    <p>{{ 'Approximate count, refreshed every minute.' | translate }}</p>
+    @if (realtimeLoading()) {
+      <p role="status">{{ 'Loading active visitors…' | translate }}</p>
+    } @else if (realtimeError()) {
+      <p role="alert">{{ 'Active visitor count unavailable. Retrying automatically.' | translate }}</p>
+    } @else {
+      <strong class="realtime-count">{{ activeUsers() }}</strong>
+    }
+  </section>
   @if (loading()) {
     <p role="status">{{ 'Loading analytics…' | translate }}</p>
   } @else if (error()) {

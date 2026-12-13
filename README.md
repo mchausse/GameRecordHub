@@ -106,6 +106,13 @@ language groups can overlap. Custom dimensions may take time to appear and are
 not retroactive. Sampling, thresholding or truncated reports cause an error
 instead of displaying incomplete totals.
 
+The active visitor count is GA4's approximate distinct active users over the
+last five minutes, not an instantaneous online count. It refreshes every minute
+while an administrator keeps the dashboard open; blocked collection can
+undercount visitors. Each refresh invokes a separate Cloud Function and GA4
+Realtime Data API request, which count toward their quotas and may incur costs.
+Realtime errors are shown separately and do not hide historical reports.
+
 Analytics and the admin dashboard are disabled in QA. QA deployments do not
 deploy the reporting function or require a GA4 property, service account, or
 admin user. Backend unit tests use mocks and do not contact QA or production.
