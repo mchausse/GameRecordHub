@@ -1,6 +1,13 @@
 import { TranslationDictionary } from './types';
 
 export const DE: TranslationDictionary = {
+  'Game rights': 'Spielrechte',
+  'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.': 'Spielnamen, Marken und geistiges Eigentum gehören ihren jeweiligen Rechteinhabern. GameRecordHub ist ein unabhängiges, inoffizielles Projekt und wurde nicht von den Spieleverlagen bezahlt.',
+  'Beta disclaimer': 'Beta-Hinweis',
+  'This site is in beta and may contain bugs or scoring errors. Please check your results.': 'Diese Website befindet sich in der Beta-Phase und kann Fehler oder fehlerhafte Wertungen enthalten. Bitte überprüfe deine Ergebnisse.',
+  'Contact and feedback': 'Kontakt und Feedback',
+  'Created by': 'Erstellt von',
+  'Questions, feedback, or bug reports?': 'Fragen, Feedback oder Fehlermeldungen?',
   '2–5 players · Base game': '2–5 Spieler · Grundspiel',
   'Calculate deity scores or enter points manually.': 'Götterpunkte berechnen oder manuell eingeben.',
   'Concordia · Base game': 'Concordia · Grundspiel',
