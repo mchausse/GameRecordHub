@@ -33,9 +33,11 @@ describe('LeaderboardComponent', () => {
 
   afterEach(() => localStorage.removeItem('game-record-hub-locale'));
 
-  it('displays every score with shared ranks for ties', fakeAsync(() => {
+  it('shares tied ranks without skipping the next rank', fakeAsync(() => {
     records.leaderboard.and.resolveTo([
-      entry('1', 'Alex', 30), entry('2', 'Alex', 30), entry('3', 'Sam', -4),
+      entry('1', 'Alex', 30), entry('2', 'Alex', 30), entry('3', 'Sam', 20),
+      entry('4', 'Sam', 10), entry('5', 'Alex', 10), entry('6', 'Sam', 10),
+      entry('7', 'Sam', 0), entry('8', 'Alex', -4), entry('9', 'Sam', -4),
     ]);
     const fixture = TestBed.createComponent(LeaderboardComponent);
     fixture.detectChanges();
@@ -44,10 +46,10 @@ describe('LeaderboardComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('h1')?.textContent).toContain('Lost Cities');
     const rows = Array.from(element.querySelectorAll('tbody tr'));
-    expect(rows.map((row) => row.querySelector('td')?.textContent?.trim())).toEqual(['1', '1', '3']);
-    expect(rows.map((row) => row.querySelectorAll('td')[1].textContent)).toEqual([
-      jasmine.stringMatching(/Alex/), jasmine.stringMatching(/Alex/), jasmine.stringMatching(/Sam/),
-    ]);
+    expect(rows.map((row) => row.querySelector('td')?.textContent?.trim()))
+      .toEqual(['1', '1', '2', '3', '3', '3', '4', '5', '5']);
+    expect(rows.map((row) => row.querySelectorAll('td')[2].textContent?.trim()))
+      .toEqual(['30', '30', '20', '10', '10', '10', '0', '-4', '-4']);
     expect(records.leaderboard).toHaveBeenCalledOnceWith('lost-cities');
     fixture.destroy();
   }));

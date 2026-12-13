@@ -40,7 +40,7 @@ export class LeaderboardComponent {
     if (this.auth.user()?.uid !== this.ownerUid()) return [];
     let rank = 0;
     return this.entries().map((entry, index, entries) => {
-      if (index === 0 || entry.score !== entries[index - 1].score) rank = index + 1;
+      if (index === 0 || entry.score !== entries[index - 1].score) rank++;
       return { ...entry, rank };
     });
   });

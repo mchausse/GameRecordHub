@@ -164,7 +164,8 @@ dependencies currently have moderate transitive npm audit findings; review
 ## Features
 
 - Private per-game leaderboards list every player's saved score, including
-  temporary players, ranked by points. Tied scores share a rank. The app reads
+  temporary players, ranked by points. Tied scores share a rank, and the next
+  distinct score receives the next consecutive rank. The app reads
   only the signed-in user's game summaries for the selected game; viewing all
   scores incurs Firestore reads proportional to that user's saved games.
 - Google Sign-in with a dedicated login page
