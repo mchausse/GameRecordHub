@@ -11,9 +11,12 @@ export type GameSlug = 'castle-combo' | 'concordia' | 'lost-cities' | 'sea-salt-
 type AnalyticsSdk = Pick<typeof import('firebase/analytics'), 'isSupported' | 'getAnalytics' | 'logEvent'>;
 type AnalyticsClient = { instance: Analytics; logEvent: AnalyticsSdk['logEvent'] };
 
+export function shouldEnableAnalytics(qa: boolean, development: boolean, hasMeasurementId: boolean, hostname: string): boolean {
+  return !qa && !development && hasMeasurementId && !['localhost', '127.0.0.1', '::1'].includes(hostname);
+}
+
 export const analyticsApi = {
-  enabled: () => !isDevMode() && 'measurementId' in environment.firebase
-    && !['localhost', '127.0.0.1', '::1'].includes(location.hostname),
+  enabled: () => shouldEnableAnalytics(environment.qa, isDevMode(), 'measurementId' in environment.firebase, location.hostname),
   load: (): Promise<AnalyticsSdk> => import('firebase/analytics'),
 };
 

@@ -16,8 +16,6 @@ jobs:
       QA_BASE_URL: https://gamerecordhub-qa.web.app
       QA_E2E_EMAIL: ${{ secrets.QA_E2E_EMAIL }}
       QA_E2E_PASSWORD: ${{ secrets.QA_E2E_PASSWORD }}
-      QA_GA4_PROPERTY_ID: ${{ vars.QA_GA4_PROPERTY_ID }}
-      QA_GA4_REPORTING_SERVICE_ACCOUNT: ${{ vars.QA_GA4_REPORTING_SERVICE_ACCOUNT }}
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -36,13 +34,7 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_QA }}
 
       - name: Validate and deploy QA
-        shell: bash
-        run: |
-          [[ "$QA_GA4_PROPERTY_ID" =~ ^[0-9]+$ ]]
-          [[ "$QA_GA4_REPORTING_SERVICE_ACCOUNT" =~ ^[a-zA-Z0-9._-]+@gamerecordhub-qa\.iam\.gserviceaccount\.com$ ]]
-          printf 'GA4_PROPERTY_ID=%s\nGA4_REPORTING_SERVICE_ACCOUNT=%s\n' \
-            "$QA_GA4_PROPERTY_ID" "$QA_GA4_REPORTING_SERVICE_ACCOUNT" > functions/.env.gamerecordhub-qa
-          npm run deploy:qa
+        run: npm run deploy:qa
 
       - name: Install Playwright Chromium
         run: npm run test:e2e:install

@@ -1,6 +1,11 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
+
+export const adminAccessConfig = {
+  enabled: () => !environment.qa,
+};
 
 @Injectable({ providedIn: 'root' })
 export class AdminAccessService {
@@ -14,7 +19,7 @@ export class AdminAccessService {
       const user = this.auth.user();
       const generation = ++this.generation;
       this._isAdmin.set(false);
-      if (user) {
+      if (user && adminAccessConfig.enabled()) {
         void user.getIdTokenResult().then((token) => {
           if (generation === this.generation) this._isAdmin.set(token.claims['admin'] === true);
         }).catch((error: unknown) => console.error('Unable to check admin access.', error));
@@ -23,6 +28,7 @@ export class AdminAccessService {
   }
 
   async check(): Promise<boolean> {
+    if (!adminAccessConfig.enabled()) return false;
     await this.auth.ready;
     const user = this.auth.user();
     if (!user) return false;

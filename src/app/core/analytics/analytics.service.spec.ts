@@ -5,7 +5,7 @@ import { Subject } from 'rxjs';
 
 import { firebaseApp } from '../firebase/firebase';
 import { I18nService } from '../i18n/i18n.service';
-import { analyticsApi, AnalyticsService } from './analytics.service';
+import { analyticsApi, AnalyticsService, shouldEnableAnalytics } from './analytics.service';
 
 describe('AnalyticsService', () => {
   const events = new Subject<NavigationEnd>();
@@ -59,6 +59,11 @@ describe('AnalyticsService', () => {
     expect(analyticsApi.load).not.toHaveBeenCalled();
     expect(sdk.logEvent).not.toHaveBeenCalled();
   }));
+
+  it('disables QA tracking even when a measurement ID is present', () => {
+    expect(shouldEnableAnalytics(true, false, true, 'qa.example.com')).toBeFalse();
+    expect(shouldEnableAnalytics(false, false, true, 'example.com')).toBeTrue();
+  });
 
   it('reports an SDK loading failure without sending events', fakeAsync(() => {
     const error = new Error('SDK unavailable');

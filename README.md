@@ -106,14 +106,16 @@ language groups can overlap. Custom dimensions may take time to appear and are
 not retroactive. Sampling, thresholding or truncated reports cause an error
 instead of displaying incomplete totals.
 
-Before deploying either environment:
+Analytics and the admin dashboard are disabled in QA. QA deployments do not
+deploy the reporting function or require a GA4 property, service account, or
+admin user. Backend unit tests use mocks and do not contact QA or production.
 
-1. Link the Firebase project to its own GA4 property, enable the Google
+Before deploying production:
+
+1. Link the Firebase project to its GA4 property, enable the Google
    Analytics Data API in Google Cloud, and use the Blaze plan required by Cloud
    Functions. Check quotas and billing. The production web config already has a
-   measurement ID. QA does not: add its own web measurement ID to
-   `environment.qa.ts` before expecting QA events. Development mode and
-   localhost never send events.
+   measurement ID. Development mode and localhost never send events.
 2. In GA4 Admin, register event-scoped custom dimensions `game_slug` and
    `app_language` with those exact event parameter names. Allow time for GA4
    processing. Do not send player names, scores, email addresses or UIDs.
@@ -122,12 +124,9 @@ Before deploying either environment:
    deployer must also have permission to act as the service account. Do not
    create or commit service-account keys.
 4. Configure Firebase Functions parameters `GA4_PROPERTY_ID` (numeric property
-   ID) and `GA4_REPORTING_SERVICE_ACCOUNT` (runtime service account email) for
-   each project. Firebase CLI prompts on deployment, or use the ignored
-   `functions/.env.<project-id>` file. For the QA GitHub workflow, set the
-   `QA_GA4_PROPERTY_ID` and `QA_GA4_REPORTING_SERVICE_ACCOUNT` variables in
-   the GitHub QA environment. Use a QA service account with access to the QA
-   property; never point QA at production Analytics.
+   ID) and `GA4_REPORTING_SERVICE_ACCOUNT` (runtime service account email).
+   Firebase CLI prompts on deployment, or use the ignored
+   `functions/.env.<project-id>` file. Never point QA at production Analytics.
 5. Grant the admin claim to the intended existing Firebase Auth UID using
    trusted Admin SDK credentials. Obtain the UID from Firebase Authentication
    and confirm the project and account before running the following locally
@@ -147,8 +146,7 @@ The app collects events for signed-in and guest visitors, plus automatically
 collected GA4 data. Review the applicable privacy notice, consent requirements,
 retention, and GA4 settings before enabling collection; this setup alone does
 not establish legal compliance. Analytics blockers and unsupported browsers
-can prevent collection. The QA dashboard reports an error if its backend is not
-configured; an unconfigured QA measurement ID means no QA visitor events.
+can prevent collection.
 
 Deploy with `npm run deploy` or `npm run deploy:qa`, which run Angular and
 Functions tests and the appropriate production build first. The Functions
