@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, isDevMode } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { Analytics, getAnalytics, isSupported, logEvent } from 'firebase/analytics';
+import type { Analytics } from 'firebase/analytics';
 import { filter } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -8,20 +8,20 @@ import { firebaseApp } from '../firebase/firebase';
 import { I18nService } from '../i18n/i18n.service';
 
 export type GameSlug = 'castle-combo' | 'concordia' | 'lost-cities' | 'sea-salt-paper';
+type AnalyticsSdk = Pick<typeof import('firebase/analytics'), 'isSupported' | 'getAnalytics' | 'logEvent'>;
+type AnalyticsClient = { instance: Analytics; logEvent: AnalyticsSdk['logEvent'] };
 
 export const analyticsApi = {
   enabled: () => !isDevMode() && 'measurementId' in environment.firebase
     && !['localhost', '127.0.0.1', '::1'].includes(location.hostname),
-  isSupported,
-  getAnalytics,
-  logEvent,
+  load: (): Promise<AnalyticsSdk> => import('firebase/analytics'),
 };
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
-  private readonly analytics: Promise<Analytics | null> = this.initialize();
+  private readonly analytics: Promise<AnalyticsClient | null> = this.initialize();
 
   constructor() {
     this.send('site_visit');
@@ -41,16 +41,17 @@ export class AnalyticsService {
     return ['castle-combo', 'concordia', 'lost-cities', 'sea-salt-paper'].includes(value);
   }
 
-  private async initialize(): Promise<Analytics | null> {
+  private async initialize(): Promise<AnalyticsClient | null> {
     if (!analyticsApi.enabled()) {
       return null;
     }
     try {
-      if (!await analyticsApi.isSupported()) {
+      const { isSupported, getAnalytics, logEvent } = await analyticsApi.load();
+      if (!await isSupported()) {
         console.warn('Analytics is not supported in this browser.');
         return null;
       }
-      return analyticsApi.getAnalytics(firebaseApp);
+      return { instance: getAnalytics(firebaseApp), logEvent };
     } catch (error) {
       console.error('Unable to initialize analytics.', error);
       return null;
@@ -59,7 +60,7 @@ export class AnalyticsService {
 
   private send(event: string, params?: Record<string, string>): void {
     void this.analytics.then((analytics) => {
-      if (analytics) analyticsApi.logEvent(analytics, event, params);
+      if (analytics) analytics.logEvent(analytics.instance, event, params);
     }).catch((error: unknown) => console.error('Unable to record analytics event.', error));
   }
 }

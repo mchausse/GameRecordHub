@@ -3,19 +3,28 @@ import { fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 
+import { firebaseApp } from '../firebase/firebase';
 import { I18nService } from '../i18n/i18n.service';
 import { analyticsApi, AnalyticsService } from './analytics.service';
 
 describe('AnalyticsService', () => {
   const events = new Subject<NavigationEnd>();
   const locale = signal('en-US');
+  const sdk = {
+    isSupported: jasmine.createSpy('isSupported'),
+    getAnalytics: jasmine.createSpy('getAnalytics'),
+    logEvent: jasmine.createSpy('logEvent'),
+  };
 
   beforeEach(() => {
     locale.set('en-US');
+    sdk.isSupported.calls.reset();
+    sdk.getAnalytics.calls.reset();
+    sdk.logEvent.calls.reset();
+    sdk.isSupported.and.resolveTo(true);
+    sdk.getAnalytics.and.returnValue({ app: firebaseApp });
     spyOn(analyticsApi, 'enabled').and.returnValue(true);
-    spyOn(analyticsApi, 'isSupported').and.resolveTo(true);
-    spyOn(analyticsApi, 'getAnalytics').and.returnValue({} as never);
-    spyOn(analyticsApi, 'logEvent');
+    spyOn(analyticsApi, 'load').and.resolveTo(sdk);
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: { events } },
@@ -35,11 +44,11 @@ describe('AnalyticsService', () => {
     service.saved('castle-combo');
     flushMicrotasks();
 
-    expect(analyticsApi.logEvent).toHaveBeenCalledTimes(5);
-    expect(analyticsApi.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'site_visit', undefined);
-    expect(analyticsApi.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'language_used', { app_language: 'fr-CA' });
-    expect(analyticsApi.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_started', { game_slug: 'concordia' });
-    expect(analyticsApi.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_saved', { game_slug: 'castle-combo' });
+    expect(sdk.logEvent).toHaveBeenCalledTimes(5);
+    expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'site_visit', undefined);
+    expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'language_used', { app_language: 'fr-CA' });
+    expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_started', { game_slug: 'concordia' });
+    expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_saved', { game_slug: 'castle-combo' });
   }));
 
   it('does not initialize or send events when tracking is disabled', fakeAsync(() => {
@@ -47,7 +56,18 @@ describe('AnalyticsService', () => {
     TestBed.inject(AnalyticsService).saved('lost-cities');
     TestBed.flushEffects();
     flushMicrotasks();
-    expect(analyticsApi.isSupported).not.toHaveBeenCalled();
-    expect(analyticsApi.logEvent).not.toHaveBeenCalled();
+    expect(analyticsApi.load).not.toHaveBeenCalled();
+    expect(sdk.logEvent).not.toHaveBeenCalled();
+  }));
+
+  it('reports an SDK loading failure without sending events', fakeAsync(() => {
+    const error = new Error('SDK unavailable');
+    (analyticsApi.load as jasmine.Spy).and.rejectWith(error);
+    spyOn(console, 'error');
+    TestBed.inject(AnalyticsService).saved('lost-cities');
+    TestBed.flushEffects();
+    flushMicrotasks();
+    expect(console.error).toHaveBeenCalledWith('Unable to initialize analytics.', error);
+    expect(sdk.logEvent).not.toHaveBeenCalled();
   }));
 });
