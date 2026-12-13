@@ -7,6 +7,7 @@ async function savedGamesReport(firestore, now = new Date()) {
   const firstDay = today - 29 * 86_400_000;
   const byGame = new Map();
   const daily = new Map();
+  const dailyByGame = new Map();
   let totalSaved = 0;
 
   const documents = firestore.collectionGroup('games').select('gameSlug', 'completedAt').stream();
@@ -24,12 +25,19 @@ async function savedGamesReport(firestore, now = new Date()) {
     if (day >= firstDay && day <= today) {
       const key = date.toISOString().slice(0, 10);
       daily.set(key, (daily.get(key) ?? 0) + 1);
+      if (!dailyByGame.has(key)) dailyByGame.set(key, new Map());
+      const games = dailyByGame.get(key);
+      games.set(gameSlug, (games.get(gameSlug) ?? 0) + 1);
     }
   }
   return {
     totalSaved,
+    endDate: new Date(today).toISOString().slice(0, 10),
     byGame: Array.from(byGame, ([game, count]) => ({ game, count })).sort((a, b) => a.game.localeCompare(b.game)),
     daily: Array.from(daily, ([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date)),
+    dailyByGame: Array.from(dailyByGame, ([date, games]) =>
+      Array.from(games, ([game, count]) => ({ date, game, count }))).flat()
+      .sort((a, b) => a.date.localeCompare(b.date) || a.game.localeCompare(b.game)),
   };
 }
 

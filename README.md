@@ -115,7 +115,8 @@ npm run deploy
 ## Admin analytics setup
 
 The admin console counts completed game records across all users, including
-older records, grouped by game and by UTC day for the last 30 days. An
+older records, grouped by game and by UTC day for the last 30 days, including
+daily trends for each game type. An
 admin-only callable reads only the game type and completion date and returns
 aggregate counts, never individual records. It scans the game collection group
 when the dashboard opens, so reads, latency and cost grow with the number of
@@ -129,6 +130,12 @@ not an ordered conversion funnel, and language groups can overlap. Custom
 dimensions may take time to appear and are not retroactive. Sampling,
 thresholding or truncated reports cause an error instead of displaying
 incomplete totals.
+
+Separate daily GA4 trends show unique site-visit users, score-sheet openings
+(all games or one game), and unique language users over the last 30 days.
+Their dates use the GA4 property time zone, which may differ from the UTC
+saved-game dates. Language groups can overlap. A separate callable loads these
+trends so an error does not hide the other dashboard reports.
 
 The active visitor count is GA4's approximate distinct active users over the
 last five minutes, not an instantaneous online count. It refreshes every minute
