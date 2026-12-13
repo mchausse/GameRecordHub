@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { reportRequests, transformReports, transformRealtimeReport } = require('./reports');
+const { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport } = require('./reports');
 
 const row = (dimensions, metrics) => ({
   dimensionValues: dimensions.map((value) => ({ value })),
@@ -55,4 +55,44 @@ test('handles empty reports and rejects incomplete or malformed results', () => 
   assert.throws(() => transformReports([{}, { rowCount: 1 }, {}, {}, {}]), /incomplete or restricted/);
   assert.throws(() => transformReports([{}, {}, { metadata: { subjectToThresholding: true } }, {}, {}]), /restricted/);
   assert.throws(() => transformReports([{}, {}, {}, { metadata: { samplingMetadatas: [{}] } }, {}]), /restricted/);
+});
+
+test('requests and maps daily visitors, openings by game, and languages in the property time zone', () => {
+  const requests = dailyReportRequests();
+  assert.equal(requests.length, 3);
+  assert.deepEqual(requests.map((request) => request.metrics[0].name), ['totalUsers', 'eventCount', 'totalUsers']);
+  assert.deepEqual(requests.map((request) => request.dimensionFilter.filter.stringFilter.value),
+    ['site_visit', 'game_started', 'language_used']);
+  const metadata = { timeZone: 'America/Toronto' };
+  const result = transformDailyReports([
+    { metadata, rows: [row(['20261212'], [8])] },
+    { metadata, rows: [row(['20261212', 'concordia'], [3]), row(['20261212', 'castle-combo'], [5])] },
+    { metadata, rows: [row(['20261212', 'fr-CA'], [4]), row(['20261212', 'en-CA'], [2])] },
+  ], new Date('2026-12-13T02:00:00Z'));
+  assert.deepEqual(result, {
+    endDate: '2026-12-12', timeZone: 'America/Toronto',
+    visitors: [{ date: '2026-12-12', count: 8 }],
+    openings: [
+      { date: '2026-12-12', game: 'concordia', count: 3 },
+      { date: '2026-12-12', game: 'castle-combo', count: 5 },
+    ],
+    languages: [
+      { date: '2026-12-12', language: 'fr-CA', count: 4 },
+      { date: '2026-12-12', language: 'en-CA', count: 2 },
+    ],
+  });
+});
+
+test('rejects incomplete or invalid daily reports and accepts empty data', () => {
+  const metadata = { timeZone: 'UTC' };
+  const empty = [{ metadata }, { metadata }, { metadata }];
+  assert.deepEqual(transformDailyReports(empty, new Date('2026-01-01T00:00:00Z')), {
+    endDate: '2026-01-01', timeZone: 'UTC', visitors: [], openings: [], languages: [],
+  });
+  assert.throws(() => transformDailyReports([{}, {}, {}]), /time zone/);
+  assert.throws(() => transformDailyReports([empty[0], { metadata: { timeZone: 'Europe/Paris' } }, empty[2]]), /time zone/);
+  assert.throws(() => transformDailyReports([{ metadata, rows: [row(['bad'], [1])] }, empty[1], empty[2]]), /date/);
+  assert.throws(() => transformDailyReports([empty[0], { metadata, rows: [row(['20260101'], [1])] }, empty[2]]), /dimension/);
+  assert.throws(() => transformDailyReports([empty[0], { metadata: { ...metadata, subjectToThresholding: true } }, empty[2]]), /restricted/);
+  assert.throws(() => transformDailyReports([empty[0], empty[1], { metadata: { ...metadata, dataTruncationReasons: [{}] } }]), /restricted/);
 });

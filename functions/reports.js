@@ -24,6 +24,22 @@ function reportRequests() {
   ];
 }
 
+function dailyReportRequests() {
+  const daily = (dimensions, metric, event) => ({
+    dateRanges: range('29daysAgo'),
+    dimensions: [{ name: 'date' }, ...dimensions.map((name) => ({ name }))],
+    metrics: [{ name: metric }],
+    dimensionFilter: eventFilter(event),
+    orderBys: [{ dimension: { dimensionName: 'date' } }],
+    limit: '10000',
+  });
+  return [
+    daily([], 'totalUsers', 'site_visit'),
+    daily(['customEvent:game_slug'], 'eventCount', 'game_started'),
+    daily(['customEvent:app_language'], 'totalUsers', 'language_used'),
+  ];
+}
+
 function parseCount(value) {
   if (!/^\d+$/.test(value ?? '')) throw new Error('Invalid Analytics metric.');
   const result = Number(value);
@@ -41,15 +57,19 @@ function transformRealtimeReport(report) {
   return rows.length ? parseCount(rows[0].metricValues?.[0]?.value) : 0;
 }
 
-function transformReports(reports) {
-  if (!reports || reports.length !== 5) throw new Error('Incomplete Analytics reports.');
+function validateReports(reports, count) {
+  if (!reports || reports.length !== count) throw new Error('Incomplete Analytics reports.');
   for (const report of reports) {
     if (!report || (report.rowCount != null && Number(report.rowCount) > (report.rows?.length ?? 0))
         || report.metadata?.subjectToThresholding || report.metadata?.dataLossFromOtherRow
-        || report.metadata?.samplingMetadatas?.length) {
+        || report.metadata?.samplingMetadatas?.length || report.metadata?.dataTruncationReasons?.length) {
       throw new Error('Analytics report is incomplete or restricted.');
     }
   }
+}
+
+function transformReports(reports) {
+  validateReports(reports, 5);
   const rows = reports.map((report) => report.rows ?? []);
   const funnel = { site_visit: 0, game_started: 0, game_saved: 0 };
   let totalSaved = 0;
@@ -81,4 +101,39 @@ function transformReports(reports) {
   return { funnel, totalSaved, byGame, daily, languages, openings };
 }
 
-module.exports = { reportRequests, transformReports, transformRealtimeReport };
+function transformDailyReports(reports, now = new Date()) {
+  validateReports(reports, 3);
+  const timeZone = reports[0].metadata?.timeZone;
+  if (!timeZone || reports.some((report) => report.metadata?.timeZone !== timeZone)) {
+    throw new Error('Analytics report time zone is missing or inconsistent.');
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const datePart = (type) => parts.find((part) => part.type === type)?.value;
+  const endDate = `${datePart('year')}-${datePart('month')}-${datePart('day')}`;
+  const parseDate = (row) => {
+    const date = row.dimensionValues?.[0]?.value ?? '';
+    if (!/^\d{8}$/.test(date)) throw new Error('Invalid Analytics date.');
+    return `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
+  };
+  const dimension = (row) => {
+    const value = row.dimensionValues?.[1]?.value;
+    if (typeof value !== 'string' || !value) throw new Error('Invalid Analytics dimension.');
+    return value;
+  };
+  return {
+    endDate, timeZone,
+    visitors: (reports[0].rows ?? []).map((row) => ({
+      date: parseDate(row), count: parseCount(row.metricValues?.[0]?.value),
+    })),
+    openings: (reports[1].rows ?? []).map((row) => ({
+      date: parseDate(row), game: dimension(row), count: parseCount(row.metricValues?.[0]?.value),
+    })),
+    languages: (reports[2].rows ?? []).map((row) => ({
+      date: parseDate(row), language: dimension(row), count: parseCount(row.metricValues?.[0]?.value),
+    })),
+  };
+}
+
+module.exports = { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport };

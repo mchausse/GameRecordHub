@@ -6,7 +6,7 @@ const firestoreAdmin = require('firebase-admin/firestore');
 const { defineString } = require('firebase-functions/params');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
-const { reportRequests, transformReports, transformRealtimeReport } = require('./reports');
+const { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport } = require('./reports');
 const { savedGamesReport } = require('./saved-games');
 
 initializeApp();
@@ -70,6 +70,18 @@ async function analyticsRealtimeHandler(request) {
   }
 }
 
+async function analyticsDailyHandler(request) {
+  const property = adminProperty(request);
+  try {
+    const client = new BetaAnalyticsDataClient();
+    const [response] = await client.batchRunReports({ property, requests: dailyReportRequests() });
+    return transformDailyReports(response.reports);
+  } catch (error) {
+    logger.error('Daily analytics report failed', error);
+    throw new HttpsError('unavailable', 'Unable to load daily analytics.');
+  }
+}
+
 const callableOptions = {
   region: 'us-central1',
   minInstances: 0,
@@ -79,4 +91,5 @@ const callableOptions = {
 
 exports.analyticsReport = onCall(callableOptions, analyticsReportHandler);
 exports.analyticsRealtime = onCall(callableOptions, analyticsRealtimeHandler);
+exports.analyticsDaily = onCall(callableOptions, analyticsDailyHandler);
 exports.savedGamesReport = onCall(callableOptions, savedGamesReportHandler);

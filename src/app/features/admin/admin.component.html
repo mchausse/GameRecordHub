@@ -31,9 +31,36 @@
       </section>
       <section>
         <h2>{{ 'Saved games by day (last 30 days)' | translate }}</h2>
-        @for (row of data.daily; track row.date) {
-          <div class="bar-row"><span>{{ row.date }}</span><div class="bar" [style.width.%]="width(row.count, dailyMax(data))"></div><strong>{{ row.count }}</strong></div>
-        } @empty { <p>{{ 'No data yet.' | translate }}</p> }
+        <app-daily-trend [series]="savedDaily()" [endDate]="data.endDate" />
+      </section>
+      <section>
+        <h2>{{ 'Saved games by game and day (last 30 days)' | translate }}</h2>
+        <app-daily-trend [series]="savedByGame()" [endDate]="data.endDate" />
+      </section>
+    </div>
+   }
+  }
+  @if (dailyAnalyticsLoading()) {
+    <p role="status">{{ 'Loading daily analytics…' | translate }}</p>
+  } @else if (dailyAnalyticsError()) {
+    <p role="alert">{{ 'Daily analytics are unavailable.' | translate }}</p>
+  } @else {
+   @if (dailyAnalytics(); as daily) {
+    <p>{{ 'Daily Analytics uses the property time zone and may be delayed or blocked.' | translate }} ({{ daily.timeZone }})</p>
+    <div class="charts">
+      <section>
+        <h2>{{ 'Daily visitors (last 30 days)' | translate }}</h2>
+        <p>{{ 'Unique visitors who triggered a site visit event.' | translate }}</p>
+        <app-daily-trend [series]="dailyVisitors()" [endDate]="daily.endDate" />
+      </section>
+      <section>
+        <h2>{{ 'Daily score-sheet openings (last 30 days)' | translate }}</h2>
+        <app-daily-trend [series]="dailyOpenings()" [endDate]="daily.endDate" />
+      </section>
+      <section>
+        <h2>{{ 'Daily languages (last 30 days)' | translate }}</h2>
+        <p>{{ 'Unique visitors per language; groups can overlap.' | translate }}</p>
+        <app-daily-trend [series]="dailyLanguages()" [endDate]="daily.endDate" />
       </section>
     </div>
    }
