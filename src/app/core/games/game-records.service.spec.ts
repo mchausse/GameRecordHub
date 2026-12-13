@@ -5,7 +5,7 @@ import { Timestamp } from 'firebase/firestore';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi } from '../firebase/firebase';
-import { GameRecordsService, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
+import { GameRecordsService, GameSlug, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
 import { emptyConcordiaManualScore } from '../../features/concordia/concordia.models';
 
 describe('GameRecordsService', () => {
@@ -20,6 +20,7 @@ describe('GameRecordsService', () => {
     spyOn(firebaseFirestoreApi, 'getDocs');
     spyOn(firebaseFirestoreApi, 'orderBy').and.returnValue({ order: true } as never);
     spyOn(firebaseFirestoreApi, 'query').and.returnValue({ query: true } as never);
+    spyOn(firebaseFirestoreApi, 'where').and.returnValue({ filter: true } as never);
     spyOn(firebaseFirestoreApi, 'serverTimestamp').and.returnValue({ timestamp: true } as never);
 
     TestBed.configureTestingModule({
@@ -313,6 +314,71 @@ describe('GameRecordsService', () => {
 
     expect(await service.history()).toEqual([]);
     expect(firebaseFirestoreApi.getDocs).not.toHaveBeenCalled();
+  });
+
+  for (const [slug, counts] of [
+    ['lost-cities', [2]],
+    ['sea-salt-paper', [2, 3, 4]],
+    ['castle-combo', [1, 2, 3, 4]],
+    ['concordia', [2, 3, 4, 5]],
+  ] as [GameSlug, number[]][]) {
+    for (const count of counts) {
+      it(`lists all scores for ${count}-player ${slug} using only the owner's summaries`, async () => {
+        const names = Array.from({ length: count }, (_, index) => `Player ${index}`);
+        const scores = names.map((_, index) => index - 1);
+        const totals = slug === 'lost-cities' ? { player1: scores[0], player2: scores[1] } : scores;
+        const timestamp = Timestamp.fromDate(new Date('2026-01-01'));
+        (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+          docs: [{ id: 'one', data: () => ({
+            playerNames: names, playerIds: names.map((_, index) => index === 0 ? 'saved-player' : null),
+            totals, completedAt: timestamp,
+          }) }],
+        });
+        const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+        const entries = await TestBed.inject(GameRecordsService).leaderboard(slug);
+        expect(firebaseFirestoreApi.collection).toHaveBeenCalledWith(jasmine.anything(), 'users', 'user-1', 'games');
+        expect(firebaseFirestoreApi.where).toHaveBeenCalledWith('gameSlug', '==', slug);
+        expect(firebaseFirestoreApi.query).toHaveBeenCalledWith(
+          jasmine.objectContaining({ path: 'games' }), jasmine.objectContaining({ filter: true }),
+        );
+        expect(getDoc).not.toHaveBeenCalled();
+        expect(entries.map((entry) => entry.score)).toEqual([...scores].reverse());
+        expect(entries.map((entry) => entry.playerName)).toEqual([...names].reverse());
+      });
+    }
+  }
+
+  it('includes repeated temporary names and both legacy and current Castle Combo records', async () => {
+    const timestamp = Timestamp.fromDate(new Date('2026-01-01'));
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [
+        { id: 'legacy', data: () => ({ playerNames: ['Alex'], totals: [10], scores: [{}], completedAt: timestamp }) },
+        { id: 'current', data: () => ({ playerNames: ['Alex'], totals: [20], playerIds: [null], completedAt: timestamp }) },
+      ],
+    });
+    const entries = await TestBed.inject(GameRecordsService).leaderboard('castle-combo');
+    expect(entries.map(({ gameId, playerName, score }) => ({ gameId, playerName, score }))).toEqual([
+      { gameId: 'current', playerName: 'Alex', score: 20 },
+      { gameId: 'legacy', playerName: 'Alex', score: 10 },
+    ]);
+  });
+
+  it('rejects signed-out or malformed leaderboard reads instead of returning partial scores', async () => {
+    const service = TestBed.inject(GameRecordsService);
+    authUser.set(null);
+    await expectAsync(service.leaderboard('lost-cities')).toBeRejectedWithError('Sign in before loading a leaderboard.');
+    expect(firebaseFirestoreApi.getDocs).not.toHaveBeenCalled();
+    authUser.set({ uid: 'user-1' });
+    const timestamp = Timestamp.fromDate(new Date('2026-01-01'));
+    for (const data of [
+      { playerNames: ['A', 'B'], totals: { player1: 1 }, completedAt: timestamp },
+      { playerNames: ['A', 'B'], totals: { player1: 1, player2: 'bad' }, completedAt: timestamp },
+      { playerNames: ['A', 'B'], totals: [1, 2], completedAt: timestamp },
+      { playerNames: ['A', 'B'], totals: { player1: 1, player2: 2 } },
+    ]) {
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'bad', data: () => data }] });
+      await expectAsync(service.leaderboard('lost-cities')).toBeRejected();
+    }
   });
 
   it('hydrates Concordia deity scores from player documents in seat order', async () => {

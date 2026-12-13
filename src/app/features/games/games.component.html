@@ -8,7 +8,7 @@
 </section>
 
 <section class="library" [attr.aria-label]="'Supported games' | translate">
-  <a class="game-card" routerLink="/games/lost-cities">
+  <div class="game-entry"><a class="game-card" routerLink="/games/lost-cities">
     <div class="cover" aria-hidden="true"><span class="sun"></span><span class="city">◆</span><span class="cover-title">LOST<br>CITIES</span></div>
     <div class="details">
       <p class="tag">{{ '2 players · 3 rounds' | translate }}</p>
@@ -16,9 +16,9 @@
       <p>{{ 'Calculate all five expeditions, investments, bonuses, and the match winner.' | translate }}</p>
       <span class="action">{{ 'Start score sheet' | translate }} <b>→</b></span>
     </div>
-  </a>
+  </a><a class="leaderboard-link" routerLink="/leaderboards/lost-cities" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Lost Cities' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
 
-  <a class="game-card sea-salt" routerLink="/games/sea-salt-paper">
+  <div class="game-entry"><a class="game-card sea-salt" routerLink="/games/sea-salt-paper">
     <div class="cover" aria-hidden="true"><span class="waves">≈</span><span class="shell">◒</span><span class="cover-title">SEA SALT<br>& PAPER</span></div>
     <div class="details">
       <p class="tag">{{ '2–4 players · Variable rounds' | translate }}</p>
@@ -26,9 +26,9 @@
       <p>{{ "Enter each round's score and automatically track totals toward the target." | translate }}</p>
       <span class="action">{{ 'Open score table' | translate }} <b>→</b></span>
     </div>
-  </a>
+  </a><a class="leaderboard-link" routerLink="/leaderboards/sea-salt-paper" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Sea Salt & Paper' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
 
-  <a class="game-card castle-combo" routerLink="/games/castle-combo">
+  <div class="game-entry"><a class="game-card castle-combo" routerLink="/games/castle-combo">
     <div class="cover" aria-hidden="true"><span class="castle-tower">♜</span><span class="castle-star">✦</span><span class="cover-title">CASTLE<br>COMBO</span></div>
     <div class="details">
       <p class="tag">{{ '1–4 players · 3 × 3 grid' | translate }}</p>
@@ -36,8 +36,8 @@
       <p>{{ 'Record each card’s final score, Keys, and Gold tiebreak for every castle.' | translate }}</p>
       <span class="action">{{ 'Score castle' | translate }} <b>→</b></span>
     </div>
-  </a>
-  <a class="game-card concordia" routerLink="/games/concordia">
+  </a><a class="leaderboard-link" routerLink="/leaderboards/castle-combo" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Castle Combo' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
+  <div class="game-entry"><a class="game-card concordia" routerLink="/games/concordia">
     <div class="cover" aria-hidden="true"><span class="castle-tower">♜</span><span class="cover-title">CONCORDIA</span></div>
     <div class="details">
       <p class="tag">{{ '2–5 players · Base game' | translate }}</p>
@@ -45,5 +45,5 @@
       <p>{{ 'Calculate deity scores or enter points manually.' | translate }}</p>
       <span class="action">{{ 'Start score sheet' | translate }} <b>→</b></span>
     </div>
-  </a>
+  </a><a class="leaderboard-link" routerLink="/leaderboards/concordia" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Concordia' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
 </section>

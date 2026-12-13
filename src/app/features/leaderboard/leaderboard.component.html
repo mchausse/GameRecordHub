@@ -1,0 +1,32 @@
+<section class="leaderboard">
+  <a class="back" routerLink="/games">← {{ 'Back to games' | translate }}</a>
+  @if (gameName(); as name) {
+    <p class="eyebrow">{{ 'Your private leaderboard' | translate }}</p>
+    <h1>{{ name }}</h1>
+    <p>{{ 'All player scores from your saved games, highest first.' | translate }}</p>
+    @if (!auth.user()) {
+      <p class="state">{{ 'Sign in to see your leaderboard.' | translate }}</p>
+    } @else if (loading()) {
+      <p class="state" role="status">{{ 'Loading leaderboard…' | translate }}</p>
+    } @else if (error()) {
+      <p class="state error" role="alert">{{ 'Unable to load your leaderboard. Please try again.' | translate }}</p>
+    } @else if (rankedEntries().length === 0) {
+      <p class="state">{{ 'No saved scores for this game yet.' | translate }}</p>
+    } @else {
+      <table>
+        <thead><tr><th scope="col">{{ 'Rank' | translate }}</th><th scope="col">{{ 'Player' | translate }}</th><th scope="col">{{ 'Score' | translate }}</th></tr></thead>
+        <tbody>
+          @for (entry of rankedEntries(); track entry.gameId + ':' + entry.playerIndex) {
+            <tr>
+              <td>{{ entry.rank }}</td>
+              <td><strong>{{ entry.playerName }}</strong><span class="date">{{ i18n.formatDate(entry.completedAt) }}</span></td>
+              <td>{{ entry.score }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else if (!loading()) {
+    <p class="state" role="alert">{{ 'Game not found.' | translate }}</p>
+  }
+</section>

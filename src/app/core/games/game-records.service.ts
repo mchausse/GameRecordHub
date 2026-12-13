@@ -18,6 +18,14 @@ export type NewSeaSaltPaperGame = Omit<SavedSeaSaltPaperGame, 'id' | 'completedA
 export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
 export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'ownerUid'>;
 export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame;
+export type GameSlug = SavedGame['gameSlug'];
+export interface LeaderboardEntry {
+  gameId: string;
+  playerIndex: number;
+  playerName: string;
+  score: number;
+  completedAt: Date;
+}
 
 @Injectable({ providedIn: 'root' })
 export class GameRecordsService {
@@ -162,4 +170,38 @@ export class GameRecordsService {
       }));
   }
 
+  async leaderboard(gameSlug: GameSlug): Promise<LeaderboardEntry[]> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before loading a leaderboard.');
+    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
+      firebaseFirestoreApi.where('gameSlug', '==', gameSlug),
+    ));
+
+    return result.docs.flatMap((snapshot) => {
+      const data = snapshot.data();
+      const names: unknown = data['playerNames'];
+      const totals: unknown = data['totals'];
+      const completedAt: unknown = data['completedAt'];
+      if (!Array.isArray(names) || !names.every((name): name is string => typeof name === 'string')
+          || !(completedAt instanceof Timestamp)) {
+        throw new Error('Invalid saved game for leaderboard.');
+      }
+      const scores: unknown[] = gameSlug === 'lost-cities'
+        ? totals !== null && typeof totals === 'object' && !Array.isArray(totals)
+          ? [Reflect.get(totals, 'player1'), Reflect.get(totals, 'player2')] : []
+        : Array.isArray(totals) ? totals : [];
+      if (scores.length !== names.length || scores.length === 0
+          || !scores.every((score): score is number => typeof score === 'number' && Number.isFinite(score))) {
+        throw new Error('Invalid saved game scores for leaderboard.');
+      }
+      return names.map((playerName, playerIndex) => ({
+        gameId: snapshot.id,
+        playerIndex,
+        playerName,
+        score: scores[playerIndex],
+        completedAt: completedAt.toDate(),
+      }));
+    }).sort((a, b) => b.score - a.score || b.completedAt.getTime() - a.completedAt.getTime());
+  }
 }
