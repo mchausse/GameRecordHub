@@ -206,7 +206,10 @@ describe('GameRecordsService', () => {
   [1, 2, 3, 4].forEach((playerCount) => {
     it(`saves a ${playerCount}-player Castle Combo game with a 3x3 grid`, async () => {
       const service = TestBed.inject(GameRecordsService);
-      (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'castle-id' });
+      const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+      batch.commit.and.resolveTo();
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'castle-id' } as never);
+      spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
       const playerNames = Array.from({ length: playerCount }, (_, index) => `Player ${index + 1}`);
       const playerIds = playerNames.map((_, index) => index === 0 ? 'ada' : null);
       const scores = playerNames.map((_, index) => ({
@@ -215,25 +218,52 @@ describe('GameRecordsService', () => {
         gold: index,
       }));
 
-      await service.saveCastleComboGame({
+      const totals = scores.map((score) => score.cardScores.reduce((sum, value) => sum + value, score.keys));
+      const id = await service.saveCastleComboGame({
         gameSlug: 'castle-combo',
         playerNames,
         playerIds,
         scores,
-        totals: scores.map((score) => score.cardScores.reduce((sum, value) => sum + value, score.keys)),
+        totals,
       });
 
-      expect(firebaseFirestoreApi.addDoc).toHaveBeenCalledWith(
+      expect(id).toBe('castle-id');
+      expect(batch.set).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({
           playerNames,
           playerIds,
-          scores,
+          totals,
           winnerName: `Player ${playerCount}`,
           winnerPlayerId: playerIds[playerCount - 1],
         }),
       );
+      expect(batch.set.calls.argsFor(0)[1].scores).toBeUndefined();
+      expect(batch.set).toHaveBeenCalledTimes(playerCount + 1);
+      scores.forEach((score, index) => {
+        expect(batch.set.calls.argsFor(index + 1)[1]).toEqual({
+          score, index, total: totals[index], createdAt: { timestamp: true },
+        });
+      });
+      expect(batch.commit).toHaveBeenCalled();
     });
+  });
+
+  it('saves a tied Castle Combo game without a winner player ID', async () => {
+    const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+    batch.commit.and.resolveTo();
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'castle-id' } as never);
+    spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+    const score = { cardScores: Array(9).fill(0), keys: 0, gold: 0 };
+
+    await TestBed.inject(GameRecordsService).saveCastleComboGame({
+      gameSlug: 'castle-combo', playerNames: ['A', 'B'], playerIds: ['a', 'b'],
+      scores: [score, score], totals: [0, 0],
+    });
+
+    expect(batch.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
+      winnerName: 'Tie', winnerPlayerId: null,
+    }));
   });
 
   it('requires authentication before saving Castle Combo', async () => {
@@ -285,6 +315,45 @@ describe('GameRecordsService', () => {
     spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
     spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
     await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Concordia score is missing.');
+  });
+
+  it('hydrates new Castle Combo scores and preserves legacy inline scores', async () => {
+    const now = Timestamp.fromDate(new Date('2026-01-01'));
+    const scores = [
+      { cardScores: Array(9).fill(1), keys: 2, gold: 3 },
+      { cardScores: Array(9).fill(2), keys: 1, gold: 0 },
+    ];
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [
+        { id: 'new', ref: {}, data: () => ({
+          gameSlug: 'castle-combo', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
+        }) },
+        { id: 'legacy', data: () => ({
+          gameSlug: 'castle-combo', playerNames: ['A'], scores: [scores[0]], completedAt: now, createdAt: now,
+        }) },
+      ],
+    });
+    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
+    spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
+      exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
+    }) as never);
+
+    const games = await TestBed.inject(GameRecordsService).history();
+    expect(games[0].gameSlug === 'castle-combo' && games[0].scores).toEqual(scores);
+    expect(games[1].gameSlug === 'castle-combo' && games[1].scores).toEqual([scores[0]]);
+    expect(firebaseFirestoreApi.getDoc).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a missing Castle Combo score instead of returning incomplete history', async () => {
+    const now = Timestamp.fromDate(new Date('2026-01-01'));
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [{ id: 'castle', ref: {}, data: () => ({
+        gameSlug: 'castle-combo', playerNames: ['A'], completedAt: now, createdAt: now,
+      }) }],
+    });
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
+    spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
+    await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Castle Combo score is missing.');
   });
 
   it('hydrates both stored game formats and converts timestamps', async () => {

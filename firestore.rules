@@ -10,7 +10,8 @@ rules_version = '2';
 // players, round/total scores, a validated winner, and server timestamps. Lost
 // Cities requires 2 players/3 rounds; Sea Salt & Paper permits 2-4 players and
 // 1-20 manually entered rounds. Castle Combo permits 1-4 players with exactly
-// 9 integer card scores per player plus bounded Keys and Gold values.
+// 9 card scores per player plus bounded Keys and Gold values; new games store
+// scores in immutable per-player documents created atomically with the game.
 // Concordia permits 2-5 players, calculated or manual deity scores, card
 // holders and totals, with the Praefectus Magnus deciding tied scores.
 // Concordia scores are immutable per-player documents in games/{gameId}/scores/{index},
@@ -184,21 +185,21 @@ service cloud.firestore {
         && (names.size() < 3 || (names[2] is string && names[2].size() >= 1 && names[2].size() <= 50))
         && (names.size() < 4 || (names[3] is string && names[3].size() >= 1 && names[3].size() <= 50));
     }
+    function isValidCastleComboCard(value) {
+      return value is number && value >= -99 && value <= 999;
+    }
     function isValidCastleComboScore(score) {
+      let cards = score.cardScores;
       return score is map
         && score.keys().hasOnly(['cardScores','keys','gold'])
-        && score.cardScores is list && score.cardScores.size() == 9
+        && cards is list && cards.size() == 9
         && score.keys is number && score.keys >= 0 && score.keys <= 99
         && score.gold is number && score.gold >= 0 && score.gold <= 999
-        && score.cardScores[0] is number && score.cardScores[0] >= -99 && score.cardScores[0] <= 999
-        && score.cardScores[1] is number && score.cardScores[1] >= -99 && score.cardScores[1] <= 999
-        && score.cardScores[2] is number && score.cardScores[2] >= -99 && score.cardScores[2] <= 999
-        && score.cardScores[3] is number && score.cardScores[3] >= -99 && score.cardScores[3] <= 999
-        && score.cardScores[4] is number && score.cardScores[4] >= -99 && score.cardScores[4] <= 999
-        && score.cardScores[5] is number && score.cardScores[5] >= -99 && score.cardScores[5] <= 999
-        && score.cardScores[6] is number && score.cardScores[6] >= -99 && score.cardScores[6] <= 999
-        && score.cardScores[7] is number && score.cardScores[7] >= -99 && score.cardScores[7] <= 999
-        && score.cardScores[8] is number && score.cardScores[8] >= -99 && score.cardScores[8] <= 999;
+        && isValidCastleComboCard(cards[0]) && isValidCastleComboCard(cards[1])
+        && isValidCastleComboCard(cards[2]) && isValidCastleComboCard(cards[3])
+        && isValidCastleComboCard(cards[4]) && isValidCastleComboCard(cards[5])
+        && isValidCastleComboCard(cards[6]) && isValidCastleComboCard(cards[7])
+        && isValidCastleComboCard(cards[8]);
     }
     function isValidCastleComboTotalList(totals, count) {
       return totals is list && totals.size() == count
@@ -208,9 +209,10 @@ service cloud.firestore {
         && (count < 4 || (totals[3] is number && totals[3] >= -990 && totals[3] <= 9090));
     }
     function castleComboScoreTotal(score) {
-      return score.cardScores[0] + score.cardScores[1] + score.cardScores[2]
-        + score.cardScores[3] + score.cardScores[4] + score.cardScores[5]
-        + score.cardScores[6] + score.cardScores[7] + score.cardScores[8]
+      let cards = score.cardScores;
+      return cards[0] + cards[1] + cards[2]
+        + cards[3] + cards[4] + cards[5]
+        + cards[6] + cards[7] + cards[8]
         + score.keys;
     }
     function isValidCastleComboGame(data, uid) {
@@ -241,6 +243,45 @@ service cloud.firestore {
           || (data.playerNames.size() >= 4 && data.winnerName == data.playerNames[3] && data.winnerPlayerId == data.playerIds[3]))
         && data.createdAt is timestamp && data.createdAt == request.time
         && data.completedAt is timestamp && data.completedAt == request.time;
+    }
+
+    function castleComboPlayer(data, uid, gameId, index) {
+      let playerScore = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
+      return playerScore.total == data.totals[index]
+        && playerScore.createdAt == request.time;
+    }
+    function isValidCastleComboSummary(data, uid, gameId) {
+      let count = data.playerNames.size();
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','totals','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','totals','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.ownerUid == uid && data.gameSlug == 'castle-combo'
+        && isValidCastleComboNameList(data.playerNames)
+        && data.playerIds is list && data.playerIds.size() == count
+        && isValidCastleComboTotalList(data.totals, count)
+        && castleComboPlayer(data, uid, gameId, 0)
+        && (count < 2 || castleComboPlayer(data, uid, gameId, 1))
+        && (count < 3 || castleComboPlayer(data, uid, gameId, 2))
+        && (count < 4 || castleComboPlayer(data, uid, gameId, 3))
+        && ((data.winnerName == 'Tie' && data.winnerPlayerId == null)
+          || (data.winnerName == data.playerNames[0] && data.winnerPlayerId == data.playerIds[0])
+          || (count >= 2 && data.winnerName == data.playerNames[1] && data.winnerPlayerId == data.playerIds[1])
+          || (count >= 3 && data.winnerName == data.playerNames[2] && data.winnerPlayerId == data.playerIds[2])
+          || (count >= 4 && data.winnerName == data.playerNames[3] && data.winnerPlayerId == data.playerIds[3]))
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.completedAt is timestamp && data.completedAt == request.time;
+    }
+    function castleComboScoreMatchesParent(uid, gameId, data) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      let id = parent.playerIds[data.index];
+      return parent.gameSlug == 'castle-combo'
+        && !('scores' in parent)
+        && data.index < parent.playerNames.size()
+        && isValidPlayerReference(uid, parent.playerIds, data.index)
+        && (id == null || ((data.index < 1 || id != parent.playerIds[0])
+          && (data.index < 2 || id != parent.playerIds[1])
+          && (data.index < 3 || id != parent.playerIds[2])))
+        && data.total is number && data.total == castleComboScoreTotal(data.score)
+        && data.total == parent.totals[data.index];
     }
 
     function concordiaManualScore(score) {
@@ -341,21 +382,27 @@ service cloud.firestore {
               ? isValidLostCitiesGame(request.resource.data, uid)
               : request.resource.data.gameSlug == 'sea-salt-paper'
                 ? isValidSeaSaltPaperGame(request.resource.data, uid)
-                : isValidCastleComboGame(request.resource.data, uid));
+                : 'scores' in request.resource.data
+                  ? isValidCastleComboGame(request.resource.data, uid)
+                  : isValidCastleComboSummary(request.resource.data, uid, gameId));
         allow update: if false;
 
         match /scores/{scoreId} {
           allow read: if isOwner(uid);
           allow create: if isOwner(uid)
             && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
-            && request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
-            && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])
             && request.resource.data.createdAt == request.time
             && request.resource.data.index is int
             && request.resource.data.index >= 0 && request.resource.data.index < 5
             && scoreId == string(request.resource.data.index)
-            && concordiaManualScore(request.resource.data.score)
-            && concordiaScoreMatchesParent(uid, gameId, request.resource.data);
+            && (request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
+              && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])
+              && concordiaManualScore(request.resource.data.score)
+              && concordiaScoreMatchesParent(uid, gameId, request.resource.data)
+              || request.resource.data.keys().hasOnly(['score','index','total','createdAt'])
+              && request.resource.data.keys().hasAll(['score','index','total','createdAt'])
+              && isValidCastleComboScore(request.resource.data.score)
+              && castleComboScoreMatchesParent(uid, gameId, request.resource.data));
           allow update, delete: if false;
         }
       }
