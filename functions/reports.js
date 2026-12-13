@@ -29,6 +29,16 @@ function parseCount(value) {
   return result;
 }
 
+function transformRealtimeReport(report) {
+  const rows = report?.rows ?? [];
+  if (report?.metricHeaders?.length !== 1 || report.metricHeaders[0].name !== 'activeUsers'
+      || !Array.isArray(rows) || !Number.isInteger(report.rowCount) || report.rowCount !== rows.length
+      || rows.length > 1 || (rows.length === 1 && rows[0]?.metricValues?.length !== 1)) {
+    throw new Error('Realtime Analytics report is incomplete or malformed.');
+  }
+  return rows.length ? parseCount(rows[0].metricValues?.[0]?.value) : 0;
+}
+
 function transformReports(reports) {
   if (!reports || reports.length !== 4) throw new Error('Incomplete Analytics reports.');
   for (const report of reports) {
@@ -65,4 +75,4 @@ function transformReports(reports) {
   return { funnel, totalSaved, byGame, daily, languages };
 }
 
-module.exports = { reportRequests, transformReports };
+module.exports = { reportRequests, transformReports, transformRealtimeReport };

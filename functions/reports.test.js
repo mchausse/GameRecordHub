@@ -2,11 +2,21 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { reportRequests, transformReports } = require('./reports');
+const { reportRequests, transformReports, transformRealtimeReport } = require('./reports');
 
 const row = (dimensions, metrics) => ({
   dimensionValues: dimensions.map((value) => ({ value })),
   metricValues: metrics.map((value) => ({ value: String(value) })),
+});
+
+test('validates realtime active-user reports, including empty and malformed results', () => {
+  const headers = [{ name: 'activeUsers' }];
+  assert.equal(transformRealtimeReport({ metricHeaders: headers, rowCount: 0 }), 0);
+  assert.equal(transformRealtimeReport({ metricHeaders: headers, rowCount: 1, rows: [row([], [12])] }), 12);
+  assert.throws(() => transformRealtimeReport({ metricHeaders: headers, rowCount: 1 }), /incomplete/);
+  assert.throws(() => transformRealtimeReport({ metricHeaders: headers, rowCount: 1, rows: [row([], ['bad'])] }), /metric/);
+  assert.throws(() => transformRealtimeReport({ rowCount: 0 }), /malformed/);
+  assert.throws(() => transformRealtimeReport({ metricHeaders: headers, rowCount: 2, rows: [row([], [1]), row([], [2])] }), /malformed/);
 });
 
 test('builds reports for saved games, funnel and selected language', () => {

@@ -1,5 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { catchError, EMPTY, exhaustMap, from, tap, timer } from 'rxjs';
 
 import { firebaseApp } from '../../core/firebase/firebase';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -17,6 +19,10 @@ export const adminApi = {
     const call = httpsCallable<void, AnalyticsReport>(getFunctions(firebaseApp, 'us-central1'), 'analyticsReport');
     return (await call()).data;
   },
+  loadRealtime: async (): Promise<{ activeUsers: number }> => {
+    const call = httpsCallable<void, { activeUsers: number }>(getFunctions(firebaseApp, 'us-central1'), 'analyticsRealtime');
+    return (await call()).data;
+  },
 };
 
 @Component({
@@ -26,11 +32,32 @@ export const adminApi = {
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   readonly report = signal<AnalyticsReport | null>(null);
   readonly error = signal(false);
   readonly loading = signal(true);
+  readonly activeUsers = signal<number | null>(null);
+  readonly realtimeLoading = signal(true);
+  readonly realtimeError = signal(false);
 
   async ngOnInit(): Promise<void> {
+    timer(0, 60_000).pipe(
+      exhaustMap(() => from(adminApi.loadRealtime()).pipe(
+        tap(({ activeUsers }) => {
+          this.activeUsers.set(activeUsers);
+          this.realtimeLoading.set(false);
+          this.realtimeError.set(false);
+        }),
+        catchError((error: unknown) => {
+          console.error('Unable to load realtime analytics.', error);
+          this.activeUsers.set(null);
+          this.realtimeLoading.set(false);
+          this.realtimeError.set(true);
+          return EMPTY;
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
     try {
       this.report.set(await adminApi.load());
     } catch (error) {

@@ -1,5 +1,8 @@
 .admin { max-width: 76rem; margin: 0 auto; padding: 1.5rem; }
 .total { font-size: 1.25rem; }
+.realtime { border: 1px solid #d5d9df; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+.realtime h2 { font-size: 1.1rem; margin-top: 0; }
+.realtime-count { font-size: 2rem; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
 .charts section { border: 1px solid #d5d9df; border-radius: .75rem; padding: 1rem; min-width: 0; }
 .charts h2 { font-size: 1.1rem; }
