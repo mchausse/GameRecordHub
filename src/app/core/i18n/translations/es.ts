@@ -1,6 +1,9 @@
 import { TranslationDictionary } from './types';
 
 export const ES: TranslationDictionary = {
+  'Sort games': 'Ordenar juegos',
+  'Alphabetical (A–Z)': 'Orden alfabético (A–Z)',
+  'Alphabetical (Z–A)': 'Orden alfabético (Z–A)',
   'Dominion Score Calculator | GameRecordHub': 'Calculadora de puntuación de Dominion | GameRecordHub',
   'Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players.': 'Calcula las cartas de victoria, Jardines, Maldiciones y puntos de expansión de Dominion para dos a cuatro jugadores.',
   'Calculate victory cards, Gardens, Curses, and expansion points.': 'Calcula las cartas de victoria, Jardines, Maldiciones y puntos de expansión.',

@@ -1,4 +1,7 @@
 export const ENGLISH = {
+  'Sort games': 'Sort games',
+  'Alphabetical (A–Z)': 'Alphabetical (A–Z)',
+  'Alphabetical (Z–A)': 'Alphabetical (Z–A)',
   'Dominion Score Calculator | GameRecordHub': 'Dominion Score Calculator | GameRecordHub',
   'Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players.': 'Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players.',
   'Calculate victory cards, Gardens, Curses, and expansion points.': 'Calculate victory cards, Gardens, Curses, and expansion points.',
