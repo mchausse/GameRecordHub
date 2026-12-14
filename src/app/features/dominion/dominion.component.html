@@ -1,0 +1,78 @@
+<header class="heading">
+  <div>
+    <p class="eyebrow">{{ 'Dominion · Base game' | translate }}</p>
+    <h1>{{ 'Count your victory points.' | translate }}</h1>
+    <p>{{ 'Enter each player’s cards and any expansion points.' | translate }}</p>
+  </div>
+  <a href="https://www.ultraboardgames.com/dominion/game-rules.php" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
+</header>
+
+<section class="setup">
+  <label>{{ 'Players' | translate }}
+    <select [ngModel]="playerCount()" (ngModelChange)="updatePlayerCount($event)">
+      @for (count of [2, 3, 4]; track count) {
+        <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
+      }
+    </select>
+  </label>
+</section>
+<section class="name-row">
+  @for (name of activeNames; track $index) {
+    <div class="player-choice">
+      <label>{{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
+        @if (auth.user() && savedPlayers().length > 0) {
+          <select [ngModel]="playerIds()[$index] ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
+            <option value="">{{ 'Temporary player' | translate }}</option>
+            @for (player of savedPlayers(); track player.id) {
+              <option [value]="player.id" [disabled]="selectedByAnotherPlayer($index, player.id)">{{ player.name }}</option>
+            }
+          </select>
+        }
+      </label>
+      @if (!playerIds()[$index]) {
+        <input appClearOnFocus [ngModel]="name" (ngModelChange)="updateName($index, $event)" maxlength="50"
+          [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
+      } @else {
+        <strong class="selected-player-name">{{ name }}</strong>
+      }
+    </div>
+  }
+</section>
+<nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
+  @for (name of activeNames; track $index) {
+    <button type="button" [class.active]="currentPlayer() === $index" [attr.aria-pressed]="currentPlayer() === $index" (click)="currentPlayer.set($index)">
+      <span>{{ name }}</span><strong>{{ playerTotal($index) ?? '—' }}</strong>
+    </button>
+  }
+</nav>
+@for (score of activeScores; track $index; let playerIndex = $index) {
+<section class="score-panel" [hidden]="currentPlayer() !== playerIndex">
+  <header><div><span>{{ 'Player' | translate }}</span><h2>{{ activeNames[playerIndex] }}</h2></div>
+    <strong>{{ playerTotal(playerIndex) ?? '—' }} {{ 'points' | translate }}</strong></header>
+  <div class="fields">
+    @for (field of fields; track field.key) {
+      <label>{{ field.label | translate }}
+        <input #entry type="number" inputmode="numeric" [min]="field.min" [max]="field.max" step="1"
+          [ngModel]="score[field.key]" (ngModelChange)="updateScore(playerIndex, field.key, $event, entry.validity.badInput)"
+          [attr.aria-invalid]="fieldInvalid(playerIndex, field) || (field.key === 'deckSize' && deckTooSmall(playerIndex)) ? 'true' : null">
+        <small>{{ field.hint | translate }}</small>
+        @if (fieldInvalid(playerIndex, field)) {
+          <small class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: field.min, max: field.max } }}</small>
+        } @else if (field.key === 'deckSize' && deckTooSmall(playerIndex)) {
+          <small class="field-error">{{ 'The deck must include all listed cards.' | translate }}</small>
+        }
+      </label>
+    }
+  </div>
+</section>
+}
+<aside class="rules-note">{{ 'For Gardens, the deck size must include all listed cards. Tied scores are decided by fewer turns; if turns are equal, the victory is shared.' | translate }}</aside>
+<section class="complete-bar">
+  <div><span>{{ 'Current result' | translate }}</span><strong>{{ result() }}</strong></div>
+  @if (auth.user()) {
+    <button type="button" (click)="saveGame()" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
+  } @else {
+    <a class="sign-in-to-save" href="/login">{{ 'Sign in to save this game' | translate }}</a>
+  }
+</section>
+@if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }

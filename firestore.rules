@@ -20,6 +20,8 @@ rules_version = '2';
 // Castles of Burgundy stores 2-4 bounded player scores atomically in score
 // subdocuments. users/{uid}/drafts/castles-of-burgundy is a private resumable
 // draft with atomic player subdocuments, immutable createdAt and revision.
+// Dominion stores 2-4 bounded score sheets in immutable atomic subdocuments.
+// The parent contains scores, turns and the validated shared or sole winner.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
@@ -531,6 +533,76 @@ service cloud.firestore {
         && data.total is int && data.total == burgundyScore(player) && data.total == parent.totals[data.index];
     }
 
+    function dominionScore(score) {
+      return score is map
+        && score.keys().hasOnly(['estates','duchies','provinces','curses','gardens','deckSize','adjustment','turns'])
+        && score.keys().hasAll(['estates','duchies','provinces','curses','gardens','deckSize','adjustment','turns'])
+        && burgundyCount(score.estates, 999) && burgundyCount(score.duchies, 999)
+        && burgundyCount(score.provinces, 999) && burgundyCount(score.curses, 999)
+        && burgundyCount(score.gardens, 999) && burgundyCount(score.deckSize, 9999)
+        && score.adjustment is int && score.adjustment >= -9999 && score.adjustment <= 9999
+        && (score.turns == null || (score.turns is int && score.turns >= 1 && score.turns <= 9999))
+        && (score.gardens == 0 || score.deckSize >= score.estates + score.duchies + score.provinces + score.curses + score.gardens);
+    }
+    function dominionScoreTotal(score) {
+      return score.estates + 3 * score.duchies + 6 * score.provinces - score.curses
+        + score.gardens * int(score.deckSize / 10) + score.adjustment;
+    }
+    function dominionPlayer(data, uid, gameId, index) {
+      let child = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
+      return child.total == data.totals[index] && child.score.turns == data.turns[index] && child.createdAt == request.time;
+    }
+    function dominionWinnerBeats(data, index) {
+      let winner = data.winnerIndex;
+      return index == winner || data.totals[winner] > data.totals[index]
+        || (data.totals[winner] == data.totals[index] && data.turns[winner] is int
+          && data.turns[index] is int && data.turns[winner] <= data.turns[index]);
+    }
+    function dominionSameWinner(data, index) {
+      let winner = data.winnerIndex;
+      return index != winner && data.totals[winner] == data.totals[index]
+        && data.turns[winner] is int && data.turns[winner] == data.turns[index];
+    }
+    function isValidDominionGame(data, uid, gameId) {
+      let count = data.playerNames.size();
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','totals','turns','winnerIndex','tied','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','totals','turns','winnerIndex','tied','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.ownerUid == uid && data.gameSlug == 'dominion'
+        && data.playerNames is list && count >= 2 && count <= 4
+        && data.playerIds is list && data.playerIds.size() == count
+        && data.totals is list && data.totals.size() == count
+        && data.turns is list && data.turns.size() == count
+        && dominionPlayer(data, uid, gameId, 0) && dominionPlayer(data, uid, gameId, 1)
+        && (count < 3 || dominionPlayer(data, uid, gameId, 2))
+        && (count < 4 || dominionPlayer(data, uid, gameId, 3))
+        && data.winnerIndex is int && data.winnerIndex >= 0 && data.winnerIndex < count
+        && dominionWinnerBeats(data, 0) && dominionWinnerBeats(data, 1)
+        && (count < 3 || dominionWinnerBeats(data, 2))
+        && (count < 4 || dominionWinnerBeats(data, 3))
+        && data.tied is bool
+        && data.tied == (dominionSameWinner(data, 0) || dominionSameWinner(data, 1)
+          || (count >= 3 && dominionSameWinner(data, 2)) || (count >= 4 && dominionSameWinner(data, 3)))
+        && ((data.tied && data.winnerName == 'Tie' && data.winnerPlayerId == null)
+          || (!data.tied && data.winnerName == data.playerNames[data.winnerIndex]
+            && data.winnerPlayerId == data.playerIds[data.winnerIndex]))
+        && data.createdAt == request.time && data.completedAt == request.time;
+    }
+    function dominionScoreMatchesParent(uid, gameId, data) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      let id = parent.playerIds[data.index];
+      let name = parent.playerNames[data.index];
+      return parent.gameSlug == 'dominion' && data.index < parent.playerNames.size()
+        && name is string && name.size() >= 1 && name.size() <= 50
+        && dominionScore(data.score)
+        && isValidPlayerReference(uid, parent.playerIds, data.index)
+        && (id == null || ((data.index < 1 || id != parent.playerIds[0])
+          && (data.index < 2 || id != parent.playerIds[1])
+          && (data.index < 3 || id != parent.playerIds[2])))
+        && data.score.turns == parent.turns[data.index]
+        && data.total is int && data.total == dominionScoreTotal(data.score)
+        && data.total == parent.totals[data.index];
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data, uid)
@@ -576,6 +648,8 @@ service cloud.firestore {
         allow create: if isOwner(uid) &&
           (request.resource.data.gameSlug == 'castles-of-burgundy'
             ? isValidBurgundyGame(request.resource.data, uid, gameId)
+            : request.resource.data.gameSlug == 'dominion'
+            ? isValidDominionGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'concordia'
             ? isValidConcordiaGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'lost-cities'
@@ -605,7 +679,9 @@ service cloud.firestore {
               && ('cardScores' in request.resource.data.score
                 ? (isValidCastleComboScore(request.resource.data.score)
                   && castleComboScoreMatchesParent(uid, gameId, request.resource.data))
-                : burgundyScoreMatchesParent(uid, gameId, request.resource.data)));
+                : 'estates' in request.resource.data.score
+                  ? dominionScoreMatchesParent(uid, gameId, request.resource.data)
+                  : burgundyScoreMatchesParent(uid, gameId, request.resource.data)));
           allow update, delete: if false;
         }
         match /details/{detailId} {

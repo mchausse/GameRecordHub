@@ -26,22 +26,46 @@ describe('GamesComponent', () => {
 
   it('shows links for all currently supported games', () => {
     const element = fixture.nativeElement as HTMLElement;
-    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('.game-card'));
-    expect(links.length).toBe(5);
-    expect(links[0].textContent).toContain('Lost Cities');
-    expect(links[1].textContent).toContain('Sea Salt & Paper');
-    expect(links[1].getAttribute('href')).toContain('/games/sea-salt-paper');
-    expect(links[2].textContent).toContain('Castle Combo');
-    expect(links[3].textContent).toContain('Concordia');
-    expect(links[3].getAttribute('href')).toContain('/games/concordia');
-    expect(links[4].textContent).toContain('The Castles of Burgundy');
-    expect(links[4].getAttribute('href')).toContain('/games/castles-of-burgundy');
-    const leaderboards = Array.from(element.querySelectorAll<HTMLAnchorElement>('.leaderboard-link'));
-    expect(leaderboards.map((link) => link.getAttribute('href'))).toEqual([
-      '/leaderboards/lost-cities', '/leaderboards/sea-salt-paper',
-      '/leaderboards/castle-combo', '/leaderboards/concordia', '/leaderboards/castles-of-burgundy',
+    const entries = Array.from(element.querySelectorAll<HTMLElement>('.game-entry'));
+    expect(entries.map((entry) => [
+      entry.querySelector('h2')?.textContent?.trim(),
+      entry.querySelector('.game-card')?.getAttribute('href'),
+      entry.querySelector('.leaderboard-link')?.getAttribute('href'),
+    ])).toEqual([
+      ['Castle Combo', '/games/castle-combo', '/leaderboards/castle-combo'],
+      ['Concordia', '/games/concordia', '/leaderboards/concordia'],
+      ['Dominion', '/games/dominion', '/leaderboards/dominion'],
+      ['Lost Cities', '/games/lost-cities', '/leaderboards/lost-cities'],
+      ['Sea Salt & Paper', '/games/sea-salt-paper', '/leaderboards/sea-salt-paper'],
+      ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
     ]);
-    expect(leaderboards[0].getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
+    expect(entries[3].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
+  });
+
+  it('switches the actual card and link order between ascending and descending', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;
+    const names = () => Array.from(element.querySelectorAll('.game-card h2'), (title) => title.textContent?.trim());
+    const ascending = names();
+    expect(select.value).toBe('asc');
+    select.value = 'desc';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(names()).toEqual([...ascending].reverse());
+    expect(element.querySelector('.game-entry .leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/castles-of-burgundy');
+    select.value = 'asc';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(names()).toEqual(ascending);
+  });
+
+  it('translates the sort control', () => {
+    TestBed.inject(I18nService).setLocale('fr-CA');
+    fixture.detectChanges();
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.sort-control')!;
+    expect(label.textContent).toContain('Trier les jeux');
+    expect(label.textContent).toContain('Ordre alphabétique (A–Z)');
+    expect(label.textContent).toContain('Ordre alphabétique (Z–A)');
   });
 
   it('underlines the leaderboard label without underlining its arrow', () => {

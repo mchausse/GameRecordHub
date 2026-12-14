@@ -7,52 +7,38 @@
   @if (auth.user(); as user) { <span class="avatar">{{ user.displayName?.charAt(0) || 'P' }}</span> }
 </section>
 
+<label class="sort-control">
+  {{ 'Sort games' | translate }}
+  <select #sort [value]="sortOrder()" (change)="setSortOrder(sort.value)">
+    <option value="asc">{{ 'Alphabetical (A–Z)' | translate }}</option>
+    <option value="desc">{{ 'Alphabetical (Z–A)' | translate }}</option>
+  </select>
+</label>
+
 <section class="library" [attr.aria-label]="'Supported games' | translate">
-  <div class="game-entry"><a class="game-card" routerLink="/games/lost-cities">
-    <div class="cover" aria-hidden="true"><span class="sun"></span><span class="city">◆</span><span class="cover-title">LOST<br>CITIES</span></div>
-    <div class="details">
-      <p class="tag">{{ '2 players · 3 rounds' | translate }}</p>
-      <h2>Lost Cities</h2>
-      <p>{{ 'Calculate all five expeditions, investments, bonuses, and the match winner.' | translate }}</p>
-      <span class="action">{{ 'Start score sheet' | translate }} <b>→</b></span>
+  @for (game of games(); track game.slug) {
+    <div class="game-entry">
+      <a class="game-card" [class.sea-salt]="game.slug === 'sea-salt-paper'"
+        [class.castle-combo]="game.slug === 'castle-combo'" [class.concordia]="game.slug === 'concordia' || game.slug === 'dominion'"
+        [class.burgundy]="game.slug === 'castles-of-burgundy'" [routerLink]="['/games', game.slug]">
+        <div class="cover" aria-hidden="true">
+          @switch (game.slug) {
+            @case ('lost-cities') { <span class="sun"></span><span class="city">◆</span><span class="cover-title">LOST<br>CITIES</span> }
+            @case ('sea-salt-paper') { <span class="waves">≈</span><span class="shell">◒</span><span class="cover-title">SEA SALT<br>& PAPER</span> }
+            @case ('castle-combo') { <span class="castle-tower">♜</span><span class="castle-star">✦</span><span class="cover-title">CASTLE<br>COMBO</span> }
+            @case ('concordia') { <span class="castle-tower">♜</span><span class="cover-title">CONCORDIA</span> }
+            @case ('castles-of-burgundy') { <span class="castle-tower">♜</span><span class="cover-title">THE CASTLES<br>OF BURGUNDY</span> }
+            @case ('dominion') { <span class="castle-tower">♜</span><span class="cover-title">DOMINION</span> }
+          }
+        </div>
+        <div class="details">
+          <p class="tag">{{ game.tag | translate }}</p>
+          <h2>{{ game.name }}</h2>
+          <p>{{ game.description | translate }}</p>
+          <span class="action">{{ game.action | translate }} <b>→</b></span>
+        </div>
+      </a>
+      <a class="leaderboard-link" [routerLink]="['/leaderboards', game.slug]" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: game.name }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a>
     </div>
-  </a><a class="leaderboard-link" routerLink="/leaderboards/lost-cities" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Lost Cities' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
-
-  <div class="game-entry"><a class="game-card sea-salt" routerLink="/games/sea-salt-paper">
-    <div class="cover" aria-hidden="true"><span class="waves">≈</span><span class="shell">◒</span><span class="cover-title">SEA SALT<br>& PAPER</span></div>
-    <div class="details">
-      <p class="tag">{{ '2–4 players · Variable rounds' | translate }}</p>
-      <h2>Sea Salt & Paper</h2>
-      <p>{{ "Enter each round's score and automatically track totals toward the target." | translate }}</p>
-      <span class="action">{{ 'Open score table' | translate }} <b>→</b></span>
-    </div>
-  </a><a class="leaderboard-link" routerLink="/leaderboards/sea-salt-paper" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Sea Salt & Paper' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
-
-  <div class="game-entry"><a class="game-card castle-combo" routerLink="/games/castle-combo">
-    <div class="cover" aria-hidden="true"><span class="castle-tower">♜</span><span class="castle-star">✦</span><span class="cover-title">CASTLE<br>COMBO</span></div>
-    <div class="details">
-      <p class="tag">{{ '1–4 players · 3 × 3 grid' | translate }}</p>
-      <h2>Castle Combo</h2>
-      <p>{{ 'Record each card’s final score, Keys, and Gold tiebreak for every castle.' | translate }}</p>
-      <span class="action">{{ 'Score castle' | translate }} <b>→</b></span>
-    </div>
-  </a><a class="leaderboard-link" routerLink="/leaderboards/castle-combo" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Castle Combo' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
-  <div class="game-entry"><a class="game-card concordia" routerLink="/games/concordia">
-    <div class="cover" aria-hidden="true"><span class="castle-tower">♜</span><span class="cover-title">CONCORDIA</span></div>
-    <div class="details">
-      <p class="tag">{{ '2–5 players · Base game' | translate }}</p>
-      <h2>Concordia</h2>
-      <p>{{ 'Calculate deity scores or enter points manually.' | translate }}</p>
-      <span class="action">{{ 'Start score sheet' | translate }} <b>→</b></span>
-    </div>
-  </a><a class="leaderboard-link" routerLink="/leaderboards/concordia" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'Concordia' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
-  <div class="game-entry"><a class="game-card burgundy" routerLink="/games/castles-of-burgundy">
-    <div class="cover" aria-hidden="true"><span class="castle-tower">♜</span><span class="cover-title">THE CASTLES<br>OF BURGUNDY</span></div>
-    <div class="details">
-      <p class="tag">{{ '2–4 players · Base game' | translate }}</p>
-      <h2>The Castles of Burgundy</h2>
-      <p>{{ 'Calculate final scores from the score track and end-game bonuses.' | translate }}</p>
-      <span class="action">{{ 'Start score sheet' | translate }} <b>→</b></span>
-    </div>
-  </a><a class="leaderboard-link" routerLink="/leaderboards/castles-of-burgundy" [attr.aria-label]="'View {{game}} leaderboard' | translate:{ game: 'The Castles of Burgundy' }"><span class="leaderboard-label">{{ 'View leaderboard' | translate }}</span> <span class="arrow" aria-hidden="true">→</span></a></div>
+  }
 </section>

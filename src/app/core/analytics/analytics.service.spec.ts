@@ -40,16 +40,18 @@ describe('AnalyticsService', () => {
     TestBed.flushEffects();
     flushMicrotasks();
     events.next(new NavigationEnd(1, '/games/concordia?x=1', '/games/concordia?x=1'));
+    events.next(new NavigationEnd(3, '/games/dominion', '/games/dominion'));
     events.next(new NavigationEnd(2, '/games/unknown', '/games/unknown'));
     locale.set('fr-CA');
     TestBed.flushEffects();
     service.saved('castle-combo');
     flushMicrotasks();
 
-    expect(sdk.logEvent).toHaveBeenCalledTimes(5);
+    expect(sdk.logEvent).toHaveBeenCalledTimes(6);
     expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'site_visit', undefined);
     expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'language_used', { app_language: 'fr-CA' });
     expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_started', { game_slug: 'concordia' });
+    expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_started', { game_slug: 'dominion' });
     expect(sdk.logEvent).toHaveBeenCalledWith(jasmine.anything(), 'game_saved', { game_slug: 'castle-combo' });
   }));
 

@@ -105,6 +105,11 @@ describe('LeaderboardComponent', () => {
     fixture.detectChanges();
     expect(records.leaderboard).toHaveBeenCalledWith('sea-salt-paper');
     expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Sea Salt & Paper');
+    params.next(convertToParamMap({ gameSlug: 'dominion' }));
+    tick();
+    fixture.detectChanges();
+    expect(records.leaderboard).toHaveBeenCalledWith('dominion');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Dominion');
     fixture.destroy();
   }));
 

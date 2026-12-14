@@ -8,6 +8,7 @@ import { firebaseFirestoreApi } from '../firebase/firebase';
 import { GameRecordsService, GameSlug, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
 import { emptyConcordiaManualScore, emptyConcordiaScore } from '../../features/concordia/concordia.models';
 import { emptyRound } from '../../features/lost-cities/lost-cities.models';
+import { DominionScore } from '../../features/dominion/dominion.models';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
@@ -73,7 +74,7 @@ describe('GameRecordsService', () => {
         expect(game.gameSlug === 'sea-salt-paper' && game.roundScores).toEqual([[10, 20, 30], [5, 6, 7]]);
       });
 
-      for (const slug of ['castle-combo', 'concordia', 'castles-of-burgundy'] as const) {
+      for (const slug of ['castle-combo', 'concordia', 'castles-of-burgundy', 'dominion'] as const) {
         it(`loads ${slug} player score documents and preserves old formats`, async () => {
           spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'game' } as never);
           const timestamp = Timestamp.fromDate(new Date());
@@ -125,6 +126,47 @@ describe('GameRecordsService', () => {
     ],
     totals: { player1, player2 },
     playerIds: ['ada', null],
+  });
+
+  for (const count of [2, 3, 4]) {
+    it(`atomically saves Dominion scores and the tie-break winner for ${count} players`, async () => {
+      const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+      batch.commit.and.resolveTo();
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'dominion-id' } as never);
+      spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+      const scores: DominionScore[] = Array.from({ length: count }, (_, i) => ({
+        estates: 3, duchies: 0, provinces: 0, curses: 0, gardens: 1, deckSize: 19,
+        adjustment: -2, turns: i === count - 1 ? 9 : 10,
+      }));
+      const names = scores.map((_, i) => `Player ${i + 1}`);
+      const ids = scores.map((_, i) => i === count - 1 ? 'winner' : null);
+      await TestBed.inject(GameRecordsService).saveDominionGame({
+        gameSlug: 'dominion', playerNames: names, playerIds: ids, scores, totals: scores.map(() => 2),
+      });
+      expect(batch.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
+        turns: scores.map((score) => score.turns), winnerIndex: count - 1, tied: false,
+        winnerName: names[count - 1], winnerPlayerId: 'winner',
+      }));
+      expect(batch.set.calls.argsFor(count)[1]).toEqual(jasmine.objectContaining({ score: scores[count - 1], total: 2 }));
+      expect(batch.commit).toHaveBeenCalled();
+      expect(analytics.saved).toHaveBeenCalledOnceWith('dominion');
+      scores.forEach((score) => { score.turns = 10; });
+      await TestBed.inject(GameRecordsService).saveDominionGame({
+        gameSlug: 'dominion', playerNames: names, playerIds: ids, scores, totals: scores.map(() => 2),
+      });
+      expect(batch.set.calls.argsFor(count + 1)[1]).toEqual(jasmine.objectContaining({
+        winnerIndex: 0, tied: true, winnerName: 'Tie', winnerPlayerId: null,
+      }));
+    });
+  }
+
+  it('refuses to persist Dominion totals that do not match the score sheets', async () => {
+    const scores: DominionScore[] = Array.from({ length: 2 }, () => ({
+      estates: 0, duchies: 0, provinces: 0, curses: 0, gardens: 0, deckSize: 0, adjustment: 0, turns: 10,
+    }));
+    await expectAsync(TestBed.inject(GameRecordsService).saveDominionGame({
+      gameSlug: 'dominion', playerNames: ['A', 'B'], playerIds: [null, null], scores, totals: [1, 0],
+    })).toBeRejectedWithError('Correct the invalid score fields.');
   });
 
   for (const expeditionCount of [5, 6] as const) {
@@ -534,6 +576,25 @@ describe('GameRecordsService', () => {
     spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
     spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
     await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Concordia score is missing.');
+  });
+
+  it('hydrates Dominion player scores when loading history', async () => {
+    const now = Timestamp.fromDate(new Date('2026-01-01'));
+    const scores = [
+      { estates: 3, duchies: 0, provinces: 0, curses: 0, gardens: 1, deckSize: 19, adjustment: -2, turns: 10 },
+      { estates: 2, duchies: 1, provinces: 0, curses: 1, gardens: 0, deckSize: 0, adjustment: 0, turns: null },
+    ];
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
+      docs: [{ id: 'dominion', ref: {}, data: () => ({
+        gameSlug: 'dominion', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
+      }) }],
+    });
+    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
+    spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
+      exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
+    }) as never);
+    const [game] = await TestBed.inject(GameRecordsService).history();
+    expect(game.gameSlug === 'dominion' && game.scores).toEqual(scores);
   });
 
   it('hydrates new Castle Combo scores and preserves legacy inline scores', async () => {

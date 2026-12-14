@@ -11,6 +11,7 @@ import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromSt
 import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
 import { ConcordiaPlayerScore, SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 import { SavedBurgundyGame } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
+import { SavedDominionGame, determineDominionWinner, dominionTotal, isValidDominionScore } from '../../features/dominion/dominion.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
   expeditionCount: LostCitiesExpeditionCount;
@@ -18,7 +19,8 @@ export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' |
 export type NewSeaSaltPaperGame = Omit<SavedSeaSaltPaperGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
 export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
 export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'ownerUid'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame;
+export type NewDominionGame = Omit<SavedDominionGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'tied' | 'turns' | 'ownerUid'>;
+export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame;
 export type GameSlug = SavedGame['gameSlug'];
 export interface LeaderboardEntry {
   gameId: string;
@@ -160,6 +162,36 @@ export class GameRecordsService {
     return reference.id;
   }
 
+  async saveDominionGame(game: NewDominionGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+    const count = game.playerNames.length;
+    if (count < 2 || count > 4 || game.playerIds.length !== count || game.scores.length !== count
+      || game.totals.length !== count || game.playerNames.some((name) => !name.trim() || name.length > 50)
+      || !game.scores.every(isValidDominionScore)
+      || game.totals.some((total, index) => total !== dominionTotal(game.scores[index]))) {
+      throw new Error('Correct the invalid score fields.');
+    }
+    const winner = determineDominionWinner(game.scores);
+    if (!winner) throw new Error('Enter turns for players tied on the highest score.');
+    const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'));
+    const batch = firebaseFirestoreApi.writeBatch(firestore);
+    const { scores, ...summary } = game;
+    batch.set(reference, {
+      ...summary, ownerUid: user.uid, turns: scores.map((score) => score.turns),
+      winnerIndex: winner.winnerIndex, tied: winner.tied,
+      winnerName: winner.tied ? 'Tie' : game.playerNames[winner.winnerIndex],
+      winnerPlayerId: winner.tied ? null : game.playerIds[winner.winnerIndex],
+      createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),
+    });
+    scores.forEach((score, index) => batch.set(firebaseFirestoreApi.doc(reference, 'scores', String(index)), {
+      score, index, total: game.totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
+    }));
+    await batch.commit();
+    this.analytics.saved('dominion');
+    return reference.id;
+  }
+
   async history(): Promise<SavedGame[]> {
     const user = this.auth.user();
     if (!user) return [];
@@ -173,13 +205,13 @@ export class GameRecordsService {
       .map(async (snapshot) => {
         const data = snapshot.data();
         const roundScores = data['roundScores'] as StoredSeaSaltRound[];
-        const usesScoreDocuments = data['gameSlug'] === 'concordia' || data['gameSlug'] === 'castles-of-burgundy'
+        const usesScoreDocuments = data['gameSlug'] === 'concordia' || data['gameSlug'] === 'castles-of-burgundy' || data['gameSlug'] === 'dominion'
           || (data['gameSlug'] === 'castle-combo' && !('scores' in data));
         const playerScores = usesScoreDocuments
           ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
             const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
             if (!score.exists()) {
-              const label = data['gameSlug'] === 'concordia' ? 'Concordia'
+              const label = data['gameSlug'] === 'dominion' ? 'Dominion' : data['gameSlug'] === 'concordia' ? 'Concordia'
                 : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy' : 'Castle Combo';
               throw new Error(`A ${label} score is missing.`);
             }
@@ -208,7 +240,7 @@ export class GameRecordsService {
     if (!snapshot.exists()) throw new Error('Game not found.');
     const data = snapshot.data();
     const gameSlug = data['gameSlug'];
-    const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy'
+    const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy' || gameSlug === 'dominion'
       || (gameSlug === 'castle-combo' && !('scores' in data));
     const scoreData = scoreDocuments
       ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
