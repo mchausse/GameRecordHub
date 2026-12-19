@@ -8,6 +8,30 @@
       "description": "Calculate board game scores, record results, and revisit your private game history with GameRecordHub."
     },
     {
+      "path": "/games/clank-catacombs",
+      "name": "Clank! Catacombs",
+      "title": "Clank! Catacombs Score Calculator | GameRecordHub",
+      "description": "Calculate Clank! Catacombs scores for two to four players, including escape and artifact tie-breaks."
+    },
+    {
+      "path": "/games/azul",
+      "name": "Azul",
+      "title": "Azul Score Calculator | GameRecordHub",
+      "description": "Calculate Azul final bonuses and scores for two to four players."
+    },
+    {
+      "path": "/games/harmonies",
+      "name": "Harmonies",
+      "title": "Harmonies Score Calculator | GameRecordHub",
+      "description": "Add Harmonies landscape and animal points for one to four players."
+    },
+    {
+      "path": "/games/wingspan",
+      "name": "Wingspan",
+      "title": "Wingspan Score Calculator | GameRecordHub",
+      "description": "Calculate Wingspan score sheet totals for one to five players."
+    },
+    {
       "path": "/games/lost-cities",
       "name": "Lost Cities",
       "title": "Lost Cities Score Calculator | GameRecordHub",

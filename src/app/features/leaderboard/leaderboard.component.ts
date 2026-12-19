@@ -9,6 +9,10 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 const GAME_NAMES: Record<GameSlug, string> = {
+  azul: 'Azul',
+  'clank-catacombs': 'Clank! Catacombs',
+  harmonies: 'Harmonies',
+  wingspan: 'Wingspan',
   'lost-cities': 'Lost Cities',
   'sea-salt-paper': 'Sea Salt & Paper',
   'castle-combo': 'Castle Combo',

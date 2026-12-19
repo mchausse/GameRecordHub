@@ -6,6 +6,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 const GAMES = [
+  { slug: 'clank-catacombs', name: 'Clank! Catacombs', tag: '2–4 players · Base game',
+    description: 'Score artifacts, gold, cards and tokens after your dungeon escape.', action: 'Start score sheet' },
+  { slug: 'azul', name: 'Azul', tag: '2–4 players · Base game',
+    description: 'Add final wall bonuses to your score track.', action: 'Start score sheet' },
+  { slug: 'harmonies', name: 'Harmonies', tag: '1–4 players · Base game',
+    description: 'Add landscape and animal points.', action: 'Start score sheet' },
+  { slug: 'wingspan', name: 'Wingspan', tag: '1–5 players · Base game',
+    description: 'Add bird, goal, egg, food, and tucked card points.', action: 'Start score sheet' },
   { slug: 'lost-cities', name: 'Lost Cities', tag: '2 players · 3 rounds',
     description: 'Calculate all five expeditions, investments, bonuses, and the match winner.', action: 'Start score sheet' },
   { slug: 'sea-salt-paper', name: 'Sea Salt & Paper', tag: '2–4 players · Variable rounds',
@@ -30,7 +38,7 @@ export class GamesComponent {
   readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   readonly sortOrder = signal<'asc' | 'desc'>('asc');
-  readonly displayStyle = signal<'grid' | 'list'>('grid');
+  readonly displayStyle = signal<'grid' | 'list'>('list');
   readonly games = computed(() => {
     const collator = new Intl.Collator(this.i18n.locale(), { sensitivity: 'base' });
     const direction = this.sortOrder() === 'asc' ? 1 : -1;

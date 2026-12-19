@@ -9,6 +9,7 @@ import { BurgundyFinalScore } from '../castles-of-burgundy/castles-of-burgundy.m
 import { GOODS, God, ConcordiaCategory } from '../concordia/concordia.models';
 import { expeditionsForCount, scoreExpedition } from '../lost-cities/lost-cities.models';
 import { DominionScore } from '../dominion/dominion.models';
+import { SCORE_SHEETS } from '../score-sheets/score-sheets.models';
 
 @Component({
   selector: 'app-game-detail',
@@ -33,6 +34,7 @@ export class GameDetailComponent implements OnInit {
   readonly categories: ConcordiaCategory[] = [...this.gods, 'minerva'];
   readonly expeditionsForCount = expeditionsForCount;
   readonly scoreExpedition = scoreExpedition;
+  readonly scoreSheets = SCORE_SHEETS;
   readonly dominionFields: ReadonlyArray<{ key: keyof DominionScore; label: string }> = [
     { key: 'estates', label: 'Estates' }, { key: 'duchies', label: 'Duchies' },
     { key: 'provinces', label: 'Provinces' }, { key: 'curses', label: 'Curses' },

@@ -41,4 +41,10 @@ describe('player stats', () => {
       winRate: 0,
     });
   });
+
+  it('counts solo score sheets as played without treating them as competitive losses', () => {
+    const solo = { gameSlug: 'wingspan', playerNames: ['Ada'], playerIds: ['ada'], winnerPlayerId: null } as SavedGame;
+    expect(statsForPlayer('ada', [...games, solo])).toEqual({ gamesPlayed: 3, gamesWon: 1, winRate: 50 });
+    expect(statsForPlayer('ada', [solo])).toEqual({ gamesPlayed: 1, gamesWon: 0, winRate: 0 });
+  });
 });

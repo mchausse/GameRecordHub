@@ -22,6 +22,10 @@ rules_version = '2';
 // draft with atomic player subdocuments, immutable createdAt and revision.
 // Dominion stores 2-4 bounded score sheets in immutable atomic subdocuments.
 // The parent contains scores, turns and the validated shared or sole winner.
+// Azul, Harmonies and Wingspan store immutable per-player scores atomically in subdocuments.
+// Their totals and tie-breaks are validated on creation; solo records have no winner.
+// Clank! Catacombs uses the same atomic format for 2-4 players, recording each
+// player's outcome, artifact, gold, other token points and card points.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
@@ -603,6 +607,100 @@ service cloud.firestore {
         && data.total == parent.totals[data.index];
     }
 
+    function sheetName(names, index) {
+      return names[index] is string && names[index].size() >= 1 && names[index].size() <= 50;
+    }
+    function sheetScoreValue(value, max) {
+      return value is int && value >= 0 && value <= max;
+    }
+    function sheetScore(slug, score, total) {
+      let values = score.values;
+      return score is map && score.keys().hasOnly(slug == 'clank-catacombs' ? ['values','tieBreak','outcome'] : ['values','tieBreak'])
+        && score.keys().hasAll(['values','tieBreak'])
+        && values is list && values.size() == (slug in ['azul','clank-catacombs'] ? 4 : 6)
+        && sheetScoreValue(values[0], 999)
+        && sheetScoreValue(values[1], slug == 'azul' ? 5 : 999)
+        && sheetScoreValue(values[2], slug == 'azul' ? 5 : 999)
+        && sheetScoreValue(values[3], slug == 'azul' ? 5 : 999)
+        && (slug in ['azul','clank-catacombs'] || (sheetScoreValue(values[4], 999) && sheetScoreValue(values[5], 999)))
+        && sheetScoreValue(score.tieBreak, 999)
+        && (slug != 'azul' || score.tieBreak == values[1])
+        && (slug != 'clank-catacombs' || (score.keys().hasAll(['outcome'])
+          && ((score.outcome == 'lost' && score.tieBreak == 0)
+            || (score.outcome in ['escaped','rescued'] && values[0] > 0 && score.tieBreak == values[0]))))
+        && total is int
+        && total == (slug == 'clank-catacombs'
+          ? (score.outcome == 'lost' ? 0 : values[0] + values[1] + values[2] + values[3] + (score.outcome == 'escaped' ? 20 : 0))
+          : slug == 'azul'
+          ? values[0] + 2 * values[1] + 7 * values[2] + 10 * values[3]
+          : values[0] + values[1] + values[2] + values[3] + values[4] + values[5]);
+    }
+    function sheetPlayer(data, uid, gameId, index) {
+      let child = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
+      return child.total == data.totals[index]
+        && child.score.tieBreak == data.tieBreaks[index] && child.createdAt == request.time;
+    }
+    function sheetAtLeast(data, left, right) {
+      return data.totals[left] > data.totals[right]
+        || (data.totals[left] == data.totals[right]
+          && data.tieBreaks[left] >= data.tieBreaks[right]);
+    }
+    function sheetLeader(data, index) {
+      let count = data.playerNames.size();
+      return sheetAtLeast(data, index, 0)
+        && (count < 2 || sheetAtLeast(data, index, 1))
+        && (count < 3 || sheetAtLeast(data, index, 2))
+        && (count < 4 || sheetAtLeast(data, index, 3))
+        && (count < 5 || sheetAtLeast(data, index, 4));
+    }
+    function sheetEqual(data, left, right) {
+      return left != right && data.totals[left] == data.totals[right]
+        && data.tieBreaks[left] == data.tieBreaks[right];
+    }
+    function sheetShared(data, index) {
+      let count = data.playerNames.size();
+      return sheetEqual(data, index, 0)
+        || (count >= 2 && sheetEqual(data, index, 1))
+        || (count >= 3 && sheetEqual(data, index, 2))
+        || (count >= 4 && sheetEqual(data, index, 3))
+        || (count >= 5 && sheetEqual(data, index, 4));
+    }
+    function isValidScoreSheetGame(data, uid, gameId) {
+      let count = data.playerNames.size();
+      return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','tieBreaks','totals','leaderIndex','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','tieBreaks','totals','leaderIndex','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.ownerUid == uid && data.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
+        && data.playerNames is list && count >= (data.gameSlug in ['azul','clank-catacombs'] ? 2 : 1)
+        && count <= (data.gameSlug == 'wingspan' ? 5 : 4)
+        && data.playerIds is list && data.playerIds.size() == count
+        && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
+        && data.tieBreaks is list && data.tieBreaks.size() == count
+        && data.totals is list && data.totals.size() == count
+        && sheetPlayer(data, uid, gameId, 0) && (count < 2 || sheetPlayer(data, uid, gameId, 1))
+        && (count < 3 || sheetPlayer(data, uid, gameId, 2)) && (count < 4 || sheetPlayer(data, uid, gameId, 3))
+        && (count < 5 || sheetPlayer(data, uid, gameId, 4))
+        && data.leaderIndex is int && data.leaderIndex >= 0 && data.leaderIndex < count
+        && sheetLeader(data, data.leaderIndex)
+        && ((count == 1 && data.winnerIndex == null && data.winnerName == 'Solo' && data.winnerPlayerId == null)
+          || (count >= 2 && data.winnerIndex == null && data.winnerName == 'Tie' && data.winnerPlayerId == null
+            && sheetShared(data, data.leaderIndex))
+          || (count >= 2 && data.winnerIndex == data.leaderIndex
+            && !sheetShared(data, data.leaderIndex)
+            && data.winnerName == data.playerNames[data.winnerIndex]
+            && data.winnerPlayerId == data.playerIds[data.winnerIndex]))
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.completedAt is timestamp && data.completedAt == request.time;
+    }
+    function sheetScoreMatchesParent(uid, gameId, data) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
+      return parent.gameSlug in ['azul','harmonies','wingspan','clank-catacombs'] && data.index < parent.playerNames.size()
+        && sheetName(parent.playerNames, data.index)
+        && isValidPlayerReference(uid, parent.playerIds, data.index)
+        && data.score.tieBreak == parent.tieBreaks[data.index]
+        && data.total == parent.totals[data.index]
+        && sheetScore(parent.gameSlug, data.score, data.total);
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data, uid)
@@ -646,7 +744,9 @@ service cloud.firestore {
       match /games/{gameId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) &&
-          (request.resource.data.gameSlug == 'castles-of-burgundy'
+          (request.resource.data.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
+            ? isValidScoreSheetGame(request.resource.data, uid, gameId)
+            : request.resource.data.gameSlug == 'castles-of-burgundy'
             ? isValidBurgundyGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'dominion'
             ? isValidDominionGame(request.resource.data, uid, gameId)
@@ -676,7 +776,9 @@ service cloud.firestore {
               || request.resource.data.keys().hasOnly(['score','index','total','createdAt'])
               && request.resource.data.keys().hasAll(['score','index','total','createdAt'])
               && request.resource.data.score is map
-              && ('cardScores' in request.resource.data.score
+              && ('values' in request.resource.data.score
+                ? sheetScoreMatchesParent(uid, gameId, request.resource.data)
+                : 'cardScores' in request.resource.data.score
                 ? (isValidCastleComboScore(request.resource.data.score)
                   && castleComboScoreMatchesParent(uid, gameId, request.resource.data))
                 : 'estates' in request.resource.data.score

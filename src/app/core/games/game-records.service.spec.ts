@@ -9,6 +9,7 @@ import { GameRecordsService, GameSlug, NewLostCitiesGame, NewSeaSaltPaperGame } 
 import { emptyConcordiaManualScore, emptyConcordiaScore } from '../../features/concordia/concordia.models';
 import { emptyRound } from '../../features/lost-cities/lost-cities.models';
 import { DominionScore } from '../../features/dominion/dominion.models';
+import { SCORE_SHEETS, ScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
@@ -32,8 +33,43 @@ describe('GameRecordsService', () => {
         { provide: AnalyticsService, useValue: analytics },
       ],
     });
-
   });
+
+    for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as ScoreSheetSlug[]) {
+      const definition = SCORE_SHEETS[slug];
+      for (let count = definition.minPlayers; count <= definition.maxPlayers; count++) {
+        it(`saves and reloads ${slug} with ${count} players`, async () => {
+          const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+          batch.commit.and.resolveTo();
+          spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'sheet-id' } as never);
+          spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+          const names = Array.from({ length: count }, (_, index) => `Player ${index + 1}`);
+          const scores = names.map((_, index) => ({
+            values: definition.fields.map((__, field) => field === 0 ? index + 1 : 0),
+            tieBreak: slug === 'clank-catacombs' ? index + 1 : 0,
+            ...(slug === 'clank-catacombs' ? { outcome: 'rescued' as const } : {}),
+          }));
+          const ids = names.map((_, index) => index === count - 1 ? 'saved-player' : null);
+          const service = TestBed.inject(GameRecordsService);
+          await service.saveScoreSheetGame({ gameSlug: slug, playerNames: names, playerIds: ids, scores });
+          const saved = batch.set.calls.first().args[1];
+          expect(saved.totals).toEqual(names.map((_, index) => index + 1));
+          expect(saved.winnerIndex).toBe(count === 1 ? null : count - 1);
+          expect(saved.winnerName).toBe(count === 1 ? 'Solo' : names[count - 1]);
+          expect(saved.winnerPlayerId).toBe(count === 1 ? null : 'saved-player');
+          expect(analytics.saved).toHaveBeenCalledWith(slug);
+          const timestamp = Timestamp.fromDate(new Date());
+          const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+          getDoc.and.callFake((() => {
+            const index = getDoc.calls.count() - 1;
+            return Promise.resolve({ exists: () => true, data: () => index === 0
+              ? { ...saved, createdAt: timestamp, completedAt: timestamp } : { score: scores[index - 1] } });
+          }) as never);
+          const loaded = await service.game('sheet-id');
+          expect('scores' in loaded && loaded.scores).toEqual(scores);
+        });
+      }
+    }
 
     for (const count of [2, 3, 4, 5]) {
       for (const mode of ['calculated', 'manual'] as const) {

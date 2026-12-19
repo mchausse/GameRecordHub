@@ -32,14 +32,18 @@ describe('GamesComponent', () => {
       entry.querySelector('.game-card')?.getAttribute('href'),
       entry.querySelector('.leaderboard-link')?.getAttribute('href'),
     ])).toEqual([
+      ['Azul', '/games/azul', '/leaderboards/azul'],
       ['Castle Combo', '/games/castle-combo', '/leaderboards/castle-combo'],
+      ['Clank! Catacombs', '/games/clank-catacombs', '/leaderboards/clank-catacombs'],
       ['Concordia', '/games/concordia', '/leaderboards/concordia'],
       ['Dominion', '/games/dominion', '/leaderboards/dominion'],
+      ['Harmonies', '/games/harmonies', '/leaderboards/harmonies'],
       ['Lost Cities', '/games/lost-cities', '/leaderboards/lost-cities'],
       ['Sea Salt & Paper', '/games/sea-salt-paper', '/leaderboards/sea-salt-paper'],
       ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
+      ['Wingspan', '/games/wingspan', '/leaderboards/wingspan'],
     ]);
-    expect(entries[3].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
+    expect(entries[6].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
   });
 
   it('switches the actual card and link order between ascending and descending', () => {
@@ -52,7 +56,7 @@ describe('GamesComponent', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(names()).toEqual([...ascending].reverse());
-    expect(element.querySelector('.game-entry .leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/castles-of-burgundy');
+    expect(element.querySelector('.game-entry .leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/wingspan');
     select.value = 'asc';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -64,28 +68,30 @@ describe('GamesComponent', () => {
     const library = element.querySelector<HTMLElement>('.library')!;
     const buttons = element.querySelectorAll<HTMLButtonElement>('.view-control button');
     const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;
+    expect(library.classList.contains('list-view')).toBeTrue();
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+
+    buttons[0].click();
+    select.value = 'desc';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
     expect(library.classList.contains('list-view')).toBeFalse();
     expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
 
     buttons[1].click();
-    select.value = 'desc';
-    select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(library.classList.contains('list-view')).toBeTrue();
     expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
     expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
     const entries = Array.from(library.querySelectorAll<HTMLElement>('.game-entry'));
-    expect(entries.length).toBe(6);
-    expect(entries[0].querySelector('h2')?.textContent).toBe('The Castles of Burgundy');
-    expect(entries[0].querySelector('.game-card')?.getAttribute('href')).toBe('/games/castles-of-burgundy');
-    expect(entries[0].querySelector('.leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/castles-of-burgundy');
+    expect(entries.length).toBe(10);
+    expect(entries[0].querySelector('h2')?.textContent).toBe('Wingspan');
+    expect(entries[0].querySelector('.game-card')?.getAttribute('href')).toBe('/games/wingspan');
+    expect(entries[0].querySelector('.leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/wingspan');
     expect(getComputedStyle(entries[0].querySelector<HTMLElement>('.cover')!).display).toBe('none');
 
-    buttons[0].click();
-    fixture.detectChanges();
-    expect(library.classList.contains('list-view')).toBeFalse();
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     expect(select.value).toBe('desc');
   });
 

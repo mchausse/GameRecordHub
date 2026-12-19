@@ -12,6 +12,7 @@ import { SavedCastleComboGame, determineCastleComboWinner } from '../../features
 import { ConcordiaPlayerScore, SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 import { SavedBurgundyGame } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
 import { SavedDominionGame, determineDominionWinner, dominionTotal, isValidDominionScore } from '../../features/dominion/dominion.models';
+import { SCORE_SHEETS, SavedScoreSheetGame, scoreSheetLeaderIndex, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from '../../features/score-sheets/score-sheets.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
   expeditionCount: LostCitiesExpeditionCount;
@@ -20,7 +21,8 @@ export type NewSeaSaltPaperGame = Omit<SavedSeaSaltPaperGame, 'id' | 'completedA
 export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid'>;
 export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'ownerUid'>;
 export type NewDominionGame = Omit<SavedDominionGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'tied' | 'turns' | 'ownerUid'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame;
+export type NewScoreSheetGame = Pick<SavedScoreSheetGame, 'gameSlug' | 'playerNames' | 'playerIds' | 'scores'>;
+export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame | SavedScoreSheetGame;
 export type GameSlug = SavedGame['gameSlug'];
 export interface LeaderboardEntry {
   gameId: string;
@@ -34,6 +36,40 @@ export interface LeaderboardEntry {
 export class GameRecordsService {
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+
+  async saveScoreSheetGame(game: NewScoreSheetGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+    const count = game.playerNames.length;
+    const definition = SCORE_SHEETS[game.gameSlug];
+    const ids = game.playerIds.filter((id): id is string => id !== null);
+    if (count < definition.minPlayers || count > definition.maxPlayers
+      || game.playerIds.length !== count || game.scores.length !== count
+      || game.playerNames.some((name) => !name.trim() || name.length > 50)
+      || new Set(ids).size !== ids.length
+      || !game.scores.every((score) => validScoreSheetScore(game.gameSlug, score))) {
+      throw new Error('Correct the invalid score fields.');
+    }
+    const winnerIndex = scoreSheetWinner(game.gameSlug, game.scores);
+    const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'));
+    const batch = firebaseFirestoreApi.writeBatch(firestore);
+    const { scores, ...summary } = game;
+    const totals = scores.map((score) => scoreSheetTotal(game.gameSlug, score));
+    batch.set(reference, {
+      ...summary, ownerUid: user.uid, totals, tieBreaks: scores.map((score) => score.tieBreak),
+      leaderIndex: scoreSheetLeaderIndex(game.gameSlug, game.scores),
+      winnerIndex,
+      winnerName: count === 1 ? 'Solo' : winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex],
+      winnerPlayerId: winnerIndex === null ? null : game.playerIds[winnerIndex],
+      createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),
+    });
+    scores.forEach((score, index) => batch.set(firebaseFirestoreApi.doc(reference, 'scores', String(index)), {
+      score, index, total: totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
+    }));
+    await batch.commit();
+    this.analytics.saved(game.gameSlug);
+    return reference.id;
+  }
 
   async saveLostCitiesGame(game: NewLostCitiesGame): Promise<string> {
     const user = this.auth.user();
@@ -206,13 +242,16 @@ export class GameRecordsService {
         const data = snapshot.data();
         const roundScores = data['roundScores'] as StoredSeaSaltRound[];
         const usesScoreDocuments = data['gameSlug'] === 'concordia' || data['gameSlug'] === 'castles-of-burgundy' || data['gameSlug'] === 'dominion'
+          || data['gameSlug'] === 'azul' || data['gameSlug'] === 'harmonies' || data['gameSlug'] === 'wingspan' || data['gameSlug'] === 'clank-catacombs'
           || (data['gameSlug'] === 'castle-combo' && !('scores' in data));
         const playerScores = usesScoreDocuments
           ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
             const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
             if (!score.exists()) {
               const label = data['gameSlug'] === 'dominion' ? 'Dominion' : data['gameSlug'] === 'concordia' ? 'Concordia'
-                : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy' : 'Castle Combo';
+                : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy'
+                  : data['gameSlug'] === 'azul' ? 'Azul' : data['gameSlug'] === 'harmonies' ? 'Harmonies'
+                    : data['gameSlug'] === 'wingspan' ? 'Wingspan' : data['gameSlug'] === 'clank-catacombs' ? 'Clank! Catacombs' : 'Castle Combo';
               throw new Error(`A ${label} score is missing.`);
             }
 
@@ -241,6 +280,7 @@ export class GameRecordsService {
     const data = snapshot.data();
     const gameSlug = data['gameSlug'];
     const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy' || gameSlug === 'dominion'
+      || gameSlug === 'azul' || gameSlug === 'harmonies' || gameSlug === 'wingspan' || gameSlug === 'clank-catacombs'
       || (gameSlug === 'castle-combo' && !('scores' in data));
     const scoreData = scoreDocuments
       ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {

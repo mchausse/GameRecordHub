@@ -94,6 +94,11 @@ export class PlayersComponent implements OnInit {
   }
 
   gameResult(game: SavedGame, playerId: string): string {
+    if (game.gameSlug === 'azul' || game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan' || game.gameSlug === 'clank-catacombs') {
+      if (game.playerNames.length === 1) return this.i18n.translate('Solo score');
+      if (game.winnerIndex === null) return this.i18n.translate('Tied');
+      return this.i18n.translate(game.winnerPlayerId === playerId ? 'Won' : 'Played');
+    }
     return game.winnerPlayerId === playerId
       ? this.i18n.translate('Won')
       : game.winnerPlayerId === null && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy'

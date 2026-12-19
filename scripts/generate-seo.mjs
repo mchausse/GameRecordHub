@@ -35,7 +35,17 @@ export function renderPage(template, page, qa) {
     qa ? '' : `<meta property="og:url" content="${escapeHtml(url)}">`);
   const links = config.pages.slice(1).map((item) =>
     `<li><a href="${escapeHtml(item.path)}">${escapeHtml(item.name)}</a></li>`).join('');
-  const fallback = `<app-root><main><h1>${escapeHtml(page.name)}</h1><p>${escapeHtml(page.description)}</p><nav aria-label="Score calculators"><ul>${links}</ul></nav></main></app-root>`;
+  const fallbackStyle = `<style>
+    .seo-fallback{max-width:62rem;margin:0 auto;padding:clamp(2rem,6vw,5rem) 1.5rem;color:#1f2a24}
+    .seo-fallback__brand{color:#55725c;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .seo-fallback h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:1rem 0}
+    .seo-fallback p{max-width:42rem;line-height:1.6}
+    .seo-fallback ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;padding:0;list-style:none}
+    .seo-fallback a{display:block;padding:1rem;border:1px solid #d5ded2;border-radius:.75rem;background:#fff;color:#24513a;font-weight:600;text-decoration:none}
+    .seo-fallback a:hover,.seo-fallback a:focus-visible{border-color:#55725c;text-decoration:underline}
+  </style>`;
+  html = replaceRequired(html, /<\/head>/, `${fallbackStyle}</head>`);
+  const fallback = `<app-root><main class="seo-fallback"><span class="seo-fallback__brand">GameRecordHub</span><h1>${escapeHtml(page.name)}</h1><p>${escapeHtml(page.description)}</p><nav aria-label="Score calculators"><ul>${links}</ul></nav></main></app-root>`;
   return replaceRequired(html, /<app-root><\/app-root>/, fallback);
 }
 
