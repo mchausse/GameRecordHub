@@ -4,9 +4,14 @@ import { CastleComboComponent } from './features/castle-combo/castle-combo.compo
 import { ConcordiaComponent } from './features/concordia/concordia.component';
 import { LostCitiesComponent } from './features/lost-cities/lost-cities.component';
 import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
+import { ScoreSheetsComponent } from './features/score-sheets/score-sheets.component';
 
 describe('game routes', () => {
   [
+    { path: 'games/azul', component: ScoreSheetsComponent },
+    { path: 'games/clank-catacombs', component: ScoreSheetsComponent },
+    { path: 'games/harmonies', component: ScoreSheetsComponent },
+    { path: 'games/wingspan', component: ScoreSheetsComponent },
     { path: 'games/castle-combo', component: CastleComboComponent },
     { path: 'games/concordia', component: ConcordiaComponent },
     { path: 'games/lost-cities', component: LostCitiesComponent },

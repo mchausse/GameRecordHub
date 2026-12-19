@@ -11,8 +11,8 @@
  @if (game(); as game) {
   <header class="heading">
     <p class="eyebrow">{{ 'Saved game · Read only' | translate }}</p>
-    <h1>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'sea-salt-paper' ? 'Sea Salt & Paper' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'concordia' ? 'Concordia' : game.gameSlug === 'dominion' ? 'Dominion' : 'The Castles of Burgundy' }}</h1>
-    <p>{{ i18n.formatDate(game.completedAt) }} · {{ (game.gameSlug === 'dominion' ? game.tied : game.winnerName === 'Tie' && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy') ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
+    <h1>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'sea-salt-paper' ? 'Sea Salt & Paper' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'clank-catacombs' ? 'Clank! Catacombs' : game.gameSlug === 'concordia' ? 'Concordia' : game.gameSlug === 'dominion' ? 'Dominion' : game.gameSlug === 'azul' ? 'Azul' : game.gameSlug === 'harmonies' ? 'Harmonies' : game.gameSlug === 'wingspan' ? 'Wingspan' : 'The Castles of Burgundy' }}</h1>
+    <p>{{ i18n.formatDate(game.completedAt) }} · {{ (game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan') && game.playerNames.length === 1 ? ('Solo score' | translate) : (game.gameSlug === 'azul' || game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan' || game.gameSlug === 'clank-catacombs') ? (game.winnerIndex === null ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName })) : (game.gameSlug === 'dominion' ? game.tied : game.winnerName === 'Tie' && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy') ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
   </header>
   <nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
     @for (name of game.playerNames; track $index) {
@@ -25,6 +25,29 @@
   <section class="sheet">
     <h2>{{ game.playerNames[player()] }}</h2>
     @switch (game.gameSlug) {
+      @case ('clank-catacombs') {
+        <div class="detail-row"><strong>{{ 'Player outcome' | translate }}</strong><b>{{ (game.scores[player()].outcome === 'escaped' ? 'Escaped with an artifact' : game.scores[player()].outcome === 'rescued' ? 'Knocked out outside the Depths with an artifact' : 'No artifact or knocked out in the Depths') | translate }}</b></div>
+        @for (field of scoreSheets['clank-catacombs'].fields; track field.label; let index = $index) {
+          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
+        }
+      }
+      @case ('azul') {
+        @for (field of scoreSheets.azul.fields; track field.label; let index = $index) {
+          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
+        }
+      }
+      @case ('harmonies') {
+        @for (field of scoreSheets.harmonies.fields; track field.label; let index = $index) {
+          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
+        }
+        <div class="detail-row"><strong>{{ scoreSheets.harmonies.tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
+      }
+      @case ('wingspan') {
+        @for (field of scoreSheets.wingspan.fields; track field.label; let index = $index) {
+          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
+        }
+        <div class="detail-row"><strong>{{ scoreSheets.wingspan.tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
+      }
       @case ('lost-cities') {
         <p>{{ '{{count}} expeditions' | translate:{ count: game.expeditionCount ?? 5 } }}</p>
         <nav class="round-tabs" [attr.aria-label]="'Rounds' | translate">

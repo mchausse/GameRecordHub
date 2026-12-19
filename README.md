@@ -20,6 +20,10 @@ QA_E2E_PASSWORD='...' \
 npm run test:e2e:qa
 ```
 
+The Azul, Harmonies and Wingspan tests cover every supported player count,
+including tie-breaks and solo play. Their save-and-reload checks require the QA
+credentials and create game records in the QA database.
+
 Set `QA_BASE_URL` to target a different QA Hosting channel. In GitHub, configure
 the `QA` environment with `FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_QA`,
 `QA_E2E_EMAIL`, and `QA_E2E_PASSWORD` secrets. The `QA deployment and end-to-end
@@ -45,6 +49,20 @@ Provinces, Curses and Gardens, plus the total number of cards in their deck for
 Gardens. Use the signed adjustment for expansion scoring. When the highest
 scores are tied, enter turns for those players: fewer turns wins, otherwise the
 victory is shared.
+
+Azul supports 2-4 players: enter the score-track total and completed rows,
+columns, and color sets; final bonuses are calculated automatically, with
+completed rows breaking ties. Harmonies supports 1-4 players: enter landscape
+and animal points, with animal cubes placed breaking ties. Wingspan supports
+1-5 players: enter bird, bonus card and goal points, eggs, cached food and tucked
+cards; unused food breaks ties. Solo Harmonies and Wingspan games record only
+the player's score, not an opponent or Wingspan Automa result, and are excluded
+from competitive win rates.
+
+Clank! Catacombs supports 2-4 players. Enter artifact, gold, other token and
+card points and each player's outcome. Escaping adds 20 mastery points;
+players without an artifact or knocked out in the Depths score zero. Artifact
+value breaks tied scores. Do not include mastery in other token points.
 
 ## Firebase project
 
@@ -72,6 +90,14 @@ Open `http://localhost:4200`. Google Sign-in and `localhost` are configured as a
 npm run build
 npm run test:ci
 npm run test:coverage
+```
+
+With Java and the Firebase CLI installed, test the score-sheet Firestore rules
+locally without accessing a production project:
+
+```bash
+firebase emulators:exec --project demo-score-sheets --only firestore 'node e2e/score-sheets-rules.mjs'
+firebase emulators:exec --project demo-clank-catacombs --only firestore 'node e2e/clank-catacombs-rules.mjs'
 ```
 
 ## Search engine optimization

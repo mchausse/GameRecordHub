@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import { firebaseApp } from '../firebase/firebase';
 import { I18nService } from '../i18n/i18n.service';
 
-export type GameSlug = 'castle-combo' | 'castles-of-burgundy' | 'concordia' | 'dominion' | 'lost-cities' | 'sea-salt-paper';
+export type GameSlug = 'azul' | 'castle-combo' | 'castles-of-burgundy' | 'clank-catacombs' | 'concordia' | 'dominion' | 'harmonies' | 'lost-cities' | 'sea-salt-paper' | 'wingspan';
 type AnalyticsSdk = Pick<typeof import('firebase/analytics'), 'isSupported' | 'getAnalytics' | 'logEvent'>;
 type AnalyticsClient = { instance: Analytics; logEvent: AnalyticsSdk['logEvent'] };
 
@@ -41,7 +41,7 @@ export class AnalyticsService {
   }
 
   private isGameSlug(value: string): value is GameSlug {
-    return ['castle-combo', 'castles-of-burgundy', 'concordia', 'dominion', 'lost-cities', 'sea-salt-paper'].includes(value);
+    return ['azul', 'castle-combo', 'castles-of-burgundy', 'clank-catacombs', 'concordia', 'dominion', 'harmonies', 'lost-cities', 'sea-salt-paper', 'wingspan'].includes(value);
   }
 
   private async initialize(): Promise<AnalyticsClient | null> {

@@ -7,6 +7,14 @@ export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],
     loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
   { path: 'games', component: GamesComponent },
+  { path: 'games/azul', data: { game: 'azul' },
+    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
+  { path: 'games/clank-catacombs', data: { game: 'clank-catacombs' },
+    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
+  { path: 'games/harmonies', data: { game: 'harmonies' },
+    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
+  { path: 'games/wingspan', data: { game: 'wingspan' },
+    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
   { path: 'games/dominion', loadComponent: () => import('./features/dominion/dominion.component')
     .then(({ DominionComponent }) => DominionComponent) },
   {

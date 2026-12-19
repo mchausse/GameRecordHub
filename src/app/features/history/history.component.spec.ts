@@ -111,4 +111,24 @@ describe('HistoryComponent', () => {
     expect(fixture.nativeElement.querySelector('.tag').textContent).toContain('6 expeditions');
     expect(fixture.nativeElement.querySelector('.history-card').getAttribute('href')).toBe('/history/game-id');
   });
+
+  it('renders score-sheet winners named Tie and solo results correctly', async () => {
+    const base = {
+      ownerUid: 'owner', gameSlug: 'wingspan' as const, playerIds: [null, null],
+      scores: [{ values: [1, 0, 0, 0, 0, 0], tieBreak: 0 }, { values: [0, 0, 0, 0, 0, 0], tieBreak: 0 }],
+      totals: [1, 0], leaderIndex: 0, winnerIndex: 0, winnerName: 'Tie', winnerPlayerId: null,
+      completedAt: new Date(), createdAt: new Date(),
+    };
+    records.history.and.resolveTo([
+      { ...base, id: 'win', playerNames: ['Tie', 'Solo'] },
+      { ...base, id: 'solo', playerNames: ['Solo'], playerIds: [null], scores: [base.scores[0]], totals: [1], winnerIndex: null, winnerName: 'Solo' },
+    ]);
+    const fixture = TestBed.createComponent(HistoryComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const cards: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.history-card');
+    expect(cards[0].textContent).toContain('Tie won');
+    expect(cards[1].textContent).toContain('Solo score');
+  });
 });

@@ -39,6 +39,8 @@ for (const qa of [false, true]) {
         }
         assert.ok(html.includes('<base href="/">'));
         assert.ok(html.includes('<a href="/games/lost-cities">'));
+        assert.match(html, /<style>[\s\S]*\.seo-fallback\{/);
+        assert.match(html, /<main class="seo-fallback">/);
       }
       const index = await readFile(path.join(output, 'index.html'), 'utf8');
       assert.match(index, /<h1>Board game score calculators<\/h1>/);

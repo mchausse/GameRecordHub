@@ -30,6 +30,10 @@
         [class.burgundy]="game.slug === 'castles-of-burgundy'" [routerLink]="['/games', game.slug]">
         <div class="cover" aria-hidden="true">
           @switch (game.slug) {
+            @case ('clank-catacombs') { <span class="castle-star">◆</span><span class="cover-title">CLANK!<br>CATACOMBS</span> }
+            @case ('azul') { <span class="castle-star">◆</span><span class="cover-title">AZUL</span> }
+            @case ('harmonies') { <span class="castle-star">✦</span><span class="cover-title">HARMONIES</span> }
+            @case ('wingspan') { <span class="castle-star">✦</span><span class="cover-title">WINGSPAN</span> }
             @case ('lost-cities') { <span class="sun"></span><span class="city">◆</span><span class="cover-title">LOST<br>CITIES</span> }
             @case ('sea-salt-paper') { <span class="waves">≈</span><span class="shell">◒</span><span class="cover-title">SEA SALT<br>& PAPER</span> }
             @case ('castle-combo') { <span class="castle-tower">♜</span><span class="castle-star">✦</span><span class="cover-title">CASTLE<br>COMBO</span> }

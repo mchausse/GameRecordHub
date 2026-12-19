@@ -10,6 +10,7 @@ import { emptyConcordiaManualScore, emptyConcordiaScore } from '../concordia/con
 import { emptyRound } from '../lost-cities/lost-cities.models';
 import { GameDetailComponent } from './game-detail.component';
 import { DominionScore } from '../dominion/dominion.models';
+import { SCORE_SHEETS, ScoreSheetSlug } from '../score-sheets/score-sheets.models';
 
 describe('GameDetailComponent', () => {
   const user = signal<{ uid: string } | null>({ uid: 'owner' });
@@ -44,6 +45,38 @@ describe('GameDetailComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as ScoreSheetSlug[]) {
+    const definition = SCORE_SHEETS[slug];
+    for (let count = definition.minPlayers; count <= definition.maxPlayers; count++) {
+      it(`shows saved ${slug} scoring details for ${count} players`, async () => {
+        const names = Array.from({ length: count }, (_, index) => `Player ${index + 1}`);
+        const scores = names.map((_, index) => ({
+          values: definition.fields.map((__, field) => field === 0 ? index + 10 : 0), tieBreak: 0,
+          ...(slug === 'clank-catacombs' ? { outcome: 'rescued' as const } : {}),
+        }));
+        queryParams = convertToParamMap({ player: String(count - 1) });
+        const fixture = await render({
+          ...base, gameSlug: slug, playerNames: names, playerIds: names.map(() => null), scores,
+          totals: names.map((_, index) => index + 10), leaderIndex: count - 1,
+          winnerIndex: count === 1 ? null : count - 1, winnerName: count === 1 ? 'Solo' : names[count - 1],
+          winnerPlayerId: null,
+        });
+        expect(fixture.nativeElement.textContent).toContain(`${definition.fields[0].label}${count + 9}`);
+        expect(fixture.nativeElement.querySelector('input, select')).toBeNull();
+      });
+    }
+  }
+
+  it('distinguishes winner names from solo and tie results', async () => {
+    const game = {
+      ...base, gameSlug: 'wingspan' as const, playerNames: ['Tie', 'Solo'], playerIds: [null, null],
+      scores: [{ values: [10, 0, 0, 0, 0, 0], tieBreak: 0 }, { values: [0, 0, 0, 0, 0, 0], tieBreak: 0 }],
+      totals: [10, 0], leaderIndex: 0, winnerIndex: 0, winnerName: 'Tie', winnerPlayerId: null,
+    };
+    const fixture = await render(game);
+    expect(fixture.nativeElement.querySelector('.heading').textContent).toContain('Tie won');
+  });
 
   for (const expeditionCount of [5, 6] as const) {
     it(`shows the correct Lost Cities cards for both players in ${expeditionCount}-expedition games`, async () => {
