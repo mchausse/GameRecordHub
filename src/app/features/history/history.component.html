@@ -1,4 +1,4 @@
-<section class="heading"><p class="eyebrow">{{ 'Your archive' | translate }}</p><h1>{{ 'Game history' | translate }}</h1><p>{{ 'Completed games saved to your private Firestore collection.' | translate }}</p></section>
+<section class="heading"><p class="eyebrow">{{ 'Your archive' | translate }}</p><h1>{{ 'Game history' | translate }}</h1></section>
 @if (loading()) { <p class="state">{{ 'Loading your games…' | translate }}</p> }
 @else if (error()) { <p class="state error">{{ error() }}</p> }
 @else if (games().length === 0) {

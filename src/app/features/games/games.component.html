@@ -7,15 +7,22 @@
   @if (auth.user(); as user) { <span class="avatar">{{ user.displayName?.charAt(0) || 'P' }}</span> }
 </section>
 
-<label class="sort-control">
-  {{ 'Sort games' | translate }}
-  <select #sort [value]="sortOrder()" (change)="setSortOrder(sort.value)">
-    <option value="asc">{{ 'Alphabetical (A–Z)' | translate }}</option>
-    <option value="desc">{{ 'Alphabetical (Z–A)' | translate }}</option>
-  </select>
-</label>
+<div class="library-controls">
+  <div class="view-control" role="group" [attr.aria-label]="'Display style' | translate">
+    <span>{{ 'Display style' | translate }}</span>
+    <button type="button" [class.active]="displayStyle() === 'grid'" [attr.aria-pressed]="displayStyle() === 'grid'" (click)="displayStyle.set('grid')">{{ 'Grid' | translate }}</button>
+    <button type="button" [class.active]="displayStyle() === 'list'" [attr.aria-pressed]="displayStyle() === 'list'" (click)="displayStyle.set('list')">{{ 'List' | translate }}</button>
+  </div>
+  <label class="sort-control">
+    {{ 'Sort games' | translate }}
+    <select #sort [value]="sortOrder()" (change)="setSortOrder(sort.value)">
+      <option value="asc">{{ 'Alphabetical (A–Z)' | translate }}</option>
+      <option value="desc">{{ 'Alphabetical (Z–A)' | translate }}</option>
+    </select>
+  </label>
+</div>
 
-<section class="library" [attr.aria-label]="'Supported games' | translate">
+<section class="library" [class.list-view]="displayStyle() === 'list'" [attr.aria-label]="'Supported games' | translate">
   @for (game of games(); track game.slug) {
     <div class="game-entry">
       <a class="game-card" [class.sea-salt]="game.slug === 'sea-salt-paper'"

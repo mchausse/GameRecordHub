@@ -273,7 +273,7 @@ describe('SeaSaltPaperComponent', () => {
   });
 
   [
-    ['Missing or insufficient permissions', 'Firebase rejected this score sheet.'],
+    ['Missing or insufficient permissions', 'Unable to save this score sheet.'],
     ['Nested arrays are not supported', 'Unable to save this score format.'],
     ['Unexpected failure', 'Unable to save this game. Please try again.'],
   ].forEach(([failure, message]) => {

@@ -74,7 +74,7 @@ export class PlayersComponent implements OnInit {
       this.addPlayerLocally(player);
       this.newPlayerName = '';
     } catch (error) {
-      this.error.set(error instanceof Error ? this.i18n.translate(error.message) : this.i18n.translate('Unable to create this player. Please try again.'));
+      this.error.set(this.i18n.errorMessage(error, 'Unable to create this player. Please try again.'));
     } finally {
       this.saving.set(false);
     }
@@ -87,7 +87,7 @@ export class PlayersComponent implements OnInit {
       await this.playersService.rename(playerId, this.draftNames()[playerId] ?? '');
       await this.refreshPlayers(playerId);
     } catch (error) {
-      this.error.set(error instanceof Error ? this.i18n.translate(error.message) : this.i18n.translate('Unable to rename this player. Please try again.'));
+      this.error.set(this.i18n.errorMessage(error, 'Unable to rename this player. Please try again.'));
     } finally {
       this.saving.set(false);
     }

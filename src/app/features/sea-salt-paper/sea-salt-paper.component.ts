@@ -122,7 +122,7 @@ export class SeaSaltPaperComponent implements OnInit {
       console.error('Unable to save Sea Salt & Paper game', error);
       this.error.set(
         message.includes('Missing or insufficient permissions')
-          ? this.i18n.translate('Firebase rejected this score sheet. Please refresh after the latest update and try again.')
+          ? this.i18n.translate('Unable to save this score sheet. Please refresh and try again.')
           : message.includes('Nested arrays')
             ? this.i18n.translate('Unable to save this score format. Please refresh and try again.')
             : this.i18n.translate('Unable to save this game. Please try again.'),

@@ -71,7 +71,7 @@ describe('AppComponent', () => {
     expect(logo.getAttribute('alt')).toBe('');
   });
 
-  it('displays the beta and game-rights notices with a feedback email', () => {
+  it('displays game rights and feedback without a beta disclaimer', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
@@ -80,7 +80,8 @@ describe('AppComponent', () => {
     expect(footer.textContent).toContain('Maxime Chaussé');
     expect(footer.textContent).toContain('independent, unofficial project');
     expect(footer.textContent).toContain('has not been paid');
-    expect(footer.textContent).toContain('in beta');
+    expect(footer.textContent).not.toContain('in beta');
+    expect(footer.querySelectorAll('section').length).toBe(2);
     expect(link.getAttribute('href')).toBe('mailto:maxime.chausse.1@gmail.com');
     expect(link.textContent).toContain('maxime.chausse.1@gmail.com');
   });
@@ -92,9 +93,9 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     try {
       for (const [locale, heading] of [
-        ['fr-CA', 'Avis de version bêta'],
-        ['es', 'Aviso de versión beta'],
-        ['de', 'Beta-Hinweis'],
+        ['fr-CA', 'Droits sur les jeux'],
+        ['es', 'Derechos de los juegos'],
+        ['de', 'Spielrechte'],
       ]) {
         i18n.setLocale(locale);
         fixture.detectChanges();

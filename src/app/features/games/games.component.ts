@@ -30,6 +30,7 @@ export class GamesComponent {
   readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   readonly sortOrder = signal<'asc' | 'desc'>('asc');
+  readonly displayStyle = signal<'grid' | 'list'>('grid');
   readonly games = computed(() => {
     const collator = new Intl.Collator(this.i18n.locale(), { sensitivity: 'base' });
     const direction = this.sortOrder() === 'asc' ? 1 : -1;

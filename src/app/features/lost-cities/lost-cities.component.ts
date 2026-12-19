@@ -142,9 +142,7 @@ export class LostCitiesComponent implements OnInit {
       });
       await this.router.navigateByUrl('/history');
     } catch (error) {
-      this.error.set(
-        error instanceof Error ? this.i18n.translate(error.message) : this.i18n.translate('Unable to save this game.'),
-      );
+      this.error.set(this.i18n.errorMessage(error, 'Unable to save this game.'));
     } finally {
       this.saving.set(false);
     }
