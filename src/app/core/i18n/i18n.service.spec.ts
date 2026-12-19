@@ -43,6 +43,17 @@ describe('I18nService', () => {
     expect(service.translate('Unknown label')).toBe('Unknown label');
   });
 
+  it('only displays known application errors and logs unexpected technical details', () => {
+    const service = TestBed.inject(I18nService);
+    spyOn(console, 'error');
+    const technicalError = new Error('Firebase: storage unavailable');
+    expect(service.errorMessage(technicalError, 'Unable to save this game.')).toBe('Unable to save this game.');
+    expect(console.error).toHaveBeenCalledWith('Unable to save this game.', technicalError);
+    service.setLocale('fr-CA');
+    expect(service.errorMessage(new Error('Enter a player name.'), 'Unable to create this player. Please try again.'))
+      .toBe('Saisissez un nom de joueur.');
+  });
+
   it('uses the selected regional locale for dates and persists it', () => {
     const service = TestBed.inject(I18nService);
     service.setLocale('de');

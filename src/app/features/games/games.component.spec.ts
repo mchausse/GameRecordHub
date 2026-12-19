@@ -59,6 +59,36 @@ describe('GamesComponent', () => {
     expect(names()).toEqual(ascending);
   });
 
+  it('switches between grid and list while keeping sorted game and leaderboard links', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const library = element.querySelector<HTMLElement>('.library')!;
+    const buttons = element.querySelectorAll<HTMLButtonElement>('.view-control button');
+    const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;
+    expect(library.classList.contains('list-view')).toBeFalse();
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
+
+    buttons[1].click();
+    select.value = 'desc';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(library.classList.contains('list-view')).toBeTrue();
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    const entries = Array.from(library.querySelectorAll<HTMLElement>('.game-entry'));
+    expect(entries.length).toBe(6);
+    expect(entries[0].querySelector('h2')?.textContent).toBe('The Castles of Burgundy');
+    expect(entries[0].querySelector('.game-card')?.getAttribute('href')).toBe('/games/castles-of-burgundy');
+    expect(entries[0].querySelector('.leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/castles-of-burgundy');
+    expect(getComputedStyle(entries[0].querySelector<HTMLElement>('.cover')!).display).toBe('none');
+
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(library.classList.contains('list-view')).toBeFalse();
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(select.value).toBe('desc');
+  });
+
   it('translates the sort control', () => {
     TestBed.inject(I18nService).setLocale('fr-CA');
     fixture.detectChanges();
@@ -66,6 +96,10 @@ describe('GamesComponent', () => {
     expect(label.textContent).toContain('Trier les jeux');
     expect(label.textContent).toContain('Ordre alphabétique (A–Z)');
     expect(label.textContent).toContain('Ordre alphabétique (Z–A)');
+    const display = (fixture.nativeElement as HTMLElement).querySelector('.view-control')!;
+    expect(display.getAttribute('aria-label')).toBe('Mode d’affichage');
+    expect(display.textContent).toContain('Grille');
+    expect(display.textContent).toContain('Liste');
   });
 
   it('underlines the leaderboard label without underlining its arrow', () => {

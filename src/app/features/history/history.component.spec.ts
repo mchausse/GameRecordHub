@@ -25,6 +25,8 @@ describe('HistoryComponent', () => {
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.componentInstance.games()).toEqual([]);
     expect(fixture.nativeElement.querySelector('.empty')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.heading').textContent).not.toContain('Firestore');
+    expect(fixture.nativeElement.querySelectorAll('.heading p').length).toBe(1);
   });
 
   it('formats Lost Cities and Sea Salt & Paper scores', () => {

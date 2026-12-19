@@ -275,7 +275,6 @@ export class CastlesOfBurgundyComponent implements OnInit {
   }
 
   private errorMessage(error: unknown, fallback: string): string {
-    console.error(fallback, error);
-    return this.i18n.translate(error instanceof Error ? error.message : fallback);
+    return this.i18n.errorMessage(error, fallback);
   }
 }

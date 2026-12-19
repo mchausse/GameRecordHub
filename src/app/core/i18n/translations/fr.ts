@@ -1,6 +1,10 @@
 import { TranslationDictionary } from './types';
 
 export const FR: TranslationDictionary = {
+  'Display style': 'Mode d’affichage',
+  'Grid': 'Grille',
+  'List': 'Liste',
+  'Sign in before saving a game.': 'Connectez-vous avant de sauvegarder une partie.',
   'Sort games': 'Trier les jeux',
   'Alphabetical (A–Z)': 'Ordre alphabétique (A–Z)',
   'Alphabetical (Z–A)': 'Ordre alphabétique (Z–A)',
@@ -79,8 +83,6 @@ export const FR: TranslationDictionary = {
   'You have unsaved changes. Leave this page?': 'Des modifications ne sont pas sauvegardées. Quitter cette page?',
   'Game rights': 'Droits sur les jeux',
   'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.': 'Les noms, marques et droits de propriété intellectuelle des jeux appartiennent à leurs propriétaires respectifs. GameRecordHub est un projet indépendant et non officiel qui ne reçoit aucune rémunération des éditeurs de jeux.',
-  'Beta disclaimer': 'Avis de version bêta',
-  'This site is in beta and may contain bugs or scoring errors. Please check your results.': 'Ce site est en version bêta et peut contenir des bogues ou des erreurs de pointage. Veuillez vérifier vos résultats.',
   'Contact and feedback': 'Contact et commentaires',
   'Created by': 'Créé par',
   'Questions, feedback, or bug reports?': 'Des questions, des commentaires ou un bogue à signaler?',
@@ -209,7 +211,6 @@ export const FR: TranslationDictionary = {
   'Open score table': 'Ouvrir le tableau',
   'Your archive': 'Vos archives',
   'Game history': 'Historique des parties',
-  'Completed games saved to your private Firestore collection.': 'Parties terminées sauvegardées dans votre collection privée.',
   'Loading your games…': 'Chargement de vos parties…',
   'No completed games yet': 'Aucune partie terminée',
   'Choose a supported game, finish the match, and it will appear here.': 'Choisissez un jeu, terminez la partie et retrouvez-la ici.',
@@ -298,7 +299,7 @@ export const FR: TranslationDictionary = {
   '{{name}} is leading': '{{name}} mène',
   'Enter every player name before saving.': 'Saisissez le nom de chaque joueur avant de sauvegarder.',
   'At least one player must reach {{count}} points.': 'Au moins un joueur doit atteindre {{count}} points.',
-  'Firebase rejected this score sheet. Please refresh after the latest update and try again.': 'Firebase a refusé cette feuille. Actualisez la page puis réessayez.',
+  'Unable to save this score sheet. Please refresh and try again.': 'Impossible de sauvegarder cette feuille. Actualisez la page puis réessayez.',
   'Unable to save this score format. Please refresh and try again.': 'Impossible de sauvegarder ce format. Actualisez la page puis réessayez.',
   'Unable to save this game. Please try again.': 'Impossible de sauvegarder cette partie. Réessayez.',
   'Enter both player names before saving.': 'Saisissez les deux noms avant de sauvegarder.',

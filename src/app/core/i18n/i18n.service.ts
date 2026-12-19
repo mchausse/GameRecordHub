@@ -48,6 +48,13 @@ export class I18nService {
     return value;
   }
 
+  errorMessage(error: unknown, fallback: string): string {
+    console.error(fallback, error);
+    const message = error instanceof Error && Object.hasOwn(ENGLISH, error.message)
+      ? error.message : fallback;
+    return this.translate(message);
+  }
+
   formatDate(value: Date): string {
     return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium' }).format(value);
   }

@@ -142,7 +142,7 @@ describe('PlayersComponent', () => {
 
     players.create.and.rejectWith(new Error('custom create error'));
     await component.createPlayer();
-    expect(component.error()).toBe('custom create error');
+    expect(component.error()).toBe('Unable to create this player. Please try again.');
     expect(component.saving()).toBeFalse();
 
     players.rename.and.rejectWith('failed');

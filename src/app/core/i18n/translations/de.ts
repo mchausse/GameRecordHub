@@ -1,6 +1,10 @@
 import { TranslationDictionary } from './types';
 
 export const DE: TranslationDictionary = {
+  'Display style': 'Ansicht',
+  'Grid': 'Raster',
+  'List': 'Liste',
+  'Sign in before saving a game.': 'Melde dich an, bevor du ein Spiel speicherst.',
   'Sort games': 'Spiele sortieren',
   'Alphabetical (A–Z)': 'Alphabetisch (A–Z)',
   'Alphabetical (Z–A)': 'Alphabetisch (Z–A)',
@@ -79,8 +83,6 @@ export const DE: TranslationDictionary = {
   'You have unsaved changes. Leave this page?': 'Du hast ungespeicherte Änderungen. Seite verlassen?',
   'Game rights': 'Spielrechte',
   'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.': 'Spielnamen, Marken und geistiges Eigentum gehören ihren jeweiligen Rechteinhabern. GameRecordHub ist ein unabhängiges, inoffizielles Projekt und wurde nicht von den Spieleverlagen bezahlt.',
-  'Beta disclaimer': 'Beta-Hinweis',
-  'This site is in beta and may contain bugs or scoring errors. Please check your results.': 'Diese Website befindet sich in der Beta-Phase und kann Fehler oder fehlerhafte Wertungen enthalten. Bitte überprüfe deine Ergebnisse.',
   'Contact and feedback': 'Kontakt und Feedback',
   'Created by': 'Erstellt von',
   'Questions, feedback, or bug reports?': 'Fragen, Feedback oder Fehlermeldungen?',
@@ -203,7 +205,6 @@ export const DE: TranslationDictionary = {
   'Open score table': 'Punktetabelle öffnen',
   'Your archive': 'Dein Archiv',
   'Game history': 'Spielverlauf',
-  'Completed games saved to your private Firestore collection.': 'Abgeschlossene Spiele in deiner privaten Sammlung gespeichert.',
   'Loading your games…': 'Spiele werden geladen…',
   'No completed games yet': 'Noch keine abgeschlossenen Spiele',
   'Choose a supported game, finish the match, and it will appear here.': 'Wähle ein Spiel, beende die Partie und sie erscheint hier.',
@@ -292,7 +293,7 @@ export const DE: TranslationDictionary = {
   '{{name}} is leading': '{{name}} führt',
   'Enter every player name before saving.': 'Gib vor dem Speichern alle Spielernamen ein.',
   'At least one player must reach {{count}} points.': 'Mindestens ein Spieler muss {{count}} Punkte erreichen.',
-  'Firebase rejected this score sheet. Please refresh after the latest update and try again.': 'Firebase hat das Blatt abgelehnt. Aktualisiere die Seite und versuche es erneut.',
+  'Unable to save this score sheet. Please refresh and try again.': 'Das Wertungsblatt konnte nicht gespeichert werden. Aktualisiere die Seite und versuche es erneut.',
   'Unable to save this score format. Please refresh and try again.': 'Dieses Punkteformat kann nicht gespeichert werden. Aktualisiere die Seite.',
   'Unable to save this game. Please try again.': 'Das Spiel konnte nicht gespeichert werden. Versuche es erneut.',
   'Enter both player names before saving.': 'Gib vor dem Speichern beide Namen ein.',

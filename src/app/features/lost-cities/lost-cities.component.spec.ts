@@ -211,7 +211,7 @@ describe('LostCitiesComponent', () => {
 
     await component.saveGame();
 
-    expect(component.error()).toBe('Storage unavailable');
+    expect(component.error()).toBe('Unable to save this game.');
     expect(component.saving()).toBeFalse();
   });
 
