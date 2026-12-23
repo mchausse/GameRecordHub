@@ -29,7 +29,10 @@ rules_version = '2';
 // Targi, It's a Wonderful World, Hansa Teutonica, Zenith, Catan Duel, Catan, MLEM
 // and Dice Hospital use that format too. Their tie-breaks are computed from the values.
 // Zenith's tie-break is 1 for the only player who met a victory condition.
-// Skyjo (2-8 players) and Scattergories (2-6) are single documents. roundScores
+// Ticket to Ride, Carcassonne, Terraforming Mars, Ark Nova, Dune: Imperium - Uprising,
+// Everdell, 7 Wonders and 7 Wonders Duel do as well. A 7 Wonders Duel supremacy adds
+// 1000 to the tie-break and wins whatever the totals are.
+// Skyjo (2-8 players), Scattergories (2-6) and Flip 7 (3-8) are single documents. roundScores
 // lists 1-20 rounds of one score per player in a row, and Skyjo's roundEnders the
 // seat that ended each round.
 service cloud.firestore {
@@ -613,61 +616,92 @@ service cloud.firestore {
         && data.total == parent.totals[data.index];
     }
 
-    function isSheetSlug(slug) {
-      return slug in ['azul','harmonies','wingspan','clank-catacombs'] || isComputedSheet(slug);
-    }
     // Sheets whose tie-break is computed from their values.
     function isComputedSheet(slug) {
-      return slug in ['targi','its-a-wonderful-world','hansa-teutonica','zenith','catan-duel','catan','mlem','dice-hospital'];
+      return slug in ['targi','its-a-wonderful-world','hansa-teutonica','zenith','catan-duel','catan','mlem','dice-hospital',
+        'ticket-to-ride','carcassonne','terraforming-mars','ark-nova','dune-imperium-uprising','everdell','7-wonders','7-wonders-duel'];
     }
     function sheetMinPlayers(slug) {
-      return slug == 'catan' ? 3 : slug in ['harmonies','wingspan','its-a-wonderful-world','dice-hospital'] ? 1 : 2;
+      return slug in ['catan','7-wonders'] ? 3 : slug in ['harmonies','wingspan','its-a-wonderful-world','dice-hospital',
+        'terraforming-mars','ark-nova','dune-imperium-uprising','everdell'] ? 1 : 2;
     }
     function sheetMaxPlayers(slug) {
-      return slug in ['wingspan','its-a-wonderful-world','hansa-teutonica','mlem'] ? 5
-        : slug in ['targi','zenith','catan-duel'] ? 2 : slug == 'catan' ? 6 : 4;
+      return slug in ['wingspan','its-a-wonderful-world','hansa-teutonica','mlem','ticket-to-ride','carcassonne','terraforming-mars'] ? 5
+        : slug in ['targi','zenith','catan-duel','7-wonders-duel'] ? 2 : slug == 'catan' ? 6 : slug == '7-wonders' ? 7 : 4;
     }
+    // Each lookup below runs through its list in order, and counts towards the limit of 1000
+    // expressions. The sheets with the most fields come first, or they could not be saved.
     function computedSheetMaximums(slug) {
-      return slug == 'targi' ? [99,99,99,3,3,99,99]
+      return slug == '7-wonders' ? [99,99,999,99,99,99,99,20,20,20]
+        : slug == '7-wonders-duel' ? [99,99,99,99,99,99,10,999,1]
+        : slug == 'targi' ? [99,99,99,3,3,99,99]
         : slug == 'its-a-wonderful-world' ? [999,999,99,99,99,99,999]
         : slug == 'hansa-teutonica' ? [999,4,99,99,35,99,4,4]
         : slug == 'zenith' ? [3,3,3,3,3]
         : slug == 'catan-duel' ? [9,9,99,1,1,1]
         : slug == 'catan' ? [5,4,5,1,1,1]
         : slug == 'mlem' ? [999,999,999,4,99,3,99]
+        : slug == 'ticket-to-ride' ? [999,999,999,1,99]
+        : slug == 'carcassonne' ? [999,999,999,999,99]
+        : slug == 'terraforming-mars' ? [999,3,15,99,999,999,9999]
+        : slug == 'ark-nova' ? [999,99,99]
+        : slug == 'dune-imperium-uprising' ? [99,99,99,99,99,1]
+        : slug == 'everdell' ? [999,999,999,99,999,99,999]
         : [999,99,99,12,72];
     }
     function computedSheetValues(v, max) {
       return v.size() == max.size()
         && sheetScoreValue(v[0], max[0]) && sheetScoreValue(v[1], max[1]) && sheetScoreValue(v[2], max[2])
-        && sheetScoreValue(v[3], max[3]) && sheetScoreValue(v[4], max[4])
+        && (v.size() < 4 || sheetScoreValue(v[3], max[3]))
+        && (v.size() < 5 || sheetScoreValue(v[4], max[4]))
         && (v.size() < 6 || sheetScoreValue(v[5], max[5]))
         && (v.size() < 7 || sheetScoreValue(v[6], max[6]))
-        && (v.size() < 8 || sheetScoreValue(v[7], max[7]));
+        && (v.size() < 8 || sheetScoreValue(v[7], max[7]))
+        && (v.size() < 9 || sheetScoreValue(v[8], max[8]))
+        && (v.size() < 10 || sheetScoreValue(v[9], max[9]));
+    }
+    // 7 Wonders: the square of each symbol count, and 7 points per set of three.
+    function sciencePoints(a, b, c) {
+      return a * a + b * b + c * c + 7 * (a <= b && a <= c ? a : b <= c ? b : c);
     }
     function hansaMarkers(count) {
       return count >= 10 ? 21 : count >= 8 ? 15 : count >= 6 ? 10 : count >= 4 ? 6 : count >= 2 ? 3 : count;
     }
     function computedSheetTotal(slug, v) {
-      return slug == 'targi' ? v[0] + v[1] + v[2] + 4 * v[3] + 2 * v[4]
+      return slug == '7-wonders' ? v[0] - v[1] + v[2] / 3 + v[3] + v[4] + v[5] + v[6] + sciencePoints(v[7], v[8], v[9])
+        : slug == '7-wonders-duel' ? v[0] + v[1] + v[2] + v[3] + v[4] + v[5] + v[6] + v[7] / 3
+        : slug == 'targi' ? v[0] + v[1] + v[2] + 4 * v[3] + 2 * v[4]
         : slug == 'its-a-wonderful-world' ? v[0] + v[1] + v[2] * (1 + v[3]) + v[4] * (1 + v[5])
         : slug == 'hansa-teutonica' ? v[0] + 4 * v[1] + hansaMarkers(v[2]) + 2 * v[3] + v[4] + v[5] * v[6]
         : slug == 'zenith' ? v[0] + v[1] + v[2] + v[3] + v[4]
         : slug == 'catan-duel' ? v[0] + 2 * v[1] + v[2] + v[3] + v[4]
         : slug == 'catan' ? v[0] + 2 * v[1] + v[2] + 2 * v[3] + 2 * v[4]
         : slug == 'mlem' ? v[0] + v[1] + v[2] + 5 * v[3] + v[4] + [0,2,5,10][v[5]] + v[6]
+        : slug == 'ticket-to-ride' ? v[0] + v[1] - v[2] + 10 * v[3]
+        : slug == 'carcassonne' ? v[0] + v[1] + v[2] + v[3] + 3 * v[4]
+        : slug == 'terraforming-mars' ? v[0] + 5 * v[1] + v[2] + v[3] + v[4] + v[5]
+        : slug == 'ark-nova' ? v[0] + 2 * v[1] + (v[1] > 10 ? v[1] - 10 : 0) - 114
+        : slug == 'dune-imperium-uprising' ? v[0]
+        : slug == 'everdell' ? v[0] + v[1] + v[2] + v[3] + v[4]
         : v[0] + v[1] - 2 * v[2];
     }
     function zenithVictory(v) {
       return 3 in v || v.removeAll([0]).size() >= 4 || v[0] + v[1] + v[2] + v[3] + v[4] >= 5;
     }
     function computedSheetTieBreak(slug, v) {
-      return slug == 'targi' ? v[5] * 100 + v[6]
+      return slug == '7-wonders' ? v[2]
+        : slug == '7-wonders-duel' ? v[8] * 1000 + v[0]
+        : slug == 'targi' ? v[5] * 100 + v[6]
         : slug == 'its-a-wonderful-world' ? v[6] * 1000 + v[2] + v[4]
         : slug == 'hansa-teutonica' ? (4 - v[7]) * 1000 + v[5] * v[6]
         : slug == 'zenith' ? (zenithVictory(v) ? 1 : 0)
         : slug in ['catan-duel','catan'] ? v[5]
-        : slug == 'mlem' ? 0
+        : slug in ['mlem','carcassonne'] ? 0
+        : slug == 'ticket-to-ride' ? 2 * v[4] + v[3]
+        : slug == 'terraforming-mars' ? v[6]
+        : slug == 'ark-nova' ? v[2]
+        : slug == 'dune-imperium-uprising' ? (((v[1] * 100 + v[2]) * 100 + v[3]) * 100 + v[4]) * 2 + v[5]
+        : slug == 'everdell' ? v[5] * 1000 + v[6]
         : (12 - v[3]) * 100 + v[4];
     }
     function computedSheetScore(slug, score, total) {
@@ -676,6 +710,7 @@ service cloud.firestore {
         && v is list && computedSheetValues(v, computedSheetMaximums(slug))
         && (slug != 'targi' || v[3] + v[4] <= 3)
         && (slug != 'hansa-teutonica' || v[6] >= 1)
+        && (slug != '7-wonders-duel' || v[6] in [0,2,5,10])
         && total is int && total == computedSheetTotal(slug, v)
         && score.tieBreak is int && score.tieBreak == computedSheetTieBreak(slug, v);
     }
@@ -707,10 +742,10 @@ service cloud.firestore {
           ? values[0] + 2 * values[1] + 7 * values[2] + 10 * values[3]
           : values[0] + values[1] + values[2] + values[3] + values[4] + values[5]);
     }
-    function sheetPlayer(data, uid, gameId, index) {
-      let child = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
-      return child.total == data.totals[index]
-        && child.score.tieBreak == data.tieBreaks[index] && child.createdAt == request.time;
+    // Each score created with the game checks its own total and tie-break against it, in
+    // sheetScoreMatchesParent. Repeating that here would exceed the limit for seven players.
+    function sheetPlayer(uid, gameId, index) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.createdAt == request.time;
     }
     // Compares the leader with one player: 1 when ahead, 2 when level and 0 when behind.
     // Every check counts towards the limit of 1000 expressions, which larger tables come close
@@ -727,18 +762,25 @@ service cloud.firestore {
         * (count < 3 ? 1 : sheetRank(data, best, tieBreak, 2))
         * (count < 4 ? 1 : sheetRank(data, best, tieBreak, 3))
         * (count < 5 ? 1 : sheetRank(data, best, tieBreak, 4))
-        * (count < 6 ? 1 : sheetRank(data, best, tieBreak, 5));
+        * (count < 6 ? 1 : sheetRank(data, best, tieBreak, 5))
+        * (count < 7 ? 1 : sheetRank(data, best, tieBreak, 6));
+    }
+    // A supremacy wins alone, and only one player can have it.
+    function duelStanding(data) {
+      let leader = data.tieBreaks[data.leaderIndex];
+      let other = data.tieBreaks[1 - data.leaderIndex];
+      return leader >= 1000 || other >= 1000 ? (leader >= 1000 && other < 1000 ? 2 : 0) : sheetStanding(data, 2);
     }
     function sheetWinner(data, count) {
       let leader = data.leaderIndex;
       return count == 1 ? data.winnerIndex == null && data.winnerName == 'Solo' && data.winnerPlayerId == null
         : data.winnerIndex == null
         ? data.winnerName == 'Tie' && data.winnerPlayerId == null && data.gameSlug != 'zenith'
-          && sheetStanding(data, count) >= 4
+          && (data.gameSlug == '7-wonders-duel' ? duelStanding(data) : sheetStanding(data, count)) >= 4
         : data.winnerIndex == leader && data.winnerName == data.playerNames[leader] && data.winnerPlayerId == data.playerIds[leader]
           && (data.gameSlug == 'zenith'
             ? data.tieBreaks[leader] == 1 && data.tieBreaks[1 - leader] == 0
-            : sheetStanding(data, count) == 2);
+            : (data.gameSlug == '7-wonders-duel' ? duelStanding(data) : sheetStanding(data, count)) == 2);
     }
     // Catan games only end at a number of points.
     function sheetTarget(slug) {
@@ -755,9 +797,10 @@ service cloud.firestore {
         && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
         && data.tieBreaks is list && data.tieBreaks.size() == count
         && data.totals is list && data.totals.size() == count
-        && sheetPlayer(data, uid, gameId, 0) && (count < 2 || sheetPlayer(data, uid, gameId, 1))
-        && (count < 3 || sheetPlayer(data, uid, gameId, 2)) && (count < 4 || sheetPlayer(data, uid, gameId, 3))
-        && (count < 5 || sheetPlayer(data, uid, gameId, 4)) && (count < 6 || sheetPlayer(data, uid, gameId, 5))
+        && sheetPlayer(uid, gameId, 0) && (count < 2 || sheetPlayer(uid, gameId, 1))
+        && (count < 3 || sheetPlayer(uid, gameId, 2)) && (count < 4 || sheetPlayer(uid, gameId, 3))
+        && (count < 5 || sheetPlayer(uid, gameId, 4)) && (count < 6 || sheetPlayer(uid, gameId, 5))
+        && (count < 7 || sheetPlayer(uid, gameId, 6))
         && data.leaderIndex is int && data.leaderIndex >= 0 && data.leaderIndex < count
         && data.totals[data.leaderIndex] >= sheetTarget(data.gameSlug)
         && sheetWinner(data, count)
@@ -766,14 +809,14 @@ service cloud.firestore {
     }
     function sheetScoreMatchesParent(uid, gameId, data) {
       let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
-      return isSheetSlug(parent.gameSlug) && data.index < parent.playerNames.size()
+      return data.index < parent.playerNames.size()
         && sheetName(parent.playerNames, data.index)
         && isValidPlayerReference(uid, parent.playerIds, data.index)
         && data.score.tieBreak == parent.tieBreaks[data.index]
         && data.total == parent.totals[data.index]
-        && (isComputedSheet(parent.gameSlug)
-          ? computedSheetScore(parent.gameSlug, data.score, data.total)
-          : sheetScore(parent.gameSlug, data.score, data.total));
+        && (parent.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
+          ? sheetScore(parent.gameSlug, data.score, data.total)
+          : isComputedSheet(parent.gameSlug) && computedSheetScore(parent.gameSlug, data.score, data.total));
     }
 
     // Rounds are stored one after another in a flat list, checked as text: rules have no
@@ -787,6 +830,8 @@ service cloud.firestore {
         && (data.gameSlug == 'skyjo'
           ? scores.join(',').matches('^(-?[0-9]{1,2}|1[0-4][0-9])(,(-?[0-9]{1,2}|1[0-4][0-9]))*$')
             && enders.size() * count == scores.size() && enders.toSet().hasOnly([0,1,2,3,4,5,6,7][0:count])
+          : data.gameSlug == 'flip-7'
+          ? scores.join(',').matches('^([0-9]{1,2}|1[0-6][0-9]|17[01])(,([0-9]{1,2}|1[0-6][0-9]|17[01]))*$') && enders.size() == 0
           : scores.join(',').matches('^[0-9]{1,2}(,[0-9]{1,2})*$') && enders.size() == 0);
     }
     function roundSheetPlayer(uid, id) {
@@ -801,9 +846,10 @@ service cloud.firestore {
       let best = totals[index == null ? 0 : index];
       let skyjo = data.gameSlug == 'skyjo';
       return index == null
-        ? data.winnerName == 'Tie' && data.winnerPlayerId == null && totals.toSet().size() < count
+        ? data.winnerName == 'Tie' && data.winnerPlayerId == null && totals.toSet().size() < count && data.gameSlug != 'flip-7'
         : data.winnerName == data.playerNames[index] && data.winnerPlayerId == data.playerIds[index]
           && totals.removeAll([best]).size() == count - 1
+          && (data.gameSlug != 'flip-7' || best >= 200)
           && roundSheetBeats(skyjo, best, totals[0]) && roundSheetBeats(skyjo, best, totals[1])
           && (count < 3 || roundSheetBeats(skyjo, best, totals[2])) && (count < 4 || roundSheetBeats(skyjo, best, totals[3]))
           && (count < 5 || roundSheetBeats(skyjo, best, totals[4])) && (count < 6 || roundSheetBeats(skyjo, best, totals[5]))
@@ -814,7 +860,8 @@ service cloud.firestore {
       return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','roundScores','roundEnders','totals','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
         && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','roundScores','roundEnders','totals','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'])
         && data.ownerUid == uid
-        && data.playerNames is list && count >= 2 && count <= (data.gameSlug == 'skyjo' ? 8 : 6)
+        && data.playerNames is list && count >= (data.gameSlug == 'flip-7' ? 3 : 2)
+        && count <= (data.gameSlug == 'scattergories' ? 6 : 8)
         && data.playerIds is list && data.playerIds.size() == count
         && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
         && data.playerNames.join('\n').matches('^[^\n]{1,50}(\n[^\n]{1,50})*$')
@@ -886,7 +933,7 @@ service cloud.firestore {
                 ? isValidSeaSaltPaperGame(request.resource.data, uid)
                 : isComputedSheet(request.resource.data.gameSlug)
                 ? isValidScoreSheetGame(request.resource.data, uid, gameId)
-                : request.resource.data.gameSlug in ['skyjo','scattergories']
+                : request.resource.data.gameSlug in ['skyjo','scattergories','flip-7']
                 ? isValidRoundSheetGame(request.resource.data, uid)
                 : 'scores' in request.resource.data
                   ? isValidCastleComboGame(request.resource.data, uid)
@@ -899,7 +946,7 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
             && request.resource.data.createdAt == request.time
             && request.resource.data.index is int
-            && request.resource.data.index >= 0 && request.resource.data.index < 6
+            && request.resource.data.index >= 0 && request.resource.data.index < 7
             && scoreId == string(request.resource.data.index)
             && (request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
               && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])

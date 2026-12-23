@@ -90,6 +90,7 @@ describe('TableService', () => {
     ['castles-of-burgundy', CastlesOfBurgundyComponent, 2, 4], ['concordia', ConcordiaComponent, 2, 5],
     ['dominion', DominionComponent, 2, 4], ['lost-cities', LostCitiesComponent, 2, 2], ['sea-salt-paper', SeaSaltPaperComponent, 2, 4],
     ['catan', ScoreSheetsComponent, 3, 6], ['zenith', ScoreSheetsComponent, 2, 2], ['mlem', ScoreSheetsComponent, 2, 5],
+    ['7-wonders', ScoreSheetsComponent, 3, 7], ['7-wonders-duel', ScoreSheetsComponent, 2, 2], ['flip-7', RoundSheetsComponent, 3, 8],
     ['skyjo', RoundSheetsComponent, 2, 8], ['scattergories', RoundSheetsComponent, 2, 6],
   ];
 

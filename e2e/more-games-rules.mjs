@@ -18,12 +18,12 @@ const people = (count, saved) => ({
   playerIds: Array.from({ length: count }, (_, i) => saved ? `player-${i}` : null),
 });
 
-function save(record, scores) {
+function save(record, scores, totals = record.totals) {
   const batch = writeBatch(db);
   const game = doc(games);
   batch.set(game, record);
   scores.forEach((score, index) => batch.set(doc(game, 'scores', String(index)), {
-    score, index, total: record.totals[index], createdAt: serverTimestamp(),
+    score, index, total: totals[index], createdAt: serverTimestamp(),
   }));
   return batch.commit().then(() => game);
 }
@@ -38,6 +38,14 @@ const sheets = [
   { slug: 'catan', min: 3, max: 6, best: [[2, 2, 1, 1, 1, 1], 11, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [6, 2, 1, 1, 1, 1] },
   { slug: 'mlem', min: 2, max: 5, best: [[12, 20, 14, 2, 3, 3, 4], 73, 0], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [12, 20, 14, 5, 3, 3, 4] },
   { slug: 'dice-hospital', min: 1, max: 4, best: [[60, 4, 3, 2, 7], 58, 1007], rest: [[0, 0, 3, 0, 0], -6, 1200], broken: [60, 4, 3, 13, 7] },
+  { slug: 'ticket-to-ride', min: 2, max: 5, best: [[60, 40, 8, 1, 4], 102, 9], rest: [[0, 0, 8, 0, 0], -8, 0], broken: [60, 40, 8, 2, 4] },
+  { slug: 'carcassonne', min: 2, max: 5, best: [[60, 4, 5, 6, 3], 84, 0], rest: [[1, 0, 0, 0, 0], 1, 0], broken: [60, 4, 5, 6, 100] },
+  { slug: 'terraforming-mars', min: 1, max: 5, best: [[35, 2, 7, 5, 8, 20, 12], 85, 12], rest: [[20, 0, 0, 0, 0, 0, 0], 20, 0], broken: [35, 4, 7, 5, 8, 20, 12] },
+  { slug: 'ark-nova', min: 1, max: 4, best: [[79, 18, 3], 9, 3], rest: [[72, 16, 5], -4, 5], broken: [79, 100, 3] },
+  { slug: 'dune-imperium-uprising', min: 1, max: 4, best: [[10, 1, 2, 3, 4, 1], 10, 2040609], rest: [[9, 99, 99, 99, 99, 0], 9, 199999998], broken: [10, 1, 2, 3, 4, 2] },
+  { slug: 'everdell', min: 1, max: 4, best: [[30, 5, 8, 4, 9, 3, 2], 56, 3002], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [30, 5, 8, 100, 9, 3, 2] },
+  { slug: '7-wonders', min: 3, max: 7, best: [[9, 2, 8, 10, 12, 4, 6, 9, 8, 3], 216, 8], rest: [[0, 6, 2, 0, 0, 0, 0, 0, 0, 0], -6, 2], broken: [9, 2, 8, 10, 12, 4, 6, 21, 8, 3] },
+  { slug: '7-wonders-duel', min: 2, max: 2, best: [[12, 6, 4, 5, 9, 7, 5, 10, 0], 51, 12], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0], 1, 1], broken: [12, 6, 4, 5, 9, 7, 3, 10, 0] },
 ];
 
 function sheetRecord(sheet, count, saved) {
@@ -86,6 +94,11 @@ try {
         await denied(save({ ...record, tieBreaks: record.tieBreaks.map((tie) => tie + 1) },
           scores.map((score) => ({ ...score, tieBreak: score.tieBreak + 1 }))), `${label}: wrong tie-break`);
         await denied(save(record, scores.map((score, i) => i === 0 ? { ...score, values: sheet.broken } : score)), `${label}: invalid values`);
+        const last = count - 1;
+        const change = (list) => list.map((value, i) => i === last ? value - 1 : value);
+        await denied(save({ ...record, totals: change(record.totals) }, scores, record.totals), `${label}: last total differs from its score`);
+        await denied(save({ ...record, tieBreaks: change(record.tieBreaks) }, scores), `${label}: last tie-break differs from its score`);
+        await denied(save(record, scores.slice(0, -1)), `${label}: missing score`);
         if (count > 1) {
           await denied(save({ ...record, leaderIndex: 1, winnerIndex: 1, winnerName: record.playerNames[1], winnerPlayerId: record.playerIds[1] }, scores), `${label}: wrong winner`);
           await denied(save({ ...record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null }, scores), `${label}: false tie`);
@@ -103,6 +116,22 @@ try {
       await denied(save(record, scores), `${sheet.slug}: ${count} players`);
     }
   }
+
+  // Full 7 Wonders sheets with saved players once exceeded the limit of 1000 expressions.
+  const wonders = [[[1, 6, 8, 3, 0, 3, 9, 3, 8, 9], 187, 8], [[2, 9, 4, 6, 4, 7, 5, 6, 0, 4], 68, 4], [[3, 4, 6, 8, 4, 8, 4, 7, 5, 4], 143, 6]];
+  const reported = sheetRecord({ slug: '7-wonders', best: wonders[0], rest: wonders[1] }, 3, true);
+  await save({ ...reported.record, totals: wonders.map(([, total]) => total), tieBreaks: wonders.map(([, , tie]) => tie) },
+    wonders.map(([values, , tieBreak]) => ({ values, tieBreak })));
+
+  // A 7 Wonders Duel supremacy wins with fewer points, and never ends in a tie.
+  const duel = sheets.find(({ slug }) => slug === '7-wonders-duel');
+  const supremacy = [[1, 0, 0, 0, 0, 0, 0, 0, 1], 1, 1001];
+  const outright = sheetRecord({ ...duel, best: supremacy, rest: duel.best }, 2, true);
+  await save(outright.record, outright.scores);
+  await denied(save({ ...outright.record, leaderIndex: 1, winnerIndex: 1, winnerName: 'Player 2', winnerPlayerId: 'player-1' }, outright.scores), 'supremacy: points winner');
+  const both = sheetRecord({ ...duel, best: supremacy, rest: supremacy }, 2, true);
+  await denied(save(both.record, both.scores), 'supremacy: two winners');
+  await denied(save({ ...both.record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null }, both.scores), 'supremacy: tie');
 
   // Everyone level on points at the largest table is the most work for the rules.
   const played = [[2, 2, 1, 1, 1, 1], 11, 1];
@@ -154,6 +183,34 @@ try {
     }
     await denied(addDoc(games, roundRecord(slug, max + 1, false, 1)), `${slug}: too many players`);
     await denied(addDoc(games, roundRecord(slug, 2, false, 21)), `${slug}: too many rounds`);
+  }
+  for (let count = 3; count <= 8; count++) {
+    for (const saved of [false, true]) {
+      for (const rounds of [1, 20]) {
+        const label = `flip-7, ${count} players, ${rounds} rounds`;
+        const { playerNames, playerIds } = people(count, saved);
+        const record = {
+          ownerUid: 'owner', gameSlug: 'flip-7', playerNames, playerIds, totals: playerNames.map((_, i) => 210 - i),
+          roundScores: Array.from({ length: rounds }, () => playerNames.map((_, i) => 171 - i)).flat(), roundEnders: [],
+          winnerIndex: 0, winnerName: playerNames[0], winnerPlayerId: playerIds[0], ...times(),
+        };
+        await addDoc(games, record).catch((error) => assert.fail(`${label}: ${error.message}`));
+        const invalid = {
+          winner: { winnerIndex: 1, winnerName: playerNames[1], winnerPlayerId: playerIds[1] },
+          tie: { totals: playerNames.map(() => 210), winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null },
+          unfinished: { totals: playerNames.map((_, i) => 199 - i) },
+          'round score': { roundScores: record.roundScores.map(() => 172) },
+          'negative round': { roundScores: record.roundScores.map(() => -1) },
+          ender: { roundEnders: [0] },
+        };
+        for (const [reason, change] of Object.entries(invalid)) await denied(addDoc(games, { ...record, ...change }), `${label}: ${reason}`);
+      }
+    }
+  }
+  for (const count of [2, 9]) {
+    const { playerNames, playerIds } = people(count, false);
+    await denied(addDoc(games, { ownerUid: 'owner', gameSlug: 'flip-7', playerNames, playerIds, totals: playerNames.map((_, i) => 210 - i),
+      roundScores: playerNames.map(() => 1), roundEnders: [], winnerIndex: 0, winnerName: 'Player 1', winnerPlayerId: null, ...times() }), `flip-7: ${count} players`);
   }
   console.log('Rules passed for every new game, player count and player format.');
 } finally {

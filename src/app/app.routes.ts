@@ -7,9 +7,10 @@ import type { ScoreSheetSlug } from './features/score-sheets/score-sheets.models
 
 const SCORE_SHEET_GAMES: ScoreSheetSlug[] = [
   'azul', 'clank-catacombs', 'harmonies', 'wingspan', 'targi', 'its-a-wonderful-world', 'hansa-teutonica',
-  'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
+  'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital', 'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova',
+  'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel',
 ];
-const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo'];
+const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo', 'flip-7'];
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],

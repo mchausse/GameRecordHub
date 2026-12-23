@@ -36,6 +36,15 @@ describe('round sheets', () => {
     expect(isRoundSheetComplete('scattergories', [0, 0])).toBeFalse();
   });
 
+  it('plays Flip 7 to 200 points and until one player leads', () => {
+    expect(isRoundSheetComplete('flip-7', [199, 20, 30])).toBeFalse();
+    expect(isRoundSheetComplete('flip-7', [205, 205, 30])).toBeFalse();
+    expect(isRoundSheetComplete('flip-7', [205, 210, 205])).toBeTrue();
+    expect(roundSheetWinner('flip-7', [205, 210, 205])).toBe(1);
+    expect(validRounds('flip-7', [round([171, 0, 0], null)], 3)).toBeTrue();
+    expect(validRounds('flip-7', [round([172, 0, 0], null)], 3)).toBeFalse();
+  });
+
   it('rejects impossible rounds', () => {
     expect(validRounds('skyjo', [round([-17, 142])], 2)).toBeTrue();
     for (const invalid of [round([-18, 0]), round([143, 0]), round([1.5, 0]), round([1]), round([1, 2], null), round([1, 2], 2)]) {

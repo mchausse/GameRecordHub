@@ -1,4 +1,4 @@
-export type RoundSheetSlug = 'skyjo' | 'scattergories';
+export type RoundSheetSlug = 'skyjo' | 'scattergories' | 'flip-7';
 
 export interface RoundSheetDefinition {
   minPlayers: number;
@@ -10,6 +10,8 @@ export interface RoundSheetDefinition {
   lowestWins: boolean;
   /** The game only ends when a player has this many points. */
   target: number;
+  /** Players tied for first place keep playing until one of them leads. */
+  playOffTies?: boolean;
   rulesUrl: string;
   note: string;
 }
@@ -27,6 +29,12 @@ export const ROUND_SHEETS: Record<RoundSheetSlug, RoundSheetDefinition> = {
     minPlayers: 2, maxPlayers: 6, minScore: 0, maxScore: 99, startingRounds: 3, lowestWins: false, target: 1,
     rulesUrl: 'https://www.geekyhobbies.com/scattergories-rules/',
     note: 'Score 1 point for each accepted answer nobody else wrote. Add your bonus points if you play with them. The highest total wins; add a round to break a tie.',
+  },
+  'flip-7': {
+    // Seven cards from 6 to 12 doubled, every bonus card and the Flip 7 bonus: 63 × 2 + 30 + 15.
+    minPlayers: 3, maxPlayers: 8, minScore: 0, maxScore: 171, startingRounds: 1, lowestWins: false, target: 200, playOffTies: true,
+    rulesUrl: 'https://theop.games/pages/flip-7-faqs',
+    note: 'Enter each player’s points for the round, or 0 after a bust. Double the number cards for ×2 first, then add the bonus cards and 15 points for a Flip 7. The highest total wins once a player reaches 200 points; play more rounds to break a tie.',
   },
 };
 
@@ -100,5 +108,6 @@ export function validRounds(slug: RoundSheetSlug, rounds: SheetRound[], count: n
 }
 
 export function isRoundSheetComplete(slug: RoundSheetSlug, totals: number[]): boolean {
-  return totals.some((total) => total >= ROUND_SHEETS[slug].target);
+  const { target, playOffTies } = ROUND_SHEETS[slug];
+  return totals.some((total) => total >= target) && (!playOffTies || roundSheetWinner(slug, totals) !== null);
 }

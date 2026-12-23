@@ -46,6 +46,8 @@ for (const path of [
   '/games/sea-salt-paper', '/games/castles-of-burgundy', '/games/concordia',
   '/games/targi', '/games/its-a-wonderful-world', '/games/hansa-teutonica', '/games/zenith', '/games/catan-duel',
   '/games/catan', '/games/mlem', '/games/dice-hospital', '/games/skyjo', '/games/scattergories',
+  '/games/ticket-to-ride', '/games/carcassonne', '/games/terraforming-mars', '/games/ark-nova', '/games/dune-imperium-uprising',
+  '/games/everdell', '/games/7-wonders', '/games/7-wonders-duel', '/games/flip-7',
 ]) {
   test(`fits ${path} with maximum players and long names`, async ({ page }) => {
     await page.goto(path);

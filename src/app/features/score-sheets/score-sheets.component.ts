@@ -14,7 +14,7 @@ import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { selectPlayer } from '../../shared/select-player';
 import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
-import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
+import { ClankOutcome, SCORE_SHEETS, SUPREMACY, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
 
 type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
 
@@ -86,10 +86,11 @@ export class ScoreSheetsComponent implements OnInit {
     return !!scores && !scoreSheetIssue(this.slug, scores);
   }
 
-  /** The highest total does not always win Zenith, so its winner is highlighted instead. */
+  /** The highest total does not always win Zenith or 7 Wonders Duel, so their winner is highlighted instead. */
   get highlighted(): number[] | null {
-    if (!this.definition.suddenVictory) return null;
     const scores = this.validScores;
+    const supremacy = this.definition.supremacy && scores?.some(({ tieBreak }) => tieBreak >= SUPREMACY);
+    if (!this.definition.suddenVictory && !supremacy) return null;
     const winner = scores && !scoreSheetIssue(this.slug, scores) ? scoreSheetWinner(this.slug, scores) : null;
     return winner === null ? [] : [winner];
   }

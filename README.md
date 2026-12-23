@@ -91,6 +91,16 @@ the points on the cards and choose who ended each round: their points double
 when they are positive and not the only lowest score. The lowest total wins once
 a player reaches 100 points, and its leaderboard lists the lowest scores first.
 
+Flip 7 (3-8) is entered round by round too. The highest total wins once a player
+reaches 200 points, and a tie for first place needs another round.
+
+Ticket to Ride (2-5), Carcassonne (2-5), Terraforming Mars (1-5), Ark Nova
+(1-4), Dune: Imperium – Uprising (1-4), Everdell (1-4), 7 Wonders (3-7) and
+7 Wonders Duel (2) use the end-of-game sheet, for the base games. Ark Nova totals
+follow the original rulebook and can be negative; boards with the newer scores
+show 100 points more. 7 Wonders science is calculated from the symbols. In
+7 Wonders Duel, a military or scientific supremacy wins whatever the scores are.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`
@@ -148,8 +158,9 @@ coverage limits set in `karma.conf.js`, and builds the app.
 SonarQube Cloud checks each pull request separately with Automatic Analysis,
 which is configured in `.sonarcloud.properties`. It reports bugs,
 vulnerabilities, code smells, duplication and technical debt, but not test
-coverage. Translation dictionaries are excluded from duplication detection
-because their shared keys are intentional; they remain included in code analysis.
+coverage. Translation dictionaries and the game list in `src/app/shared/games.ts`
+are excluded from duplication detection because their repeated structure is
+intentional; they remain included in code analysis.
 
 Generated reports in `coverage/` are not committed.
 

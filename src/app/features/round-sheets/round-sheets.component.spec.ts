@@ -105,6 +105,25 @@ describe('RoundSheetsComponent', () => {
     expect(records.saveRoundSheetGame).toHaveBeenCalled();
   });
 
+  it('breaks a Flip 7 tie with another round', async () => {
+    const { component } = await open('flip-7');
+    expect(component.playerCount()).toBe(3);
+    component.updateScore(0, 0, 100);
+    expect(component.result()).toBe('200 points needed to finish');
+    component.updateScore(0, 1, 100);
+    component.addRound();
+    component.updateScore(1, 0, 100);
+    component.updateScore(1, 1, 100);
+    expect(component.result()).toBe('Play another round to break the tie.');
+    await component.saveGame();
+    expect(records.saveRoundSheetGame).not.toHaveBeenCalled();
+    component.addRound();
+    component.updateScore(2, 1, 5);
+    expect(component.result()).toBe('Player 2 wins');
+    await component.saveGame();
+    expect(records.saveRoundSheetGame).toHaveBeenCalled();
+  });
+
   it('limits the number of rounds', async () => {
     const { component } = await open('scattergories');
     for (let index = 0; index < 30; index++) component.addRound();

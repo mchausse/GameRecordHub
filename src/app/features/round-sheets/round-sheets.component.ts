@@ -41,7 +41,7 @@ export class RoundSheetsComponent implements OnInit {
     { length: this.definition.maxPlayers - this.definition.minPlayers + 1 },
     (_, index) => index + this.definition.minPlayers,
   );
-  readonly playerCount = signal(2);
+  readonly playerCount = signal(Math.max(2, this.definition.minPlayers));
   readonly names = signal(Array.from({ length: this.definition.maxPlayers }, (_, index) => `Player ${index + 1}`));
   readonly playerIds = signal<Array<string | null>>(Array(this.definition.maxPlayers).fill(null));
   readonly rounds = signal<EditableRound[]>(Array.from({ length: this.definition.startingRounds }, () => this.emptyRound()));
@@ -145,7 +145,8 @@ export class RoundSheetsComponent implements OnInit {
     if (!rounds) return this.i18n.translate('Correct the invalid score fields.');
     const totals = roundTotals(this.slug, rounds);
     if (!isRoundSheetComplete(this.slug, totals)) {
-      return this.definition.lowestWins
+      if (totals.some((total) => total >= this.definition.target)) return this.i18n.translate('Play another round to break the tie.');
+      return this.definition.target > 1
         ? this.i18n.translate('{{count}} points needed to finish', { count: this.definition.target })
         : this.i18n.translate('Enter the points of each round.');
     }
