@@ -1,21 +1,21 @@
 .leaderboard { max-width: 56rem; margin: 0 auto; }
-.back { color: #183d2d; font-weight: 750; text-underline-offset: 3px; }
-.eyebrow { margin-top: 2rem; color: #ae632d; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-h1 { margin: .5rem 0; color: #163a2b; font: 500 clamp(2.5rem, 6vw, 4rem) Georgia, serif; }
-.leaderboard > p:not(.eyebrow) { color: #68736c; }
+.back { color: var(--green); font-weight: 750; text-underline-offset: 3px; }
+.eyebrow { margin-top: 2rem; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+h1 { display: flex; align-items: center; gap: 1rem; margin: .5rem 0; color: var(--ink); font:750 clamp(2.5rem, 6vw, 4rem) var(--display); }
+.leaderboard > p:not(.eyebrow) { color: var(--muted); }
 .state { padding: 2rem 0; }
-.leaderboard .error { color: #a3392d; }
-table { width: 100%; margin-top: 2rem; border-collapse: collapse; table-layout: fixed; background: #fffdf8; }
-th, td { padding: 1rem .75rem; border-bottom: 1px solid #ddd6c9; text-align: left; }
+.leaderboard .error { color: var(--danger); }
+table { width: 100%; margin-top: 2rem; border-collapse: collapse; table-layout: fixed; background: var(--surface); }
+th, td { padding: 1rem .75rem; border-bottom: 1px solid var(--line); text-align: left; }
 th:first-child, td:first-child { width: 4rem; }
 th:last-child, td:last-child { text-align: right; }
 th:last-child { width: 5rem; }
 td:nth-child(2) { overflow-wrap: anywhere; }
-td { color: #183d2d; }
+td { color: var(--green); }
 tbody tr { position: relative; }
-tbody tr:hover, tbody tr:focus-within { background: #f0ede5; }
-.entry-link { color: inherit; text-decoration: none; }
+tbody tr:hover, tbody tr:focus-within { background: var(--green-soft); }
+.entry-link { display: flex; align-items: center; gap: .75rem; color: inherit; text-decoration: none; }
 .entry-link::after { position: absolute; inset: 0; content: ''; }
-.entry-link:focus-visible { outline: 2px solid #ae632d; outline-offset: 3px; }
-.date { display: block; margin-top: .25rem; color: #68736c; font-size: .85rem; }
+.entry-link:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
+.date { display: block; margin-top: .25rem; color: var(--muted); font-size: .85rem; }
 @media (max-width: 480px) { th, td { padding: .8rem .4rem; } th:first-child, td:first-child { width: 3rem; } }

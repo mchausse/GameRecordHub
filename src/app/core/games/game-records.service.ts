@@ -6,6 +6,7 @@ import {
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
+import { GameSummary } from './game-outcome';
 import { LostCitiesExpeditionCount, LostCitiesRound, SavedLostCitiesGame, expeditionsForCount, scoreExpedition } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
 import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
@@ -269,6 +270,26 @@ export class GameRecordsService {
           createdAt: (data['createdAt'] as Timestamp).toDate(),
         } as SavedGame;
       }));
+  }
+
+  /** Loads the latest games without their score sheets, which history() reads one by one. */
+  async recentGames(count: number): Promise<GameSummary[]> {
+    const user = this.auth.user();
+    if (!user) return [];
+    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
+      firebaseFirestoreApi.orderBy('completedAt', 'desc'),
+      firebaseFirestoreApi.limit(count),
+    ));
+    return result.docs.map((snapshot) => {
+      const data = snapshot.data();
+      return {
+        ...data,
+        id: snapshot.id,
+        completedAt: (data['completedAt'] as Timestamp).toDate(),
+        createdAt: (data['createdAt'] as Timestamp).toDate(),
+      } as GameSummary;
+    });
   }
 
   async game(gameId: string): Promise<SavedGame> {

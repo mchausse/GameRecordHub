@@ -1,4 +1,5 @@
-import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 export interface DailyValue {
@@ -11,6 +12,13 @@ export interface DailySeries {
   values: DailyValue[];
 }
 
+/** Rounds up to 1, 2 or 5 times a power of ten, for at most four whole-number steps. */
+function tickStep(max: number): number {
+  const rough = Math.max(1, max / 4);
+  const power = 10 ** Math.floor(Math.log10(rough));
+  return power * [1, 2, 5, 10].find((factor) => factor * power >= rough)!;
+}
+
 @Component({
   selector: 'app-daily-trend',
   imports: [TranslatePipe],
@@ -19,9 +27,11 @@ export interface DailySeries {
   styleUrl: './daily-trend.component.scss',
 })
 export class DailyTrendComponent {
+  private readonly i18n = inject(I18nService);
   readonly series = input.required<DailySeries[]>();
   readonly endDate = input.required<string>();
   readonly selected = signal<string | null>(null);
+  readonly hovered = signal<number | null>(null);
 
   readonly active = computed<DailySeries | null>(() => {
     const series = this.series();
@@ -30,16 +40,32 @@ export class DailyTrendComponent {
 
   readonly chart = computed(() => {
     const active = this.active();
-    if (!active || !active.values.length) return null;
+    if (!active?.values.some(({ count }) => count > 0)) return null;
     const end = Date.parse(`${this.endDate()}T00:00:00Z`);
     const counts = new Map(active.values.map(({ date, count }) => [date, count]));
-    const max = Math.max(1, ...active.values.map(({ count }) => count));
-    const days = Array.from({ length: 30 }, (_, index) => {
-      const date = new Date(end - (29 - index) * 86_400_000).toISOString().slice(0, 10);
-      const count = counts.get(date) ?? 0;
-      return { date, count, x: 4 + index * 292 / 29, y: 110 - count / max * 104 };
+    const format = new Intl.DateTimeFormat(this.i18n.locale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const values = Array.from({ length: 30 }, (_, index) => {
+      const time = end - (29 - index) * 86_400_000;
+      return { label: format.format(time), count: counts.get(new Date(time).toISOString().slice(0, 10)) ?? 0 };
     });
-    return { days, max, points: days.map(({ x, y }) => `${x},${y}`).join(' ') };
+    const highest = Math.max(1, ...values.map(({ count }) => count));
+    const step = tickStep(highest);
+    const top = Math.ceil(highest / step) * step;
+    const days = values.map((day) => ({ ...day, height: day.count / top * 100 }));
+    return {
+      days,
+      ticks: Array.from({ length: top / step + 1 }, (_, index) => ({ value: index * step, position: index * step / top * 100 })),
+      busiest: days.reduce((best, day) => day.count > best.count ? day : best, days[0]),
+    };
+  });
+
+  readonly reading = computed(() => {
+    const chart = this.chart();
+    if (!chart) return '';
+    const hovered = this.hovered();
+    const day = hovered === null ? chart.busiest : chart.days[hovered];
+    return this.i18n.translate(hovered === null ? 'Busiest day: {{date}} ({{count}})' : '{{date}}: {{count}}',
+      { date: day.label, count: day.count });
   });
 
   select(event: Event): void {

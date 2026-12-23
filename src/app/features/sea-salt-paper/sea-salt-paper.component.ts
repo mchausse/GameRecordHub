@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -9,12 +9,15 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.models';
 
 @Component({
   selector: 'app-sea-salt-paper',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './sea-salt-paper.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sea-salt-paper.component.scss',
@@ -22,6 +25,7 @@ import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.mod
 export class SeaSaltPaperComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -35,9 +39,10 @@ export class SeaSaltPaperComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/sea-salt-paper', {
+    const restored = keepThroughSignIn('/games/sea-salt-paper', {
       playerCount: this.playerCount, playerNames: this.playerNames, rounds: this.rounds,
     });
+    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -67,15 +72,7 @@ export class SeaSaltPaperComponent implements OnInit {
   }
 
   selectSavedPlayer(index: number, playerId: string): void {
-    const ids = [...this.playerIds()];
-    ids[index] = playerId || null;
-    this.playerIds.set(ids);
-    const player = this.savedPlayers().find((saved) => saved.id === playerId);
-    this.updateName(index, player?.name ?? `Player ${index + 1}`);
-  }
-
-  selectedByAnotherPlayer(index: number, playerId: string): boolean {
-    return this.playerIds().some((selectedId, selectedIndex) => selectedIndex !== index && selectedId === playerId);
+    selectPlayer(this, this.playerNames, index, playerId);
   }
 
   updateScore(roundIndex: number, playerIndex: number, value: number): void {

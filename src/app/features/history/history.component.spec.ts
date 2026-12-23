@@ -26,27 +26,10 @@ describe('HistoryComponent', () => {
     expect(fixture.componentInstance.games()).toEqual([]);
     expect(fixture.nativeElement.querySelector('.empty')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.heading').textContent).not.toContain('Firestore');
-    expect(fixture.nativeElement.querySelectorAll('.heading p').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.heading p').length).toBe(0);
   });
 
-  it('formats Lost Cities and Sea Salt & Paper scores', () => {
-    const component = TestBed.createComponent(HistoryComponent).componentInstance;
-    const lost = {
-      roundScores: [{ player1: -10, player2: 4 }],
-      totals: { player1: -10, player2: 4 },
-    } as unknown as SavedGame;
-    const sea = {
-      roundScores: [[40, 20]],
-      totals: [40, 20],
-    } as unknown as SavedGame;
-
-    expect(component.roundDisplay(lost, 0)).toBe('-10–4');
-    expect(component.totalDisplay(lost)).toBe('-10 – 4');
-    expect(component.roundDisplay(sea, 0)).toBe('40–20');
-    expect(component.totalDisplay(sea)).toBe('40 – 20');
-  });
-
-  it('labels and totals Castle Combo games without rounds', () => {
+  it('labels Castle Combo games', () => {
     const component = TestBed.createComponent(HistoryComponent).componentInstance;
     const castle = {
       gameSlug: 'castle-combo',
@@ -54,24 +37,18 @@ describe('HistoryComponent', () => {
     } as unknown as SavedGame;
 
     expect(component.gameLabel(castle)).toBe('Castle Combo');
-    expect(component.roundDisplay(castle, 0)).toBe('');
-    expect(component.totalDisplay(castle)).toBe('42 – 38');
   });
 
-  it('labels Concordia games without rounds', () => {
+  it('labels Concordia games', () => {
     const component = TestBed.createComponent(HistoryComponent).componentInstance;
     const game = { gameSlug: 'concordia', totals: [10, 20, 30, 40, 50] } as SavedGame;
     expect(component.gameLabel(game)).toBe('Concordia');
-    expect(component.roundDisplay(game, 0)).toBe('');
-    expect(component.totalDisplay(game)).toBe('10 – 20 – 30 – 40 – 50');
   });
 
-  it('labels Castles of Burgundy games without rounds', () => {
+  it('labels Castles of Burgundy games', () => {
     const component = TestBed.createComponent(HistoryComponent).componentInstance;
     const game = { gameSlug: 'castles-of-burgundy', totals: [110, 125] } as SavedGame;
     expect(component.gameLabel(game)).toBe('The Castles of Burgundy');
-    expect(component.roundDisplay(game, 0)).toBe('');
-    expect(component.totalDisplay(game)).toBe('110 – 125');
   });
 
   it('reports history loading failures', async () => {
@@ -145,5 +122,40 @@ describe('HistoryComponent', () => {
   it('labels older Lost Cities games saved without an expedition count', () => {
     const component = TestBed.createComponent(HistoryComponent).componentInstance;
     expect(component.gameLabel({ gameSlug: 'lost-cities' } as SavedGame)).toBe('Lost Cities · 5 expeditions');
+  });
+
+  it('groups games by day, names each score, and filters by saved player', async () => {
+    const game = (id: string, day: number, playerNames: string[], playerIds?: Array<string | null>) => ({
+      id, gameSlug: 'castle-combo', ownerUid: 'owner', playerNames, playerIds, scores: [], totals: [42, 38],
+      winnerName: playerNames[0], winnerPlayerId: null,
+      completedAt: new Date(2026, 0, day, 20), createdAt: new Date(2026, 0, day, 20),
+    }) as unknown as SavedGame;
+    records.history.and.resolveTo([
+      game('c', 9, ['Ada L.', 'Player 2'], ['ada', null]),
+      game('b', 9, ['Grace', 'Ada'], ['grace', 'ada']),
+      game('a', 3, ['Player 1', 'Player 2']),
+    ]);
+    const fixture = TestBed.createComponent(HistoryComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const links = () => Array.from(element.querySelectorAll('.history-list .day'), (day) =>
+      Array.from(day.querySelectorAll('.history-card'), (card) => card.getAttribute('href')));
+
+    expect(links()).toEqual([['/history/c', '/history/b'], ['/history/a']]);
+    expect(element.querySelector('.day h2')?.textContent).toBe('Friday, January 9, 2026');
+    expect(element.querySelector('.scores')?.textContent).toContain('Ada L. 42');
+    const filters = Array.from(element.querySelectorAll<HTMLButtonElement>('.filters button'));
+    expect(filters).toHaveSize(3);
+    expect(filters[1].textContent).toContain('Ada L.');
+    expect(filters[2].textContent).toContain('Grace');
+    filters[2].click();
+    fixture.detectChanges();
+    expect(links()).toEqual([['/history/b']]);
+    expect(filters[2].getAttribute('aria-pressed')).toBe('true');
+    filters[0].click();
+    fixture.detectChanges();
+    expect(links().flat()).toHaveSize(3);
   });
 });

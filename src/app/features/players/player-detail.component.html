@@ -5,7 +5,7 @@
 } @else {
  @if (player(); as player) {
   <header class="profile-header">
-    <span class="avatar" aria-hidden="true">{{ player.name.slice(0, 2).toUpperCase() }}</span>
+    <app-player-initial [name]="player.name" [size]="76" />
     <div>
       <p class="eyebrow">{{ 'Player profile' | translate }}</p>
       <h1>{{ player.name }}</h1>
@@ -34,7 +34,7 @@
         <div class="game-list">
           @for (game of playerGames(); track game.id) {
             <a class="game" [routerLink]="['/history', game.id]" [queryParams]="{ player: playerIndex(game) }">
-              <span class="game-icon" aria-hidden="true">{{ gameName(game).slice(0, 2).toUpperCase() }}</span>
+              <app-game-icon [slug]="game.gameSlug" [size]="44" />
               <span class="game-info">
                 <strong>{{ gameName(game) }}</strong>
                 <small>{{ game.playerNames.join(' vs ') }}</small>

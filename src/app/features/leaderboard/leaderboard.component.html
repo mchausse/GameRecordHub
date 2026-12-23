@@ -2,7 +2,7 @@
   <a class="back" routerLink="/games">← {{ 'Back to games' | translate }}</a>
   @if (gameName(); as name) {
     <p class="eyebrow">{{ 'Your private leaderboard' | translate }}</p>
-    <h1>{{ name }}</h1>
+    <h1><app-game-icon [slug]="slug()" [size]="56" />{{ name }}</h1>
     <p>{{ 'All player scores from your saved games, highest first.' | translate }}</p>
     @if (!auth.user()) {
       <p class="state">{{ 'Sign in to see your leaderboard.' | translate }}</p>
@@ -19,7 +19,7 @@
           @for (entry of rankedEntries(); track entry.gameId + ':' + entry.playerIndex) {
             <tr>
               <td>{{ entry.rank }}</td>
-              <td><a class="entry-link" [routerLink]="['/history', entry.gameId]" [queryParams]="{ player: entry.playerIndex, from: 'leaderboard' }"><strong>{{ entry.playerName }}</strong><span class="date">{{ i18n.formatDate(entry.completedAt) }}</span></a></td>
+              <td><a class="entry-link" [routerLink]="['/history', entry.gameId]" [queryParams]="{ player: entry.playerIndex, from: 'leaderboard' }"><app-player-initial [name]="entry.playerName" /><span><strong>{{ entry.playerName }}</strong><span class="date">{{ i18n.formatDate(entry.completedAt) }}</span></span></a></td>
               <td>{{ entry.score }}</td>
             </tr>
           }

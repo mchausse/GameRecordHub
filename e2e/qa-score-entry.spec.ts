@@ -25,7 +25,7 @@ test('QA authenticated score entry persists to the QA database', async ({ page }
   await page.goto('/games/sea-salt-paper');
   await page.getByLabel('Player 1', { exact: true }).fill(winnerName);
   await page.getByLabel('Player 2', { exact: true }).fill(`QA Opponent ${runId}`);
-  const roundInputs = page.locator('.score-sheet tbody input');
+  const roundInputs = page.locator('.pad tbody input');
   await roundInputs.nth(0).fill('40');
   await roundInputs.nth(1).fill('0');
   await page.getByRole('button', { name: 'Complete & save game' }).click();
@@ -48,12 +48,12 @@ test('QA Castle Combo persists a solo 3x3 score sheet', async ({ page }) => {
   await page.goto('/games/castle-combo');
   await page.locator('.setup select').selectOption({ label: '1 players' });
   await page.locator('.name-row .player-choice input').fill(playerName);
-  const cardScores = page.locator('.castle-grid input');
-  await expect(cardScores).toHaveCount(9);
+  const cardScores = page.locator('.pad tbody input');
+  await expect(cardScores).toHaveCount(11);
   await cardScores.nth(0).fill('12');
   await cardScores.nth(8).fill('8');
-  await page.locator('.extras input').nth(0).fill('2');
-  await page.locator('.extras input').nth(1).fill('3');
+  await cardScores.nth(9).fill('2');
+  await cardScores.nth(10).fill('3');
   await page.getByRole('button', { name: 'Complete & save game' }).click();
 
   await expect(page).toHaveURL(/\/history$/);

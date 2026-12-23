@@ -1,117 +1,33 @@
-<header class="heading">
-  <div>
-    <p class="eyebrow">{{ 'Castle Combo · 3 × 3 scoring' | translate }}</p>
-    <h1>{{ 'Build your village.' | translate }}</h1>
-    <p>{{ 'Enter each card’s final scoring-scroll value, then add leftover Keys and Gold.' | translate }}</p>
-  </div>
-  <a href="https://pandasaurusgames.com/products/castle-combo" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
-</header>
-
-<section class="setup">
-  <label>
-    {{ 'Players' | translate }}
-    <select [ngModel]="playerCount()" (ngModelChange)="updatePlayerCount($event)">
-      @for (count of [1, 2, 3, 4]; track count) {
-        <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
-      }
-    </select>
-  </label>
-  <p><span>{{ 'Grid size' | translate }}</span><strong>3 × 3</strong></p>
-</section>
-
-<section class="name-row">
-  @for (name of activeNames; track $index) {
-    <div class="player-choice">
-      <label>
-        {{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
-        @if (auth.user() && savedPlayers().length > 0) {
-          <select [ngModel]="playerIds()[$index] ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
-            <option value="">{{ 'Temporary player' | translate }}</option>
-            @for (player of savedPlayers(); track player.id) {
-              <option [value]="player.id" [disabled]="selectedByAnotherPlayer($index, player.id)">{{ player.name }}</option>
-            }
-          </select>
+<app-score-pad slug="castle-combo" rulesUrl="https://pandasaurusgames.com/products/castle-combo" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
+  [counts]="[1, 2, 3, 4]" [totals]="activeTotals" (countChange)="updatePlayerCount($event)"
+  [result]="winnerName() === 'Tie' ? ('Match tied' | translate) : ('{{name}} wins' | translate:{ name: winnerName() })"
+  [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  <tbody>
+    @for (card of cards; track card) {
+      @let label = 'Row {{row}}, column {{column}}' | translate:{ row: cardRow(card), column: cardColumn(card) };
+      <tr>
+        <th scope="row">{{ label }}</th>
+        @for (name of activeNames; track $index) {
+          <td><input appClearOnFocus type="number" inputmode="numeric" min="-99" max="999" [ngModel]="scores()[$index].cardScores[card]"
+            (ngModelChange)="updateCardScore($index, card, $event)" [attr.aria-label]="name + ', ' + label"></td>
         }
-      </label>
-      @if (!playerIds()[$index]) {
-        <input
-          appClearOnFocus
-          [ngModel]="name"
-          (ngModelChange)="updateName($index, $event)"
-          maxlength="50"
-          [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
-      } @else {
-        <strong class="selected-player-name">{{ name }}</strong>
-      }
-    </div>
-  }
-</section>
-
-<nav class="player-tabs" [attr.aria-label]="'Castle grids' | translate">
-  @for (name of activeNames; track $index) {
-    <button
-      type="button"
-      [class.active]="currentPlayer() === $index"
-      (click)="currentPlayer.set($index)">
-      <span>{{ name }}</span>
-      <strong>{{ playerTotal($index) }}</strong>
-    </button>
-  }
-</nav>
-
-<section class="score-panel">
-  <header>
-    <div>
-      <span>{{ 'Player' | translate }}</span>
-      <h2>{{ activeNames[currentPlayer()] }}</h2>
-    </div>
-    <strong>{{ playerTotal(currentPlayer()) }} {{ 'points' | translate }}</strong>
-  </header>
-
-  <div class="castle-grid">
-    @for (score of scores()[currentPlayer()].cardScores; track $index) {
-      <label>
-        <span>{{ 'Row {{row}}, column {{column}}' | translate:{ row: cardRow($index), column: cardColumn($index) } }}</span>
-        <input
-          appClearOnFocus
-          type="number"
-          inputmode="numeric"
-          min="-99"
-          max="999"
-          [ngModel]="score"
-          (ngModelChange)="updateCardScore(currentPlayer(), $index, $event)"
-          [attr.aria-label]="activeNames[currentPlayer()] + ' ' + ('Row {{row}}, column {{column}}' | translate:{ row: cardRow($index), column: cardColumn($index) })">
-      </label>
+      </tr>
     }
-  </div>
-
-  <div class="extras">
-    <label>
-      {{ 'Leftover Keys' | translate }}
-      <input appClearOnFocus type="number" inputmode="numeric" min="0" max="99" [ngModel]="scores()[currentPlayer()].keys" (ngModelChange)="updateKeys(currentPlayer(), $event)">
-      <small>{{ 'Each Key adds 1 point.' | translate }}</small>
-    </label>
-    <label>
-      {{ 'Leftover Gold' | translate }}
-      <input appClearOnFocus type="number" inputmode="numeric" min="0" max="999" [ngModel]="scores()[currentPlayer()].gold" (ngModelChange)="updateGold(currentPlayer(), $event)">
-      <small>{{ 'Gold breaks tied scores; otherwise it scores 0.' | translate }}</small>
-    </label>
-  </div>
-</section>
-
-<aside class="rules-note">
-  {{ 'Enter the final value of each face-up scoring scroll. Face-down cards score 0. Allocate purse Gold into a card score before entering it; unused Gold is only recorded for ties.' | translate }}
-</aside>
-
-<section class="complete-bar">
-  <div>
-    <span>{{ 'Current result' | translate }}</span>
-    <strong>{{ winnerName() === 'Tie' ? ('Match tied' | translate) : ('{{name}} wins' | translate:{ name: winnerName() }) }}</strong>
-  </div>
-  @if (auth.user()) {
-    <button type="button" (click)="saveGame()" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
-  } @else {
-    <a class="sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
-  }
-</section>
-@if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }
+    <tr>
+      <th scope="row">{{ 'Leftover Keys' | translate }} <small>{{ 'Each Key adds 1 point.' | translate }}</small></th>
+      @for (name of activeNames; track $index) {
+        <td><input appClearOnFocus type="number" inputmode="numeric" min="0" max="99" [ngModel]="scores()[$index].keys"
+          (ngModelChange)="updateKeys($index, $event)" [attr.aria-label]="name + ', ' + ('Leftover Keys' | translate)"></td>
+      }
+    </tr>
+    <tr>
+      <th scope="row">{{ 'Leftover Gold' | translate }} <small>{{ 'Gold breaks tied scores; otherwise it scores 0.' | translate }}</small></th>
+      @for (name of activeNames; track $index) {
+        <td><input appClearOnFocus type="number" inputmode="numeric" min="0" max="999" [ngModel]="scores()[$index].gold"
+          (ngModelChange)="updateGold($index, $event)" [attr.aria-label]="name + ', ' + ('Leftover Gold' | translate)"></td>
+      }
+    </tr>
+  </tbody>
+  <p note>{{ 'Enter the final value of each face-up scoring scroll. Face-down cards score 0. Allocate purse Gold into a card score before entering it; unused Gold is only recorded for ties.' | translate }}</p>
+</app-score-pad>

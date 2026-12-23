@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -9,23 +9,27 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
 
 type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
 
 @Component({
   selector: 'app-score-sheets',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './score-sheets.component.html',
+  styleUrl: './score-sheets.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: '../castle-combo/castle-combo.component.scss',
 })
 export class ScoreSheetsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly slug = this.route.snapshot.data['game'] as ScoreSheetSlug;
@@ -42,14 +46,14 @@ export class ScoreSheetsComponent implements OnInit {
     ...(this.slug === 'clank-catacombs' ? { outcome: null } : {}),
   })));
   readonly savedPlayers = signal<SavedPlayer[]>([]);
-  readonly currentPlayer = signal(0);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn(`/games/${this.slug}`, {
-      playerCount: this.playerCount, names: this.names, scores: this.scores, currentPlayer: this.currentPlayer,
+    const restored = keepThroughSignIn(`/games/${this.slug}`, {
+      playerCount: this.playerCount, names: this.names, scores: this.scores,
     });
+    if (!restored) this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -64,6 +68,8 @@ export class ScoreSheetsComponent implements OnInit {
   }
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
+
+  get totals(): Array<number | null> { return this.activeNames.map((_, index) => this.total(index)); }
 
   get validScores(): ScoreSheetScore[] | null {
     const active = this.scores().slice(0, this.playerCount());
@@ -90,22 +96,20 @@ export class ScoreSheetsComponent implements OnInit {
     const count = Number(value);
     if (!this.counts.includes(count)) throw new Error('Invalid player count.');
     this.playerCount.set(count);
-    if (this.currentPlayer() >= count) this.currentPlayer.set(count - 1);
   }
 
   updateName(index: number, name: string): void {
     this.names.update((names) => names.map((value, i) => i === index ? name : value));
   }
 
-  selectSavedPlayer(index: number, id: string): void {
-    this.playerIds.update((ids) => ids.map((value, i) =>
-      i === index ? id || null : id && i >= this.playerCount() && value === id ? null : value));
-    const player = this.savedPlayers().find((item) => item.id === id);
-    this.updateName(index, player?.name ?? `Player ${index + 1}`);
+  selectSavedPlayer(index: number, playerId: string): void {
+    selectPlayer(this, this.names, index, playerId);
   }
 
-  selectedByAnotherPlayer(index: number, id: string): boolean {
-    return this.playerIds().slice(0, this.playerCount()).some((selected, i) => i !== index && selected === id);
+  /** In Clank!, getting out with an artifact means having artifact points. */
+  minimum(player: number, field: number): number {
+    const outcome = this.scores()[player].outcome;
+    return field === 0 && (outcome === 'escaped' || outcome === 'rescued') ? 1 : 0;
   }
 
   updateValue(player: number, field: number, value: number | null): void {

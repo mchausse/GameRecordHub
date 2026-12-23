@@ -24,7 +24,7 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
       },
       {
-        "source": "/{login,history,players,admin}",
+        "source": "/{login,history,players,admin,feedback}",
         "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
       },
       {

@@ -1,27 +1,39 @@
-<section class="heading"><p class="eyebrow">{{ 'Your archive' | translate }}</p><h1>{{ 'Game history' | translate }}</h1></section>
+<section class="heading"><h1>{{ 'Game history' | translate }}</h1></section>
 @if (loading()) { <p class="state">{{ 'Loading your games…' | translate }}</p> }
-@else if (error()) { <p class="state error">{{ error() }}</p> }
+@else if (error()) { <p class="state error" role="alert">{{ error() }}</p> }
 @else if (games().length === 0) {
-  <section class="empty"><span>♟</span><h2>{{ 'No completed games yet' | translate }}</h2><p>{{ 'Choose a supported game, finish the match, and it will appear here.' | translate }}</p><a routerLink="/games">{{ 'Browse games' | translate }}</a></section>
+  <section class="empty"><h2>{{ 'No completed games yet' | translate }}</h2><p>{{ 'Choose a supported game, finish the match, and it will appear here.' | translate }}</p><a routerLink="/games">{{ 'Browse games' | translate }}</a></section>
 } @else {
-  <section class="history-list">
-    @for (game of games(); track game.id) {
-      <a class="history-card" [routerLink]="['/history', game.id]">
-        <div class="game-icon" [class.sea]="game.gameSlug === 'sea-salt-paper'" [class.castle]="game.gameSlug === 'castle-combo'">{{ game.gameSlug === 'lost-cities' ? 'LC' : game.gameSlug === 'castle-combo' ? 'CC' : game.gameSlug === 'clank-catacombs' ? 'CL' : game.gameSlug === 'concordia' ? 'CO' : game.gameSlug === 'castles-of-burgundy' ? 'CB' : game.gameSlug === 'dominion' ? 'DO' : game.gameSlug === 'azul' ? 'AZ' : game.gameSlug === 'harmonies' ? 'HA' : game.gameSlug === 'wingspan' ? 'WI' : 'SS' }}</div>
-        <div class="summary">
-          <p class="tag">{{ gameLabel(game) }}</p>
-          <h2>{{ game.playerNames.join(' vs ') }}</h2>
-          <p>{{ dateDisplay(game) }} · {{ (game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan') && game.playerNames.length === 1 ? ('Solo score' | translate) : (game.gameSlug === 'azul' || game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan' || game.gameSlug === 'clank-catacombs') ? (game.winnerIndex === null ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName })) : (game.gameSlug === 'dominion' ? game.tied : game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy' && game.winnerName === 'Tie') ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
-        </div>
-        @if (game.gameSlug === 'lost-cities' || game.gameSlug === 'sea-salt-paper') {
-          <div class="rounds">
-            @for (round of game.roundScores; track $index) {
-              <span>R{{ $index + 1 }}<b>{{ roundDisplay(game, $index) }}</b></span>
-            }
-          </div>
+  @if (players().length > 1) {
+    <div class="filters" role="group" [attr.aria-label]="'Show games with' | translate">
+      <button type="button" [attr.aria-pressed]="playerId() === null" (click)="playerId.set(null)">{{ 'Everyone' | translate }}</button>
+      @for (player of players(); track player.id) {
+        <button type="button" [attr.aria-pressed]="playerId() === player.id" (click)="playerId.set(player.id)">
+          <app-player-initial [name]="player.name" [size]="26" />{{ player.name }}
+        </button>
+      }
+    </div>
+  }
+  <div class="history-list">
+    @for (day of days(); track day.date) {
+      <section class="day">
+        <h2>{{ day.date }}</h2>
+        @for (game of day.games; track game.id) {
+          @let outcome = gameOutcome(game);
+          <a class="history-card" [routerLink]="['/history', game.id]">
+            <app-game-icon [slug]="game.gameSlug" />
+            <span class="summary">
+              <strong>{{ outcome.key | translate:{ name: outcome.name } }}</strong>
+              <span class="tag">{{ gameLabel(game) }}</span>
+            </span>
+            <span class="scores">
+              @for (total of gameTotals(game); track $index) {
+                <span><span class="name">{{ game.playerNames[$index] }}</span>&ngsp;<b>{{ total }}</b></span>
+              }
+            </span>
+          </a>
         }
-        <div class="total"><span>{{ 'Total' | translate }}</span><strong>{{ totalDisplay(game) }}</strong></div>
-      </a>
+      </section>
     }
-  </section>
+  </div>
 }

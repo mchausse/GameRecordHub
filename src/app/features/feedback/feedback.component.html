@@ -1,0 +1,36 @@
+<div class="feedback">
+  <h1>{{ 'Send feedback' | translate }}</h1>
+  @if (sent()) {
+    <p class="sent" role="status">{{ 'Thank you. Your message was sent.' | translate }}</p>
+    <div class="actions">
+      <a class="primary" routerLink="/games">{{ 'Back to games' | translate }}</a>
+      <button type="button" (click)="sent.set(false)">{{ 'Send another message' | translate }}</button>
+    </div>
+  } @else {
+    <p>{{ 'Ask a question, share an idea or report a problem. Your message is sent to the creator by email.' | translate }}</p>
+    @if (qa) { <p class="qa">This is the QA site. Messages are only delivered from the live site.</p> }
+    <form #form="ngForm" (ngSubmit)="send(form)" novalidate>
+      <label for="feedback-type">{{ 'Subject' | translate }}</label>
+      <select id="feedback-type" name="type" [(ngModel)]="type">
+        <option value="question">{{ 'Question' | translate }}</option>
+        <option value="idea">{{ 'Idea' | translate }}</option>
+        <option value="bug">{{ 'Problem' | translate }}</option>
+      </select>
+      <label for="feedback-message">{{ 'Message' | translate }}</label>
+      <textarea id="feedback-message" name="message" rows="7" maxlength="4000" required [(ngModel)]="message"></textarea>
+      <label for="feedback-email">{{ 'Your email (optional)' | translate }}</label>
+      <input id="feedback-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="feedback-email-hint"
+        pattern="[^\s@]+@[^\s@]+\.[^\s@]+" [(ngModel)]="email">
+      <small id="feedback-email-hint">{{ 'Only used to reply to you.' | translate }}</small>
+      <!-- Hidden from people: only a bot fills this in. -->
+      <div class="website" aria-hidden="true">
+        <label for="feedback-website">Website</label>
+        <input id="feedback-website" name="website" tabindex="-1" autocomplete="off" [(ngModel)]="website">
+      </div>
+      @if (error(); as text) { <p class="error" role="alert">{{ text | translate }}</p> }
+      <div class="actions">
+        <button class="primary" type="submit" [disabled]="sending()">{{ (sending() ? 'Sending…' : 'Send message') | translate }}</button>
+      </div>
+    </form>
+  }
+</div>

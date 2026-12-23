@@ -52,14 +52,14 @@ for (const path of [
       const last = await count.locator('option:last-child').getAttribute('value');
       if (last) await count.selectOption(last);
     }
-    const names = page.locator('.name-row input, .players input');
+    const names = page.locator('.name-row input');
     for (let index = 0; index < await names.count(); index++) {
       await names.nth(index).fill('ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWX');
     }
     await expectNoPageOverflow(page);
     const clipped = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth;
-      return [...document.querySelectorAll('.player-tabs button, .score-panel header h2, .match-summary h2')]
+      return [...document.querySelectorAll('.pad, .complete-bar strong, .entry-head')]
         .filter((element) => {
           const box = element.getBoundingClientRect();
           return box.width > 0 && (box.left < 0 || box.right > viewport);
@@ -71,5 +71,17 @@ for (const path of [
       [...document.querySelectorAll('input:not([type="checkbox"], [type="radio"]), select, textarea')]
         .filter((element) => parseFloat(getComputedStyle(element).fontSize) < 16).length);
     expect(smallControls).toBe(0);
+  });
+}
+
+for (const locale of ['en-CA', 'fr-CA', 'es', 'de']) {
+  test(`opens the feedback page from the footer and checks the form in ${locale}`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('game-record-hub-locale', value), locale);
+    await page.goto('/games');
+    await page.locator('footer a[href="/feedback"]').click();
+    await expect(page.locator('.feedback h1')).toBeVisible();
+    await page.locator('.feedback button[type="submit"]').click();
+    await expect(page.locator('.feedback [role="alert"]')).toBeVisible();
+    await expectNoPageOverflow(page);
   });
 }

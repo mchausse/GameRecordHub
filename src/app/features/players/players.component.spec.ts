@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { GameRecordsService } from '../../core/games/game-records.service';
+import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
 import { PlayersService } from '../../core/players/players.service';
 import { PlayersComponent } from './players.component';
 
@@ -33,6 +33,24 @@ describe('PlayersComponent', () => {
     expect(card.textContent).toContain('1000');
     expect(fixture.nativeElement.querySelector('.player-history')).toBeNull();
     expect(fixture.nativeElement.querySelector('.rename-player')).toBeNull();
+  });
+
+  it('ranks rated players by Elo and leaves unrated players without a place', async () => {
+    const person = (id: string, name: string) => ({ ...player, id, name });
+    players.list.and.resolveTo([person('ada', 'Ada'), person('grace', 'Grace'), person('new', 'Aaron')]);
+    records.history.and.resolveTo([{
+      id: 'g', gameSlug: 'castle-combo', playerNames: ['Ada', 'Grace'], playerIds: ['ada', 'grace'],
+      scores: [{ gold: 0 }, { gold: 0 }], totals: [10, 40], winnerName: 'Grace', winnerPlayerId: 'grace',
+      completedAt: new Date(), createdAt: new Date(),
+    } as unknown as SavedGame]);
+    const fixture = TestBed.createComponent(PlayersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.player-card'));
+    expect(cards.map((card) => [card.querySelector('.place')?.textContent, card.querySelector('strong')?.textContent]))
+      .toEqual([['1', 'Grace'], ['2', 'Ada'], ['–', 'Aaron']]);
+    expect(cards[0].querySelector('.record')?.textContent).toBe('Games: 1 · Wins: 1 (100%)');
   });
 
   it('creates a player and updates the list', async () => {

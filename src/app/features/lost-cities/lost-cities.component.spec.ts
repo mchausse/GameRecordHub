@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,18 +23,17 @@ describe('LostCitiesComponent', () => {
       { id: 'ada', name: 'Ada', ownerUid: 'test', createdAt: new Date(), updatedAt: new Date() },
       { id: 'grace', name: 'Grace', ownerUid: 'test', createdAt: new Date(), updatedAt: new Date() },
     ]);
-    const router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
-    router.navigateByUrl.and.resolveTo(true);
 
     await TestBed.configureTestingModule({
       imports: [LostCitiesComponent],
       providers: [
         { provide: GameRecordsService, useValue: records },
         { provide: PlayersService, useValue: savedPlayers },
-        { provide: Router, useValue: router },
+        provideRouter([]),
         { provide: AuthService, useValue: { user: authUser, ready: Promise.resolve() } },
       ],
     }).compileComponents();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
 
     fixture = TestBed.createComponent(LostCitiesComponent);
     component = fixture.componentInstance;
@@ -51,12 +50,12 @@ describe('LostCitiesComponent', () => {
 
   it('clears temporary names on focus and saves replacements', async () => {
     await fixture.whenStable();
-    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.players input');
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.name-row input');
     inputs.forEach((input, index) => {
       input.dispatchEvent(new Event('focus'));
       fixture.detectChanges();
       expect(input.value).toBe('');
-      expect(component.playerNames[index]).toBe('');
+      expect(component.playerNames()[index]).toBe('');
       input.value = ['Alex', 'Sam'][index];
       input.dispatchEvent(new Event('input'));
     });
@@ -69,7 +68,7 @@ describe('LostCitiesComponent', () => {
   it('saves stable IDs alongside editable temporary names', async () => {
     await component.ngOnInit();
     component.selectSavedPlayer(0, 'ada');
-    component.playerNames[1] = 'Temporary';
+    component.updateName(1, 'Temporary');
 
     await component.saveGame();
 
@@ -82,12 +81,10 @@ describe('LostCitiesComponent', () => {
   it('supports temporary selection, duplicate rejection, and player loading failures', async () => {
     await component.ngOnInit();
     component.selectSavedPlayer(0, 'ada');
-    expect(component.selectedByAnotherPlayer(1, 'ada')).toBeTrue();
     component.selectSavedPlayer(0, '');
-    expect(component.playerNames[0]).toBe('Player 1');
+    expect(component.playerNames()[0]).toBe('Player 1');
 
-    component.playerIds[0] = 'ada';
-    component.playerIds[1] = 'ada';
+    component.playerIds.set(['ada', 'ada']);
     await component.saveGame();
     expect(component.error()).toContain('only once');
 
@@ -103,6 +100,19 @@ describe('LostCitiesComponent', () => {
     await component.ngOnInit();
 
     expect(savedPlayers.list).not.toHaveBeenCalled();
+  });
+
+  it('switches rounds and shows every round total with the match total', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    component.toggleValue('player1', 'red', 10);
+    element.querySelectorAll<HTMLButtonElement>('.round-tabs button')[2].click();
+    component.toggleValue('player1', 'red', 9);
+    fixture.detectChanges();
+    expect(component.currentRound()).toBe(2);
+    const cells = (rows: string) => Array.from(element.querySelectorAll(rows), (cell) => cell.textContent?.trim());
+    expect(cells('.pad tbody td')).toEqual(['-10', '0', '0', '0', '-11', '0']);
+    expect(cells('.pad tfoot td')).toEqual(['-21', '0']);
+    expect(element.querySelector('.complete-bar strong')?.textContent).toBe('Player 2 is leading');
   });
 
   it('applies the investment multiplier', () => {
@@ -154,7 +164,7 @@ describe('LostCitiesComponent', () => {
 
       expect(entries.length).toBe(expeditionCount * 2);
       entries.forEach((entry, index) => {
-        expect(entry.dataset['label']).toBe(index % 2 === 0 ? 'Player 1' : 'Player 2');
+        expect(entry.querySelector('.entry-head strong')?.textContent).toBe(index % 2 === 0 ? 'Player 1' : 'Player 2');
         expect(entry.querySelectorAll('.numbers button').length).toBe(9);
       });
     });
@@ -198,7 +208,7 @@ describe('LostCitiesComponent', () => {
   });
 
   it('does not save empty player names', async () => {
-    component.playerNames[0] = ' ';
+    component.updateName(0, ' ');
 
     await component.saveGame();
 

@@ -35,6 +35,11 @@ describe('CastlesOfBurgundyComponent', () => {
 
   afterEach(() => localStorage.removeItem('game-record-hub-locale'));
 
+  function cell(element: HTMLElement, label: string, player: number): HTMLInputElement {
+    const row = Array.from(element.querySelectorAll('.pad tbody tr')).find((item) => item.querySelector('th')?.textContent?.includes(label))!;
+    return row.querySelectorAll('input')[player];
+  }
+
   const scoringFields = [
     { label: 'Score on the track before final scoring', points: 1 },
     { label: 'Unsold goods tiles', points: 1 },
@@ -57,11 +62,9 @@ describe('CastlesOfBurgundyComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
     expect(component.players()[1].running).toBe(9);
-    component.currentPlayer.set(1);
-    fixture.detectChanges();
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.score-panel:not([hidden]) input')?.value).toBe('9');
-    component.setRunning(23);
+    expect(cell(fixture.nativeElement, 'Score on the track', 1).value).toBe('9');
+    component.setField(1, 'running', 23);
     expect(component.players()[1].running).toBe(23);
     await component.saveDraft();
     expect(records.saveDraft).toHaveBeenCalledWith(component.players(), 2);
@@ -75,10 +78,10 @@ describe('CastlesOfBurgundyComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const component = fixture.componentInstance;
-    component.setRunning(-1);
+    component.setField(0, 'running', -1);
     await component.saveDraft();
     expect(records.saveDraft).not.toHaveBeenCalled();
-    component.setRunning(0);
+    component.setField(0, 'running', 0);
     await component.complete();
     expect(records.complete).not.toHaveBeenCalled();
     expect(component.error()).toContain('empty spaces');
@@ -97,19 +100,14 @@ describe('CastlesOfBurgundyComponent', () => {
         const element = fixture.nativeElement as HTMLElement;
 
         for (let index = 0; index < count; index++) {
-          component.currentPlayer.set(index);
-          fixture.detectChanges();
-          const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
-          const input = [...panel.querySelectorAll('label')]
-            .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
+          const input = cell(element, label, index);
           for (const value of [1, 2, index + 1]) {
             input.value = String(value);
             input.dispatchEvent(new Event('input'));
             fixture.detectChanges();
             expect(component.total(component.players()[index])).withContext(`${label}, player ${index + 1}, value ${value}`)
               .toBe(Math.floor(value * points));
-            expect(panel.querySelector('header strong')?.textContent)
-              .toContain(`${Math.floor(value * points)} points`);
+            expect(element.querySelectorAll('.pad tfoot td')[index].textContent).toBe(String(Math.floor(value * points)));
           }
         }
         fixture.detectChanges();
@@ -117,11 +115,7 @@ describe('CastlesOfBurgundyComponent', () => {
         expect(component.players().map((player) => component.total(player)))
           .toEqual(Array.from({ length: count }, (_, index) => Math.floor((index + 1) * points)));
         for (let index = 0; index < count; index++) {
-          component.currentPlayer.set(index);
-          fixture.detectChanges();
-          const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
-          const input = [...panel.querySelectorAll('label')]
-            .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
+          const input = cell(element, label, index);
           expect(input.value).withContext(`${label}, player ${index + 1}`).toBe(String(index + 1));
         }
       });
@@ -134,22 +128,18 @@ describe('CastlesOfBurgundyComponent', () => {
       const component = fixture.componentInstance;
       component.setPlayerCount(count);
       for (let index = 0; index < count; index++) {
-        component.currentPlayer.set(index);
         fixture.detectChanges();
-        const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.score-panel:not([hidden])')!;
+        const element = fixture.nativeElement as HTMLElement;
         const input = (label: string, value: number) => {
-          const field = [...element.querySelectorAll('label')]
-            .find((item) => item.textContent?.includes(label))?.querySelector('input');
-          expect(field).toBeTruthy();
-          field!.value = String(value);
-          field!.dispatchEvent(new Event('input'));
+          const field = cell(element, label, index);
+          field.value = String(value);
+          field.dispatchEvent(new Event('input'));
           fixture.detectChanges();
         };
         input('Score on the track before final scoring', 100 + index);
         input('Unsold goods tiles', index + 1);
         input('Remaining workers', 5);
-        expect(element.querySelector('header strong')?.textContent)
-          .toContain(String(103 + 2 * index));
+        expect(element.querySelectorAll('.pad tfoot td')[index].textContent).toBe(String(103 + 2 * index));
       }
       const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
       expect(text).not.toContain('Scoring event');
@@ -169,28 +159,22 @@ describe('CastlesOfBurgundyComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
-      const panels = element.querySelectorAll<HTMLElement>('.score-panel');
-      const field = (panel: HTMLElement) => [...panel.querySelectorAll('label')]
-        .find((item) => item.textContent?.includes(label))!.querySelector('input')!;
-      const first = field(panels[0]);
-      const second = field(panels[1]);
+      const first = cell(element, label, 0);
+      const second = cell(element, label, 1);
       const invalid = String(Number(first.max) + 1);
       first.value = invalid;
       first.dispatchEvent(new Event('input'));
       fixture.detectChanges();
       expect(first.getAttribute('aria-invalid')).toBe('true');
-      fixture.componentInstance.currentPlayer.set(1);
-      fixture.detectChanges();
       await fixture.whenStable();
       expect(second.value).toBe('0');
+      expect(second.getAttribute('aria-invalid')).toBeNull();
       expect(first.value).toBe(invalid);
       expect(fixture.componentInstance.total(fixture.componentInstance.players()[1])).toBe(0);
       await fixture.componentInstance.saveDraft();
       fixture.detectChanges();
       expect(records.saveDraft).not.toHaveBeenCalled();
-      expect(fixture.componentInstance.currentPlayer()).toBe(0);
       expect(fixture.componentInstance.error()).toContain('Player 1');
-      expect(panels[0].hidden).toBeFalse();
       first.value = '1';
       first.dispatchEvent(new Event('input'));
       fixture.detectChanges();
@@ -208,23 +192,17 @@ describe('CastlesOfBurgundyComponent', () => {
       fixture.detectChanges();
       const component = fixture.componentInstance;
       component.setPlayerCount(count);
-      component.currentPlayer.set(count - 1);
       fixture.detectChanges();
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
-      const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
-      const input = [...panel.querySelectorAll('label')]
-        .find((item) => item.textContent?.includes('Empty estate spaces'))!.querySelector('input')!;
+      const input = cell(element, 'Empty estate spaces', count - 1);
       input.value = '38';
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      component.currentPlayer.set(0);
-      fixture.detectChanges();
       await component.saveDraft();
       fixture.detectChanges();
-      expect(component.currentPlayer()).toBe(count - 1);
       expect(input.getAttribute('aria-invalid')).toBe('true');
-      expect(panel.querySelector('.field-error')?.textContent).toContain('0 to 37');
+      expect(element.querySelector('.field-error')?.textContent).toBe(`Player ${count}: Enter a whole number from 0 to 37.`);
       expect(records.saveDraft).not.toHaveBeenCalled();
       input.value = '';
       input.dispatchEvent(new Event('input'));
@@ -241,21 +219,15 @@ describe('CastlesOfBurgundyComponent', () => {
       fixture.detectChanges();
       const component = fixture.componentInstance;
       component.setPlayerCount(count);
-      component.currentPlayer.set(count - 1);
       fixture.detectChanges();
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
-      const panel = element.querySelector<HTMLElement>('.score-panel:not([hidden])')!;
-      const input = [...panel.querySelectorAll('label')]
-        .find((item) => item.textContent?.includes('Unsold goods tiles'))!.querySelector('input')!;
+      const input = cell(element, 'Unsold goods tiles', count - 1);
       input.value = '';
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      component.currentPlayer.set(0);
-      fixture.detectChanges();
       await component.saveDraft();
       fixture.detectChanges();
-      expect(component.currentPlayer()).toBe(count - 1);
       expect(input.value).toBe('');
       expect(input.getAttribute('aria-invalid')).toBe('true');
       expect(records.saveDraft).not.toHaveBeenCalled();
@@ -269,10 +241,10 @@ describe('CastlesOfBurgundyComponent', () => {
     });
 
     [
-      ['fr-CA', 'Calculez votre score final.', 'Score sur la piste avant le décompte final'],
-      ['es', 'Calcula tu puntuación final.', 'Puntuación del marcador antes del recuento final'],
-      ['de', 'Berechne deine Endpunktzahl.', 'Punktestand auf der Leiste vor der Schlusswertung'],
-    ].forEach(([locale, heading, label]) => {
+      ['fr-CA', 'Score sur la piste avant le décompte final'],
+      ['es', 'Puntuación del marcador antes del recuento final'],
+      ['de', 'Punktestand auf der Leiste vor der Schlusswertung'],
+    ].forEach(([locale, label]) => {
       it(`shows end-game instructions in ${locale}`, async () => {
         TestBed.inject(I18nService).setLocale(locale);
         const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
@@ -280,8 +252,7 @@ describe('CastlesOfBurgundyComponent', () => {
         await fixture.whenStable();
         fixture.detectChanges();
         const element = fixture.nativeElement as HTMLElement;
-        expect(element.querySelector('h1')?.textContent).toContain(heading);
-        expect(element.querySelector('.score-panel label')?.textContent).toContain(label);
+        expect(element.querySelector('.pad tbody th')?.textContent).toContain(label);
       });
     });
   });
@@ -312,10 +283,9 @@ describe('CastlesOfBurgundyComponent', () => {
 
     function resolveTieBreaks(component: CastlesOfBurgundyComponent) {
       component.players().forEach((_, index) => {
-        component.currentPlayer.set(index);
-        component.setRunning(10 * (index + 1));
-        component.setTieField('emptySpaces', index);
-        component.setTieField('finalTurnOrder', index + 1);
+        component.setField(index, 'running', 10 * (index + 1));
+        component.setField(index, 'emptySpaces', index);
+        component.setTurnOrder(index, index + 1);
       });
     }
 
@@ -406,15 +376,13 @@ describe('CastlesOfBurgundyComponent', () => {
       component.setPlayerCount(5);
       expect(component.playerCount).toBe(2);
       component.setPlayerCount(4);
-      component.setTieField('finalTurnOrder', 4);
-      component.currentPlayer.set(3);
-      component.setRunning(-1);
+      component.setTurnOrder(0, 4);
+      component.setField(3, 'running', -1);
       component.setPlayerCount(2);
       expect(component.playerCount).toBe(4);
       ask.and.returnValue(true);
       component.setPlayerCount(2);
       expect(component.playerCount).toBe(2);
-      expect(component.currentPlayer()).toBe(1);
       expect(component.players()[0].finalTurnOrder).toBeNull();
       expect(component.invalidFields().size).toBe(0);
     });
@@ -424,8 +392,6 @@ describe('CastlesOfBurgundyComponent', () => {
       const component = await create();
       component.selectSavedPlayer(0, 'ada');
       expect(component.players()[0]).toEqual(jasmine.objectContaining({ playerId: 'ada', name: 'Ada' }));
-      expect(component.selectedByAnotherPlayer(1, 'ada')).toBeTrue();
-      expect(component.selectedByAnotherPlayer(0, 'ada')).toBeFalse();
       component.selectSavedPlayer(1, 'ada');
       component.selectSavedPlayer(1, 'unknown');
       expect(component.players()[1].playerId).toBeNull();
@@ -450,7 +416,7 @@ describe('CastlesOfBurgundyComponent', () => {
       spyOn(console, 'error');
       records.saveDraft.and.rejectWith(new Error('offline'));
       const component = await create();
-      component.setRunning(5);
+      component.setField(0, 'running', 5);
       await component.saveDraft();
       expect(component.error()).toContain('Unable to save progress');
       expect(component.dirty()).toBeTrue();
@@ -493,7 +459,7 @@ describe('CastlesOfBurgundyComponent', () => {
     it('discards a game only after confirmation, deleting a saved draft', async () => {
       const ask = spyOn(window, 'confirm').and.returnValue(false);
       const component = await create();
-      component.setRunning(5);
+      component.setField(0, 'running', 5);
       await component.discard();
       expect(component.players()[0].running).toBe(5);
       ask.and.returnValue(true);
@@ -512,7 +478,7 @@ describe('CastlesOfBurgundyComponent', () => {
       spyOn(window, 'confirm').and.returnValue(true);
       records.discardDraft.and.rejectWith(new Error('offline'));
       const component = await create();
-      component.setRunning(5);
+      component.setField(0, 'running', 5);
       await component.saveDraft();
       await component.discard();
       expect(component.error()).toContain('Unable to discard');

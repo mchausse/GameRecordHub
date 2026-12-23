@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
@@ -20,18 +20,16 @@ describe('DominionComponent', () => {
     records.saveDominionGame.and.resolveTo('game');
     players = jasmine.createSpyObj('players', ['list']);
     players.list.and.resolveTo([{ id: 'ada', ownerUid: 'owner', name: 'Ada', createdAt: new Date(), updatedAt: new Date() }]);
-    const router = jasmine.createSpyObj('router', ['navigateByUrl']);
-    router.navigateByUrl.and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [DominionComponent],
       providers: [
         { provide: AuthService, useValue: { user, ready: Promise.resolve() } },
         { provide: GameRecordsService, useValue: records },
         { provide: PlayersService, useValue: players },
-        { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: {} },
+        provideRouter([]),
       ],
     }).compileComponents();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     fixture = TestBed.createComponent(DominionComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -76,7 +74,6 @@ describe('DominionComponent', () => {
     component.updateScore(1, 'gardens', 1);
     component.updateScore(1, 'deckSize', 0);
     await component.saveGame();
-    expect(component.currentPlayer()).toBe(1);
     expect(component.error()).toContain('invalid');
     component.updateScore(1, 'deckSize', 10);
     component.updateScore(1, 'estates', 1.5);
@@ -87,16 +84,15 @@ describe('DominionComponent', () => {
   it('keeps invalid input isolated by player and identifies the field when saving', async () => {
     component.updateScore(0, 'estates', null);
     fixture.detectChanges();
-    component.currentPlayer.set(1);
-    fixture.detectChanges();
-    const panels = fixture.nativeElement.querySelectorAll('.score-panel') as NodeListOf<HTMLElement>;
-    expect(panels[0].hidden).toBeTrue();
-    expect(panels[1].querySelector('input')?.value).toBe('0');
+    await fixture.whenStable();
+    const estates = (fixture.nativeElement as HTMLElement).querySelector('.pad tbody tr')!;
+    const [first, second] = Array.from(estates.querySelectorAll('input'));
+    expect(second.value).toBe('0');
+    expect(second.getAttribute('aria-invalid')).toBeNull();
+    expect(first.getAttribute('aria-invalid')).toBe('true');
+    expect(estates.querySelector('.field-error')?.textContent).toBe('Player 1: Enter a whole number from 0 to 999.');
     await component.saveGame();
-    fixture.detectChanges();
-    expect(component.currentPlayer()).toBe(0);
-    expect(panels[0].querySelector('input')?.getAttribute('aria-invalid')).toBe('true');
-    expect(panels[0].textContent).toContain('Enter a whole number');
+    expect(records.saveDominionGame).not.toHaveBeenCalled();
   });
 
   it('rejects duplicate players and empty names', async () => {
@@ -175,10 +171,8 @@ describe('DominionComponent', () => {
     }
   });
 
-  it('prevents selecting a saved player twice and restores a temporary name', () => {
+  it('selects a saved player and restores a temporary name', () => {
     component.selectSavedPlayer(0, 'ada');
-    expect(component.selectedByAnotherPlayer(1, 'ada')).toBeTrue();
-    expect(component.selectedByAnotherPlayer(0, 'ada')).toBeFalse();
     component.selectSavedPlayer(0, '');
     expect(component.playerIds()[0]).toBeNull();
     expect(component.playerNames()[0]).toBe('Player 1');

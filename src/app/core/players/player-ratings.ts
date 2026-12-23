@@ -1,3 +1,4 @@
+import { gameTotals } from '../games/game-outcome';
 import { GameSlug, SavedGame } from '../games/game-records.service';
 
 export const STARTING_RATING = 1000;
@@ -6,12 +7,6 @@ const K_FACTOR = 32;
 export interface PlayerRatings {
   overall: number;
   games: Partial<Record<GameSlug, number>>;
-}
-
-function totalsFor(game: SavedGame): number[] {
-  return game.gameSlug === 'lost-cities'
-    ? [game.totals.player1, game.totals.player2]
-    : game.totals;
 }
 
 function tieBreak(game: SavedGame, left: number, right: number): number {
@@ -88,7 +83,7 @@ export function calculatePlayerRatings(games: SavedGame[]): Map<string, PlayerRa
   for (const game of chronological) {
     const ids = game.playerIds;
     if (!ids?.some(Boolean) || game.playerNames.length < 2) continue;
-    const totals = totalsFor(game);
+    const totals = gameTotals(game);
     const linked = ids.filter((id): id is string => !!id);
     if (ids.length !== game.playerNames.length || new Set(linked).size !== linked.length
       || totals.length !== ids.length || !totals.every(Number.isFinite)) {

@@ -1,11 +1,10 @@
 @if (!isLoginPage()) {
-  <header class="app-bar" [class.authenticated]="!!auth.user()">
+  <header class="app-bar" [class.authenticated]="!!auth.user()" [class.on-sheet]="isScoreSheet()">
     <a class="brand" routerLink="/games" (click)="closeMenu()"><img src="logo.svg" alt="" width="36" height="36"> GameRecordHub</a>
     <button #menuButton class="menu-toggle" type="button" aria-controls="header-menu" [attr.aria-expanded]="menuOpen()"
       [attr.aria-label]="(menuOpen() ? 'Close menu' : 'Open menu') | translate" (click)="menuOpen.set(!menuOpen())">
       <span aria-hidden="true">{{ menuOpen() ? '×' : '☰' }}</span>
     </button>
-    <div id="header-menu" class="header-menu" [class.open]="menuOpen()">
     <nav [attr.aria-label]="'Main navigation' | translate">
       <a routerLink="/games" routerLinkActive="active" (click)="closeMenu()">{{ 'Games' | translate }}</a>
       @if (auth.user()) {
@@ -16,6 +15,7 @@
         <a routerLink="/admin" routerLinkActive="active" (click)="closeMenu()">{{ 'Admin' | translate }}</a>
       }
     </nav>
+    <div id="header-menu" class="header-menu" [class.open]="menuOpen()">
     <div class="account">
       @if (auth.user(); as user) {
         <span class="user-name">{{ user.displayName || 'Player' }}</span>
@@ -32,17 +32,23 @@
 <main [class.app-content]="!isLoginPage()">
   <router-outlet />
 </main>
-<footer class="site-footer">
+<footer class="site-footer" [class.above-nav]="auth.user() && !isScoreSheet()">
   <div class="footer-content">
-    <section>
-      <h2>{{ 'Game rights' | translate }}</h2>
+    <div class="footer-brand">
+      <strong><img src="logo.svg" alt="" width="32" height="32"> GameRecordHub</strong>
+      <p>{{ 'Score sheets and game history for board game nights.' | translate }}</p>
+    </div>
+    <nav [attr.aria-label]="'Footer' | translate">
+      <a routerLink="/games">{{ 'Games' | translate }}</a>
+      @if (auth.user()) {
+        <a routerLink="/history">{{ 'History' | translate }}</a>
+        <a routerLink="/players">{{ 'Players' | translate }}</a>
+      }
+      <a routerLink="/feedback">{{ 'Send feedback' | translate }}</a>
+    </nav>
+    <div class="footer-legal">
       <p>{{ 'Game names, trademarks, and intellectual property belong to their respective owners. GameRecordHub is an independent, unofficial project and has not been paid by the game publishers.' | translate }}</p>
-    </section>
-    <section>
-      <h2>{{ 'Contact and feedback' | translate }}</h2>
-      <p>{{ 'Created by' | translate }} <strong>Maxime Chaussé</strong></p>
-      <p>{{ 'Questions, feedback, or bug reports?' | translate }}</p>
-      <a href="mailto:maxime.chausse.1@gmail.com">maxime.chausse.1&#64;gmail.com</a>
-    </section>
+      <p>© {{ year }} GameRecordHub · {{ 'Created by' | translate }} Maxime Chaussé</p>
+    </div>
   </div>
 </footer>

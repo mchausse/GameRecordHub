@@ -10,15 +10,15 @@ const games = [
 ] as const;
 
 async function enterScores(page: Page, slug: typeof games[number]['slug'], count: number) {
-  const inputs = page.locator('.castle-grid input');
-  await inputs.nth(0).fill(slug === 'azul' ? '8' : '10');
-  if (slug === 'azul') await inputs.nth(1).fill('1');
-  else if (count > 1) await page.locator('.extras input').fill('2');
-
+  const row = (index: number) => page.locator('.pad tbody tr').nth(index).locator('input');
+  await row(0).nth(0).fill(slug === 'azul' ? '8' : '10');
+  if (slug === 'azul') await row(1).nth(0).fill('1');
   if (count > 1) {
-    await page.locator('.player-tabs button').nth(1).click();
-    await inputs.nth(0).fill('10');
-    if (slug !== 'azul') await page.locator('.extras input').fill('1');
+    await row(0).nth(1).fill('10');
+    if (slug !== 'azul') {
+      await row(6).nth(0).fill('2');
+      await row(6).nth(1).fill('1');
+    }
   }
 }
 
@@ -27,15 +27,16 @@ for (const game of games) {
     test(`${game.name}: scores and resolves ties with ${count} players`, async ({ page }) => {
       await page.goto(`/games/${game.slug}`);
       await page.locator('.setup select').selectOption({ label: `${count} players` });
-      await expect(page.locator('.player-tabs button')).toHaveCount(count);
-      await expect(page.locator('.castle-grid input')).toHaveCount(game.fields);
+      await expect(page.locator('.pad tfoot td')).toHaveCount(count);
+      const tieRows = game.slug !== 'azul' && count > 1 ? 1 : 0;
+      await expect(page.locator('.pad tbody tr')).toHaveCount(game.fields + tieRows);
       await enterScores(page, game.slug, count);
 
-      await expect(page.locator('.player-tabs button').first()).toContainText('10');
+      await expect(page.locator('.pad tfoot td').first()).toHaveText('10');
       await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
-      if (count > 1) await expect(page.locator('.player-tabs button').nth(1)).toContainText('10');
+      if (count > 1) await expect(page.locator('.pad tfoot td').nth(1)).toHaveText('10');
 
-      const input = page.locator('.castle-grid input').first();
+      const input = page.locator('.pad tbody input').first();
       await input.fill('-1');
       await expect(page.locator('.complete-bar')).toContainText('Correct the invalid score fields.');
     });

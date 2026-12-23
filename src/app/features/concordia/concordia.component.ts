@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -9,7 +9,10 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import {
   ConcordiaCategory, ConcordiaManualScore, ConcordiaMode, God, Good, GOODS,
   concordiaBreakdown, concordiaManualTotal, concordiaTotal, determineConcordiaWinner,
@@ -18,7 +21,7 @@ import {
 
 @Component({
   selector: 'app-concordia',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './concordia.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concordia.component.scss',
@@ -26,11 +29,22 @@ import {
 export class ConcordiaComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly goods = GOODS;
   readonly gods: God[] = ['vesta', 'jupiter', 'saturnus', 'mercurius', 'mars'];
+  readonly fields = [
+    { key: 'coins', label: 'Coins (sestertii)', max: 9999 },
+    { key: 'provinces', label: 'Provinces with houses', max: 12 },
+    { key: 'colonists', label: 'Colonists on the board', max: 6 },
+  ] as const;
+  readonly goodGroups = [
+    { key: 'goods', label: 'Goods', max: 12 },
+    { key: 'houses', label: 'Houses', max: 15 },
+    { key: 'specialists', label: 'Minerva values', max: 65 },
+  ] as const;
   readonly categories: ConcordiaCategory[] = ['vesta', 'jupiter', 'saturnus', 'mercurius', 'mars', 'minerva'];
   readonly playerCount = signal(2);
   readonly playerNames = signal(Array.from({ length: 5 }, (_, i) => `Player ${i + 1}`));
@@ -39,18 +53,17 @@ export class ConcordiaComponent implements OnInit {
   readonly manualScores = signal(Array.from({ length: 5 }, emptyConcordiaManualScore));
   readonly scoringMode = signal<ConcordiaMode>('calculated');
   readonly savedPlayers = signal<SavedPlayer[]>([]);
-  readonly currentPlayer = signal(0);
   readonly concordiaHolder = signal<number | null>(null);
   readonly praefectusHolder = signal<number | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/concordia', {
+    const restored = keepThroughSignIn('/games/concordia', {
       playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-      manualScores: this.manualScores, scoringMode: this.scoringMode, currentPlayer: this.currentPlayer,
-      concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
+      manualScores: this.manualScores, scoringMode: this.scoringMode, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
     });
+    if (!restored) this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -76,36 +89,31 @@ export class ConcordiaComponent implements OnInit {
 
   updatePlayerCount(count: number): void {
     this.playerCount.set(Number(count));
-    if (this.currentPlayer() >= count) this.currentPlayer.set(count - 1);
     if (this.concordiaHolder() !== null && this.concordiaHolder()! >= count) this.concordiaHolder.set(null);
     if (this.praefectusHolder() !== null && this.praefectusHolder()! >= count) this.praefectusHolder.set(null);
   }
   updateName(index: number, name: string): void {
     this.playerNames.update((names) => names.map((value, i) => i === index ? name : value));
   }
-  selectSavedPlayer(index: number, id: string): void {
-    this.playerIds.update((ids) => ids.map((value, i) => i === index ? id || null : value));
-    this.updateName(index, this.savedPlayers().find((player) => player.id === id)?.name ?? `Player ${index + 1}`);
+  selectSavedPlayer(index: number, playerId: string): void {
+    selectPlayer(this, this.playerNames, index, playerId);
   }
-  selectedByAnotherPlayer(index: number, id: string): boolean {
-    return this.playerIds().slice(0, this.playerCount()).some((value, i) => i !== index && value === id);
-  }
-  updateField(field: 'coins' | 'provinces' | 'colonists', value: number): void {
+  updateField(player: number, field: 'coins' | 'provinces' | 'colonists', value: number): void {
     const limits = { coins: 9999, provinces: 12, colonists: 6 };
-    this.scores.update((scores) => scores.map((score, i) => i === this.currentPlayer()
+    this.scores.update((scores) => scores.map((score, i) => i === player
       ? { ...score, [field]: this.normalize(value, limits[field]) } : score));
   }
-  updateGood(field: 'goods' | 'houses' | 'specialists', good: Good, value: number): void {
+  updateGood(player: number, field: 'goods' | 'houses' | 'specialists', good: Good, value: number): void {
     const limits = { goods: 12, houses: 15, specialists: 65 };
-    this.scores.update((scores) => scores.map((score, i) => i === this.currentPlayer()
+    this.scores.update((scores) => scores.map((score, i) => i === player
       ? { ...score, [field]: { ...score[field], [good]: this.normalize(value, limits[field]) } } : score));
   }
-  updateCards(god: God, value: number): void {
-    this.scores.update((scores) => scores.map((score, i) => i === this.currentPlayer()
+  updateCards(player: number, god: God, value: number): void {
+    this.scores.update((scores) => scores.map((score, i) => i === player
       ? { ...score, cards: { ...score.cards, [god]: this.normalize(value, 65) } } : score));
   }
-  updateManual(category: ConcordiaCategory, value: number): void {
-    this.manualScores.update((scores) => scores.map((score, i) => i === this.currentPlayer()
+  updateManual(player: number, category: ConcordiaCategory, value: number): void {
+    this.manualScores.update((scores) => scores.map((score, i) => i === player
       ? { ...score, [category]: this.normalize(value, 9999) } : score));
   }
   playerTotal(index: number): number {
@@ -113,10 +121,10 @@ export class ConcordiaComponent implements OnInit {
       ? concordiaTotal(this.scores()[index], this.concordiaHolder() === index)
       : concordiaManualTotal(this.manualScores()[index], this.concordiaHolder() === index);
   }
-  categoryTotal(category: ConcordiaCategory): number {
+  categoryTotal(player: number, category: ConcordiaCategory): number {
     return this.scoringMode() === 'calculated'
-      ? concordiaBreakdown(this.scores()[this.currentPlayer()], false)[category]
-      : this.manualScores()[this.currentPlayer()][category];
+      ? concordiaBreakdown(this.scores()[player], false)[category]
+      : this.manualScores()[player][category];
   }
   winnerName(): string | null {
     const holder = this.praefectusHolder();

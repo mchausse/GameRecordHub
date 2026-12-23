@@ -228,6 +228,27 @@ retention, and GA4 settings before enabling collection; this setup alone does
 not establish legal compliance. Analytics blockers and unsupported browsers
 can prevent collection.
 
+### Feedback email
+
+The `/feedback` page calls the `sendFeedback` function, which emails the message
+through Gmail. Guests can use it. It allows 5 messages an hour per sender and 30
+in total, and does not store them. QA has no functions, so it cannot deliver messages.
+
+Before deploying production:
+
+1. Turn on 2-Step Verification for the Gmail account and create an app password
+   at <https://myaccount.google.com/apppasswords>. Never commit it.
+2. Save it as a secret; the command asks for the value:
+
+   ```bash
+   npx -y firebase-tools@latest functions:secrets:set FEEDBACK_SMTP_PASSWORD --project gamerecordhub-ce47c
+   ```
+
+3. Set `FEEDBACK_EMAIL` to that Gmail address in the ignored
+   `functions/.env.gamerecordhub-ce47c` file, or enter it when the deployment asks.
+
+Deploy the function before Hosting, so the page never appears without it.
+
 Deploy with `npm run deploy` or `npm run deploy:qa`, which run Angular and
 Functions tests and the appropriate production build first. The Functions
 dependencies currently have moderate transitive npm audit findings; review

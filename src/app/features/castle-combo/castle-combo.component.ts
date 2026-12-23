@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -9,7 +9,10 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import {
   CastleComboPlayerScore,
   castleComboTotal,
@@ -19,18 +22,20 @@ import {
 
 @Component({
   selector: 'app-castle-combo',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './castle-combo.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './castle-combo.component.scss',
 })
 export class CastleComboComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
 
+  /** The nine cards of the 3 × 3 castle, row by row. */
+  readonly cards = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   readonly playerCount = signal(2);
   readonly playerNames = signal(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
   readonly playerIds = signal<Array<string | null>>([null, null, null, null]);
@@ -38,14 +43,14 @@ export class CastleComboComponent implements OnInit {
     Array.from({ length: 4 }, () => emptyCastleComboScore()),
   );
   readonly savedPlayers = signal<SavedPlayer[]>([]);
-  readonly currentPlayer = signal(0);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/castle-combo', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores, currentPlayer: this.currentPlayer,
+    const restored = keepThroughSignIn('/games/castle-combo', {
+      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
     });
+    if (!restored) this.table.seat(this, 1, 4, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -71,9 +76,7 @@ export class CastleComboComponent implements OnInit {
   }
 
   updatePlayerCount(value: number): void {
-    const count = Number(value);
-    this.playerCount.set(count);
-    if (this.currentPlayer() >= count) this.currentPlayer.set(count - 1);
+    this.playerCount.set(Number(value));
   }
 
   updateName(index: number, value: string): void {
@@ -83,15 +86,7 @@ export class CastleComboComponent implements OnInit {
   }
 
   selectSavedPlayer(index: number, playerId: string): void {
-    const ids = [...this.playerIds()];
-    ids[index] = playerId || null;
-    this.playerIds.set(ids);
-    const player = this.savedPlayers().find((saved) => saved.id === playerId);
-    this.updateName(index, player?.name ?? `Player ${index + 1}`);
-  }
-
-  selectedByAnotherPlayer(index: number, playerId: string): boolean {
-    return this.playerIds().some((selectedId, selectedIndex) => selectedIndex !== index && selectedId === playerId);
+    selectPlayer(this, this.playerNames, index, playerId);
   }
 
   updateCardScore(playerIndex: number, cardIndex: number, value: number): void {

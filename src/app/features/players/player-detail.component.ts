@@ -9,16 +9,13 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { calculatePlayerRatings, PlayerRatings, STARTING_RATING } from '../../core/players/player-ratings';
 import { gamesForPlayer, statsForPlayer } from '../../core/players/player-stats';
 import { PlayersService } from '../../core/players/players.service';
-
-const GAME_NAMES: Record<GameSlug, string> = {
-  'lost-cities': 'Lost Cities', 'sea-salt-paper': 'Sea Salt & Paper', 'castle-combo': 'Castle Combo',
-  concordia: 'Concordia', 'castles-of-burgundy': 'The Castles of Burgundy', dominion: 'Dominion',
-  azul: 'Azul', harmonies: 'Harmonies', wingspan: 'Wingspan', 'clank-catacombs': 'Clank! Catacombs',
-};
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName } from '../../shared/games';
+import { PlayerInitialComponent } from '../../shared/player-initial.component';
 
 @Component({
   selector: 'app-player-detail',
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, GameIconComponent, PlayerInitialComponent, RouterLink, TranslatePipe],
   templateUrl: './player-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-detail.component.scss',
@@ -40,7 +37,7 @@ export class PlayerDetailComponent implements OnInit {
   readonly gameRatings = computed(() => {
     const ratings = this.ratings()?.games ?? {};
     return (Object.keys(ratings) as GameSlug[])
-      .map((slug) => ({ slug, name: GAME_NAMES[slug], rating: Math.round(ratings[slug]!) }))
+      .map((slug) => ({ slug, name: gameName(slug), rating: Math.round(ratings[slug]!) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   });
   draftName = '';
@@ -85,7 +82,7 @@ export class PlayerDetailComponent implements OnInit {
   }
 
   gameName(game: SavedGame): string {
-    return GAME_NAMES[game.gameSlug];
+    return gameName(game.gameSlug);
   }
 
   playerIndex(game: SavedGame): number {
