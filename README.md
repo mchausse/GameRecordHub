@@ -28,6 +28,8 @@ Set `QA_BASE_URL` to target a different QA Hosting channel. In GitHub, configure
 the `QA` environment with `FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_QA`,
 `QA_E2E_EMAIL`, and `QA_E2E_PASSWORD` secrets. The `QA deployment and end-to-end
 tests` workflow deploys QA manually and then executes Playwright against that URL.
+It deploys Hosting and Firestore rules only, so sign-in providers must already be
+set up with `npm run deploy:qa`.
 
 One-time Firebase setup:
 
