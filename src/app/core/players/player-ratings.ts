@@ -1,3 +1,4 @@
+import { SUPREMACY } from '../../features/score-sheets/score-sheets.models';
 import { gameTotals } from '../games/game-outcome';
 import { GameSlug, SavedGame } from '../games/game-records.service';
 
@@ -14,6 +15,7 @@ function tieBreak(game: SavedGame, left: number, right: number): number {
     case 'lost-cities':
     case 'skyjo':
     case 'scattergories':
+    case 'flip-7':
       return 0;
     case 'sea-salt-paper': {
       const last = game.roundScores.at(-1);
@@ -63,7 +65,9 @@ function applyGame(
       if (i === j) continue;
       const opponent = ids[j] ? (ratings.get(ids[j]!) ?? STARTING_RATING) : STARTING_RATING;
       const difference = totals[i] - totals[j];
-      const lead = game.gameSlug === 'skyjo' ? -difference : game.gameSlug === 'zenith' ? 0 : difference;
+      const outright = game.gameSlug === 'zenith'
+        || (game.gameSlug === '7-wonders-duel' && game.scores.some((score) => score.tieBreak >= SUPREMACY));
+      const lead = outright ? 0 : game.gameSlug === 'skyjo' ? -difference : difference;
       const comparison = lead || tieBreak(game, i, j);
       if (!Number.isFinite(comparison)) throw new Error(`Invalid saved game tie-break: ${game.id}`);
       const result = Math.sign(comparison);

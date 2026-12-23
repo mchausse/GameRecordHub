@@ -63,6 +63,13 @@ describe('Base-game score sheets', () => {
     ['catan', [2, 2, 1, 1, 1, 1], 11],
     ['mlem', [12, 20, 14, 2, 3, 3, 4], 73],
     ['dice-hospital', [60, 4, 3, 2, 7], 58],
+    ['ticket-to-ride', [60, 40, 8, 1, 4], 102],
+    ['carcassonne', [60, 4, 5, 6, 3], 84],
+    ['terraforming-mars', [35, 2, 7, 5, 8, 20, 12], 85],
+    ['dune-imperium-uprising', [10, 1, 2, 3, 4, 1], 10],
+    ['everdell', [30, 5, 8, 4, 9, 3, 2], 56],
+    ['7-wonders', [9, 2, 8, 10, 12, 4, 6, 3, 1, 2], 62],
+    ['7-wonders-duel', [12, 6, 4, 5, 9, 7, 5, 10, 0], 51],
   ];
   for (const [slug, values, total] of totals) {
     it(`calculates a ${slug} total`, () => {
@@ -90,6 +97,20 @@ describe('Base-game score sheets', () => {
     ['mlem', 'nothing', [10, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 0, 0, 0], null],
     ['dice-hospital', 'fewest patients left', [20, 0, 0, 3, 18], [20, 0, 0, 2, 2], 1],
     ['dice-hospital', 'highest dice', [20, 0, 0, 2, 5], [20, 0, 0, 2, 6], 1],
+    ['ticket-to-ride', 'completed tickets', [20, 0, 0, 1, 1], [30, 0, 0, 0, 2], 1],
+    ['ticket-to-ride', 'the longest path', [30, 0, 0, 0, 2], [20, 0, 0, 1, 2], 1],
+    ['ticket-to-ride', 'nothing after both', [20, 0, 0, 1, 2], [20, 0, 0, 1, 2], null],
+    ['carcassonne', 'nothing', [10, 0, 0, 0, 1], [13, 0, 0, 0, 0], null],
+    ['terraforming-mars', 'MegaCredits', [20, 0, 0, 0, 0, 0, 5], [20, 0, 0, 0, 0, 0, 6], 1],
+    ['ark-nova', 'supported projects', [79, 18, 3], [73, 20, 4], 1],
+    ['dune-imperium-uprising', 'spice first', [10, 1, 99, 99, 99, 1], [10, 2, 0, 0, 0, 0], 1],
+    ['dune-imperium-uprising', 'troops before the last Reveal turn', [10, 1, 1, 1, 1, 1], [10, 1, 1, 1, 2, 0], 1],
+    ['dune-imperium-uprising', 'the last Reveal turn', [10, 1, 1, 1, 1, 0], [10, 1, 1, 1, 1, 1], 1],
+    ['everdell', 'events before resources', [10, 0, 0, 0, 0, 1, 99], [10, 0, 0, 0, 0, 2, 0], 1],
+    ['everdell', 'resources', [10, 0, 0, 0, 0, 1, 1], [10, 0, 0, 0, 0, 1, 2], 1],
+    ['7-wonders', 'coins', [2, 0, 3, 0, 0, 0, 0, 0, 0, 0], [2, 0, 5, 0, 0, 0, 0, 0, 0, 0], 1],
+    ['7-wonders-duel', 'civilian cards', [4, 6, 0, 0, 0, 0, 0, 0, 0], [5, 5, 0, 0, 0, 0, 0, 0, 0], 1],
+    ['7-wonders-duel', 'nothing after civilian cards', [5, 0, 5, 0, 0, 0, 0, 0, 0], [5, 5, 0, 0, 0, 0, 0, 0, 0], null],
     ['catan', 'the last turn', [5, 2, 1, 0, 0, 0], [3, 3, 1, 0, 0, 1], 1],
   ];
   for (const [slug, reason, first, second, winner] of ties) {
@@ -118,6 +139,34 @@ describe('Base-game score sheets', () => {
     expect(scoreSheetIssue('catan', [catan(2, 3, 0, 1, 0, 1), low, low])).toBeNull();
     expect(scoreSheetIssue('catan', [catan(2, 3, 0, 1, 0, 1), catan(1, 0, 0, 1, 0, 0), low])?.key).toContain('invalid');
     expect(scoreSheetIssue('catan-duel', [computed('catan-duel', [3, 2, 0, 0, 0, 1]), computed('catan-duel', [2, 0, 0, 0, 0, 0])])).toBeNull();
+  });
+
+  it('matches the Ark Nova board and the examples of its rulebook', () => {
+    // Appeal needed for 0 points at each number of conservation points.
+    for (const [conservation, target] of [[0, 114], [10, 94], [16, 76], [18, 70], [20, 64], [35, 19]]) {
+      expect(scoreSheetTotal('ark-nova', computed('ark-nova', [target, conservation, 0]))).withContext(String(conservation)).toBe(0);
+    }
+    expect(scoreSheetTotal('ark-nova', computed('ark-nova', [72, 16, 0]))).toBe(-4);
+    expect(scoreSheetTotal('ark-nova', computed('ark-nova', [79, 18, 0]))).toBe(9);
+  });
+
+  it('scores 7 Wonders science by symbol and by set, and coins in threes', () => {
+    const wonders = (coins: number, ...symbols: number[]) =>
+      scoreSheetTotal('7-wonders', computed('7-wonders', [0, 0, coins, 0, 0, 0, 0, ...symbols]));
+    expect(wonders(0, 3, 0, 0)).toBe(9);
+    expect(wonders(0, 1, 1, 1)).toBe(10);
+    expect(wonders(0, 2, 2, 3)).toBe(31);
+    expect([0, 2, 3, 8].map((coins) => wonders(coins, 0, 0, 0))).toEqual([0, 0, 1, 2]);
+  });
+
+  it('lets a 7 Wonders Duel supremacy win with fewer points', () => {
+    const duel = (...values: number[]) => computed('7-wonders-duel', values);
+    const ahead = duel(30, 0, 0, 0, 0, 0, 10, 0, 0);
+    const supremacy = duel(0, 0, 0, 0, 0, 0, 0, 0, 1);
+    expect(scoreSheetWinner('7-wonders-duel', [ahead, supremacy])).toBe(1);
+    expect(scoreSheetWinner('7-wonders-duel', [supremacy, ahead])).toBe(0);
+    expect(scoreSheetIssue('7-wonders-duel', [supremacy, supremacy])?.key).toContain('invalid');
+    expect(validScoreSheetScore('7-wonders-duel', duel(0, 0, 0, 0, 0, 0, 3, 0, 0))).toBeFalse();
   });
 
   it('allows at most three Targi rows', () => {

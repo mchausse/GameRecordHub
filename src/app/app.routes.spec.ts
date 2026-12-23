@@ -23,10 +23,12 @@ describe('game routes', () => {
     { path: 'games/clank-catacombs', component: ScoreSheetsComponent },
     { path: 'games/harmonies', component: ScoreSheetsComponent },
     { path: 'games/wingspan', component: ScoreSheetsComponent },
-    ...['targi', 'its-a-wonderful-world', 'hansa-teutonica', 'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital']
+    ...['targi', 'its-a-wonderful-world', 'hansa-teutonica', 'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
+      'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova', 'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel']
       .map((slug) => ({ path: `games/${slug}`, component: ScoreSheetsComponent })),
     { path: 'games/skyjo', component: RoundSheetsComponent },
     { path: 'games/scattergories', component: RoundSheetsComponent },
+    { path: 'games/flip-7', component: RoundSheetsComponent },
     { path: 'games/castle-combo', component: CastleComboComponent },
     { path: 'games/concordia', component: ConcordiaComponent },
     { path: 'games/lost-cities', component: LostCitiesComponent },

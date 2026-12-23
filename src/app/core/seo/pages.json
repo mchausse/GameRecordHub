@@ -126,6 +126,60 @@
       "name": "Skyjo",
       "title": "Skyjo Score Calculator | GameRecordHub",
       "description": "Track Skyjo rounds, doubled penalties and totals for two to eight players."
+    },
+    {
+      "path": "/games/ticket-to-ride",
+      "name": "Ticket to Ride",
+      "title": "Ticket to Ride Score Calculator | GameRecordHub",
+      "description": "Calculate Ticket to Ride scores with completed and failed tickets and the longest path for two to five players."
+    },
+    {
+      "path": "/games/carcassonne",
+      "name": "Carcassonne",
+      "title": "Carcassonne Score Calculator | GameRecordHub",
+      "description": "Calculate Carcassonne final scores from roads, cities, monasteries and fields for two to five players."
+    },
+    {
+      "path": "/games/terraforming-mars",
+      "name": "Terraforming Mars",
+      "title": "Terraforming Mars Score Calculator | GameRecordHub",
+      "description": "Calculate Terraforming Mars scores with milestones, awards, greenery, cities and cards for one to five players."
+    },
+    {
+      "path": "/games/ark-nova",
+      "name": "Ark Nova",
+      "title": "Ark Nova Score Calculator | GameRecordHub",
+      "description": "Calculate Ark Nova victory points from appeal and conservation for one to four players."
+    },
+    {
+      "path": "/games/dune-imperium-uprising",
+      "name": "Dune: Imperium – Uprising",
+      "title": "Dune: Imperium – Uprising Score Calculator | GameRecordHub",
+      "description": "Record Dune: Imperium – Uprising victory points and tie-breaks for one to four players."
+    },
+    {
+      "path": "/games/everdell",
+      "name": "Everdell",
+      "title": "Everdell Score Calculator | GameRecordHub",
+      "description": "Calculate Everdell scores from cards, point tokens, journeys and events for one to four players."
+    },
+    {
+      "path": "/games/7-wonders",
+      "name": "7 Wonders",
+      "title": "7 Wonders Score Calculator | GameRecordHub",
+      "description": "Calculate 7 Wonders scores, including science symbols, military and coins, for three to seven players."
+    },
+    {
+      "path": "/games/7-wonders-duel",
+      "name": "7 Wonders Duel",
+      "title": "7 Wonders Duel Score Calculator | GameRecordHub",
+      "description": "Calculate 7 Wonders Duel scores or record a military or scientific supremacy for two players."
+    },
+    {
+      "path": "/games/flip-7",
+      "name": "Flip 7",
+      "title": "Flip 7 Score Calculator | GameRecordHub",
+      "description": "Track Flip 7 round scores and the race to 200 points for three to eight players."
     }
   ]
 }

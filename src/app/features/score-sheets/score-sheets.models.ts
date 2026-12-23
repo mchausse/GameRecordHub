@@ -1,5 +1,7 @@
 export type ScoreSheetSlug = 'azul' | 'harmonies' | 'wingspan' | 'clank-catacombs'
-  | 'targi' | 'its-a-wonderful-world' | 'hansa-teutonica' | 'zenith' | 'catan-duel' | 'catan' | 'mlem' | 'dice-hospital';
+  | 'targi' | 'its-a-wonderful-world' | 'hansa-teutonica' | 'zenith' | 'catan-duel' | 'catan' | 'mlem' | 'dice-hospital'
+  | 'ticket-to-ride' | 'carcassonne' | 'terraforming-mars' | 'ark-nova' | 'dune-imperium-uprising' | 'everdell'
+  | '7-wonders' | '7-wonders-duel';
 export type ClankOutcome = 'escaped' | 'rescued' | 'lost';
 
 export interface ScoreSheetField {
@@ -14,6 +16,8 @@ export interface ScoreSheetField {
   hint?: string;
   /** Only one player can have it, so it is a checkbox worth 0 or 1. */
   unique?: boolean;
+  /** A checkbox worth 0 or 1 that several players can have. */
+  shared?: boolean;
   /** Scores nothing and only breaks ties. */
   tieOnly?: boolean;
 }
@@ -37,6 +41,21 @@ export interface ScoreSheetDefinition {
   target?: number;
   /** The tie-break is 1 for the player who met a victory condition, whatever the totals are. */
   suddenVictory?: boolean;
+  /** One player can win outright whatever the totals are, which adds SUPREMACY to their tie-break. */
+  supremacy?: boolean;
+}
+
+/** Above every other tie-break of the games that can be won outright. */
+export const SUPREMACY = 1000;
+
+/** Ark Nova: the appeal that this many conservation points replace. */
+function conservationAppeal(points: number): number {
+  return points * 2 + Math.max(0, points - 10);
+}
+
+/** 7 Wonders: each symbol scores the square of its count, and each set of three different ones 7 points. */
+function sciencePoints(symbols: readonly number[]): number {
+  return symbols.reduce((sum, count) => sum + count * count, 7 * Math.min(...symbols));
 }
 
 const HANSA_MARKERS = [0, 1, 3, 3, 6, 6, 10, 10, 15, 15, 21];
@@ -210,6 +229,128 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
     note: 'The score track includes discharged patients and empty hospital bonuses. Tied scores are decided by the fewest patients left, then by the highest total on their dice. In solo games, include medical reports in the score track.',
     tieBreak: (values) => (12 - values[3]) * 100 + values[4],
   },
+  'ticket-to-ride': {
+    name: 'Ticket to Ride', minPlayers: 2, maxPlayers: 5,
+    rulesUrl: 'https://cdn.svc.asmodee.net/production-daysofwonder/uploads/2024/07/7201-T2R-Rules-EN-20240423_LOWRES.pdf',
+    fields: [
+      { label: 'Route points', max: 999, multiplier: 1 },
+      { label: 'Completed ticket points', max: 999, multiplier: 1 },
+      { label: 'Failed ticket points', max: 999, multiplier: -1, hint: 'Subtracted from the total.' },
+      { label: 'Longest path', max: 1, multiplier: 10, shared: true },
+      { label: 'Completed tickets', max: 99, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Every player tied for the longest path gets its 10 points. Tied scores are decided by the most completed tickets, then by the longest path.',
+    tieBreak: (values) => values[4] * 2 + values[3],
+  },
+  carcassonne: {
+    name: 'Carcassonne', minPlayers: 2, maxPlayers: 5,
+    rulesUrl: 'https://en.doc.boardgamearena.com/Gamehelpcarcassonne',
+    fields: [
+      { label: 'Score track before final scoring', max: 999, multiplier: 1 },
+      { label: 'Unfinished road points', max: 999, multiplier: 1 },
+      { label: 'Unfinished city points', max: 999, multiplier: 1 },
+      { label: 'Unfinished monastery points', max: 999, multiplier: 1 },
+      { label: 'Completed cities next to your fields', max: 99, multiplier: 3 },
+    ],
+    note: 'Unfinished features score 1 point per tile, plus 1 per coat of arms in a city and 1 per tile around a monastery. Count a city once for each of your fields it touches. Tied players share the victory.',
+    tieBreak: () => 0,
+  },
+  'terraforming-mars': {
+    name: 'Terraforming Mars', minPlayers: 1, maxPlayers: 5,
+    rulesUrl: 'https://rules.dized.com/terraforming-mars/rule/game-end-and-scoring/final-scoring',
+    fields: [
+      { label: 'Terraform rating', max: 999, multiplier: 1 },
+      { label: 'Milestones claimed', max: 3, multiplier: 5 },
+      { label: 'Award points', max: 15, multiplier: 1, hint: '5 for first place, 2 for second' },
+      { label: 'Greenery tiles', max: 99, multiplier: 1 },
+      { label: 'Greenery tiles next to your cities', max: 999, multiplier: 1, hint: 'Count them for each city.' },
+      { label: 'Card points', max: 999, multiplier: 1 },
+      { label: 'MegaCredits left', max: 9999, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Awards give no second place with two players. Card points include resources on cards and negative points. Tied scores are decided by MegaCredits left.',
+    tieBreak: (values) => values[6],
+  },
+  'ark-nova': {
+    name: 'Ark Nova', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://www.feuerland-spiele.de/fileadmin/game/Arche_Nova/Arche_Nova_Rules_EN_Low_2022_01.pdf',
+    fields: [
+      { label: 'Appeal', max: 999, multiplier: 1 },
+      { label: 'Conservation points', max: 99, multiplier: 1, hint: '× 2 up to 10, then × 3' },
+      { label: 'Conservation projects supported', max: 99, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Include the points of your final scoring cards. The total is your appeal above the target of your conservation points, so it can be negative. On boards that print the newer scores, those are 100 points higher. Tied scores are decided by conservation projects supported.',
+    total: (values) => values[0] + conservationAppeal(values[1]) - 114,
+    tieBreak: (values) => values[2],
+  },
+  'dune-imperium-uprising': {
+    name: 'Dune: Imperium – Uprising', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://www.rulespal.com/dune-imperium-uprising/rulebook',
+    fields: [
+      { label: 'Victory points', max: 99, multiplier: 1 },
+      { label: 'Spice left', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Solari left', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Water left', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Troops in the garrison', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Last to take a Reveal turn', max: 1, multiplier: 0, unique: true, tieOnly: true },
+    ],
+    note: 'Include points from Endgame Intrigue cards. Tied scores are decided by spice, then Solari, water, troops in the garrison and the latest Reveal turn. Solo scores do not include the Rivals.',
+    tieBreak: (values) => (((values[1] * 100 + values[2]) * 100 + values[3]) * 100 + values[4]) * 2 + values[5],
+  },
+  everdell: {
+    name: 'Everdell', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://rules.dized.com/everdell/rule/player-turn/end-game',
+    fields: [
+      { label: 'Points printed on cards', max: 999, multiplier: 1 },
+      { label: 'Point tokens', max: 999, multiplier: 1 },
+      { label: 'Purple card bonuses', max: 999, multiplier: 1 },
+      { label: 'Journey points', max: 99, multiplier: 1 },
+      { label: 'Event points', max: 999, multiplier: 1 },
+      { label: 'Events achieved', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Resources left', max: 999, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Include point tokens placed on cards. Tied scores are decided by events achieved, then by resources left.',
+    tieBreak: (values) => values[5] * 1000 + values[6],
+  },
+  '7-wonders': {
+    name: '7 Wonders', minPlayers: 3, maxPlayers: 7,
+    rulesUrl: 'https://en.doc.boardgamearena.com/Gamehelpsevenwonders',
+    fields: [
+      { label: 'Military victory points', max: 99, multiplier: 1 },
+      { label: 'Defeat tokens', max: 99, multiplier: -1 },
+      { label: 'Coins left', max: 999, multiplier: 1, hint: '1 point per 3 coins' },
+      { label: 'Wonder points', max: 99, multiplier: 1 },
+      { label: 'Civilian card points', max: 99, multiplier: 1, hint: 'Blue cards' },
+      { label: 'Commercial card points', max: 99, multiplier: 1, hint: 'Yellow cards' },
+      { label: 'Guild card points', max: 99, multiplier: 1, hint: 'Purple cards' },
+      { label: 'Compass symbols', max: 20, multiplier: 1, hint: 'Squared, plus 7 per set of 3 different symbols' },
+      { label: 'Gear symbols', max: 20, multiplier: 1, hint: 'Squared, plus 7 per set of 3 different symbols' },
+      { label: 'Tablet symbols', max: 20, multiplier: 1, hint: 'Squared, plus 7 per set of 3 different symbols' },
+    ],
+    note: 'Count a symbol of your choice as the one that scores the most. Tied scores are decided by coins left.',
+    total: (values) => values[0] - values[1] + Math.floor(values[2] / 3) + values[3] + values[4] + values[5] + values[6]
+      + sciencePoints(values.slice(7)),
+    tieBreak: (values) => values[2],
+  },
+  '7-wonders-duel': {
+    name: '7 Wonders Duel', minPlayers: 2, maxPlayers: 2,
+    rulesUrl: 'https://rulespal.com/7-wonders-duel/rulebook',
+    fields: [
+      { label: 'Civilian card points', max: 99, multiplier: 1, hint: 'Blue cards' },
+      { label: 'Scientific card points', max: 99, multiplier: 1, hint: 'Green cards' },
+      { label: 'Commercial card points', max: 99, multiplier: 1, hint: 'Yellow cards' },
+      { label: 'Guild card points', max: 99, multiplier: 1, hint: 'Purple cards' },
+      { label: 'Wonder points', max: 99, multiplier: 1 },
+      { label: 'Progress token points', max: 99, multiplier: 1 },
+      { label: 'Military points', max: 10, multiplier: 1, hint: '0, 2, 5 or 10' },
+      { label: 'Coins left', max: 999, multiplier: 1, hint: '1 point per 3 coins' },
+      { label: 'Military or scientific supremacy', max: 1, multiplier: 0, unique: true, hint: 'Wins the game whatever the scores are.' },
+    ],
+    note: 'After a supremacy, you can leave the points at 0. Tied scores are decided by civilian card points; if they are level too, the victory is shared.',
+    valid: (values) => [0, 2, 5, 10].includes(values[6]),
+    total: (values) => values.slice(0, 7).reduce((sum, value) => sum + value, Math.floor(values[7] / 3)),
+    tieBreak: (values) => values[8] * SUPREMACY + values[0],
+    supremacy: true,
+  },
 };
 
 export interface ScoreSheetScore {
@@ -262,7 +403,9 @@ export function scoreSheetTotal(slug: ScoreSheetSlug, score: ScoreSheetScore): n
 
 /** Orders two players: positive when the first one did better, 0 when they are tied. */
 export function compareScoreSheets(slug: ScoreSheetSlug, a: ScoreSheetScore, b: ScoreSheetScore): number {
-  return (SCORE_SHEETS[slug].suddenVictory ? 0 : scoreSheetTotal(slug, a) - scoreSheetTotal(slug, b)) || a.tieBreak - b.tieBreak;
+  const { suddenVictory, supremacy } = SCORE_SHEETS[slug];
+  const outright = suddenVictory || (supremacy && Math.max(a.tieBreak, b.tieBreak) >= SUPREMACY);
+  return (outright ? 0 : scoreSheetTotal(slug, a) - scoreSheetTotal(slug, b)) || a.tieBreak - b.tieBreak;
 }
 
 export function scoreSheetWinner(slug: ScoreSheetSlug, scores: ScoreSheetScore[]): number | null {

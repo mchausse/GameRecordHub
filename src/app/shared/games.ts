@@ -147,6 +147,69 @@ export const GAMES: Record<GameSlug, GameInfo> = {
       accent: '#C8453B', accentShape: 'M20 13h8v7h7v8h-7v7h-8v-7h-7v-8h7z',
     },
   },
+  'ticket-to-ride': {
+    name: 'Ticket to Ride', players: '2–5',
+    icon: {
+      tile: '#2F5D8A', shape: 'M8 14h20v-4h10v24H8zM10 37h6v5h-6zM30 37h6v5h-6z',
+      accent: '#F0B83C', accentShape: 'M12 18h6v7h-6zM21 18h6v7h-6zM30 15h5v10h-5z',
+    },
+  },
+  carcassonne: {
+    name: 'Carcassonne', players: '2–5',
+    icon: {
+      tile: '#3E6B3A', shape: 'M24 5a6 6 0 0 1 5 9.500l13 6-4 7-7-2 6 17H27l-3-8-3 8H11l6-17-7 2-4-7 13-6A6 6 0 0 1 24 5z',
+      accent: '#3E6B3A', accentShape: 'M22 9h4v4h-4z',
+    },
+  },
+  'terraforming-mars': {
+    name: 'Terraforming Mars', players: '1–5',
+    icon: {
+      tile: '#A8452E', shape: 'M24 4a20 20 0 1 1 0 40 20 20 0 1 1 0-40z',
+      accent: '#4F8F4B', accentShape: 'M10 20c6-6 12-3 15 0s9 2 13-1c2 8-3 17-13 19-9 0-16-9-15-18z',
+    },
+  },
+  'ark-nova': {
+    name: 'Ark Nova', players: '1–4',
+    icon: {
+      tile: '#2A6F5E', shape: 'M24 22c7 0 13 7 13 13 0 5-5 7-13 7s-13-2-13-7c0-6 6-13 13-13z',
+      accent: '#F0B83C', accentShape: 'M9 17a4 5 0 1 1 0 10 4 5 0 1 1 0-10zM18 7a4 5.500 0 1 1 0 11 4 5.500 0 1 1 0-11zM30 7a4 5.500 0 1 1 0 11 4 5.500 0 1 1 0-11zM39 17a4 5 0 1 1 0 10 4 5 0 1 1 0-10z',
+    },
+  },
+  'dune-imperium-uprising': {
+    name: 'Dune: Imperium – Uprising', players: '1–4',
+    icon: {
+      tile: '#B0642A', shape: 'M4 41c4-10 11-16 20-16 7 0 9 5 20 6v10z',
+      accent: '#F0B83C', accentShape: 'M15 7a7 7 0 1 1 0 14 7 7 0 1 1 0-14zM33 11a4 4 0 1 1 0 8 4 4 0 1 1 0-8z',
+    },
+  },
+  everdell: {
+    name: 'Everdell', players: '1–4',
+    icon: {
+      tile: '#4B6B35', shape: 'M24 4l13 14h-6l9 11H8l9-11h-6z',
+      accent: '#D9972B', accentShape: 'M20 29h8v14h-8z',
+    },
+  },
+  '7-wonders': {
+    name: '7 Wonders', players: '3–7',
+    icon: {
+      tile: '#8A6A22', shape: 'M24 6l19 34H5z',
+      accent: '#F0D48A', accentShape: 'M24 6l19 34H28z',
+    },
+  },
+  '7-wonders-duel': {
+    name: '7 Wonders Duel', players: '2',
+    icon: {
+      tile: '#5A3F7A', shape: 'M15 10l12 30H3z',
+      accent: '#F0B83C', accentShape: 'M33 10l12 30H21z',
+    },
+  },
+  'flip-7': {
+    name: 'Flip 7', players: '3–8',
+    icon: {
+      tile: '#1F7A7A', shape: 'M10 5h28v38H10z',
+      accent: '#F0B83C', accentShape: 'M16 12h17v5l-8 20h-6l8-19H16z',
+    },
+  },
 };
 
 /** Every game, in alphabetical order of its name. */

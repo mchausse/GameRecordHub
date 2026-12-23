@@ -91,6 +91,16 @@ the points on the cards and choose who ended each round: their points double
 when they are positive and not the only lowest score. The lowest total wins once
 a player reaches 100 points, and its leaderboard lists the lowest scores first.
 
+Flip 7 (3-8) is entered round by round too. The highest total wins once a player
+reaches 200 points, and a tie for first place needs another round.
+
+Ticket to Ride (2-5), Carcassonne (2-5), Terraforming Mars (1-5), Ark Nova
+(1-4), Dune: Imperium – Uprising (1-4), Everdell (1-4), 7 Wonders (3-7) and
+7 Wonders Duel (2) use the end-of-game sheet, for the base games. Ark Nova totals
+follow the original rulebook and can be negative; boards with the newer scores
+show 100 points more. 7 Wonders science is calculated from the symbols. In
+7 Wonders Duel, a military or scientific supremacy wins whatever the scores are.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`
@@ -161,6 +171,27 @@ The Firebase project alias is configured in `.firebaserc`.
 npx -y firebase-tools@latest deploy --only auth,firestore:rules
 npm run deploy
 ```
+
+### Deploy production from GitHub
+
+The `Production deployment` workflow runs `npm run deploy` from `main`. Start it
+manually in the Actions tab; merging does not deploy. Each run is listed in the
+repository's deployments. Sign-in providers are not deployed by it.
+
+One-time setup:
+
+1. Create a `production` environment in the GitHub repository settings and limit
+   its deployment branches to `main`.
+2. In the `gamerecordhub-ce47c` Google Cloud project, create a service account for
+   deployments. Start with the Firebase Admin, Service Account User and Secret
+   Manager Admin roles; if a deployment is denied, its log names the missing
+   permission.
+3. Add these secrets to the `production` environment:
+   - `FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_PROD`: the JSON key of that account
+   - `GA4_PROPERTY_ID`, `GA4_REPORTING_SERVICE_ACCOUNT` and `FEEDBACK_EMAIL`: the
+     values in the ignored `functions/.env.gamerecordhub-ce47c` file
+
+`FEEDBACK_SMTP_PASSWORD` stays in Google Secret Manager and is not needed in GitHub.
 
 ## Admin analytics setup
 

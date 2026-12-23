@@ -272,6 +272,27 @@ describe('score sheets with their own rules', () => {
     expect(element.querySelector('.pad .best')?.textContent).toBe('3');
   });
 
+  it('highlights a 7 Wonders Duel supremacy instead of the most points', async () => {
+    const { component, element, update } = await open('7-wonders-duel');
+    component.updateValue(1, 0, 20);
+    await update();
+    expect(element.querySelector('.pad .best')?.textContent).toBe('20');
+    component.updateHolder(0, 8, true);
+    await update();
+    expect(component.result()).toBe('Player 1 wins');
+    expect(Array.from(element.querySelectorAll('.pad .best'), (total) => total.textContent)).toEqual(['0']);
+  });
+
+  it('gives the Ticket to Ride longest path to every tied player', async () => {
+    const { component, element, update } = await open('ticket-to-ride');
+    for (const box of Array.from(element.querySelectorAll<HTMLInputElement>('.pad tbody input[type="checkbox"]'))) box.click();
+    await update();
+    expect(component.totals).toEqual([10, 10]);
+    element.querySelector<HTMLInputElement>('.pad tbody input[type="checkbox"]')!.click();
+    await update();
+    expect(component.totals).toEqual([0, 10]);
+  });
+
   it('clears a zero on focus but keeps other values', async () => {
     const { component, element, update } = await open('hansa-teutonica');
     const input = element.querySelector<HTMLInputElement>('.pad tbody input')!;

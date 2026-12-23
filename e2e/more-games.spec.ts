@@ -38,6 +38,27 @@ const sheets: Sheet[] = [
   { slug: 'dice-hospital', name: 'Dice Hospital', min: 1, max: 4, totals: ['58', '58'],
     first: { 'Score track before final scoring': 60, 'Blood bags left': 4, Fatalities: 3, 'Patients left in the hospital': 2 },
     second: { 'Score track before final scoring': 58, 'Patients left in the hospital': 3 } },
+  { slug: 'ticket-to-ride', name: 'Ticket to Ride', min: 2, max: 5, totals: ['102', '102'],
+    first: { 'Route points': 60, 'Completed ticket points': 40, 'Failed ticket points': 8, 'Longest path': true, 'Completed tickets': 4 },
+    second: { 'Route points': 92, 'Longest path': true, 'Completed tickets': 3 } },
+  { slug: 'carcassonne', name: 'Carcassonne', min: 2, max: 5, totals: ['84', '80'],
+    first: { 'Score track before final scoring': 60, 'Unfinished road points': 4, 'Unfinished city points': 5, 'Unfinished monastery points': 6, 'Completed cities next to your fields': 3 },
+    second: { 'Score track before final scoring': 80 } },
+  { slug: 'terraforming-mars', name: 'Terraforming Mars', min: 1, max: 5, totals: ['85', '85'],
+    first: { 'Terraform rating': 35, 'Milestones claimed': 2, 'Award points': 7, 'Greenery tiles': 5, 'Greenery tiles next to your cities': 8, 'Card points': 20, 'MegaCredits left': 12 },
+    second: { 'Terraform rating': 85, 'MegaCredits left': 11 } },
+  { slug: 'ark-nova', name: 'Ark Nova', min: 1, max: 4, totals: ['9', '-4'],
+    first: { Appeal: 79, 'Conservation points': 18 }, second: { Appeal: 72, 'Conservation points': 16 } },
+  { slug: 'dune-imperium-uprising', name: 'Dune: Imperium – Uprising', min: 1, max: 4, totals: ['10', '10'],
+    first: { 'Victory points': 10, 'Spice left': 2 }, second: { 'Victory points': 10, 'Spice left': 1, 'Solari left': 9, 'Last to take a Reveal turn': true } },
+  { slug: 'everdell', name: 'Everdell', min: 1, max: 4, totals: ['56', '56'],
+    first: { 'Points printed on cards': 30, 'Point tokens': 5, 'Purple card bonuses': 8, 'Journey points': 4, 'Event points': 9, 'Events achieved': 3 },
+    second: { 'Points printed on cards': 56, 'Events achieved': 2, 'Resources left': 9 } },
+  { slug: '7-wonders', name: '7 Wonders', min: 3, max: 7, totals: ['62', '-6'],
+    first: { 'Military victory points': 9, 'Defeat tokens': 2, 'Coins left': 8, 'Wonder points': 10, 'Civilian card points': 12, 'Commercial card points': 4, 'Guild card points': 6, 'Compass symbols': 3, 'Gear symbols': 1, 'Tablet symbols': 2 },
+    second: { 'Defeat tokens': 6 } },
+  { slug: '7-wonders-duel', name: '7 Wonders Duel', min: 2, max: 2, totals: ['12', '20'],
+    first: { 'Civilian card points': 12, 'Military or scientific supremacy': true }, second: { 'Civilian card points': 17, 'Coins left': 10 } },
 ];
 
 const cell = (page: Page, player: number, label: string) => page.getByLabel(`Player ${player}, ${label}`, { exact: true });
@@ -153,6 +174,34 @@ for (let count = 2; count <= 8; count++) {
   });
 }
 
+for (let count = 3; count <= 8; count++) {
+  const enterFlip7 = async (page: Page) => {
+    await open(page, 'flip-7', count);
+    for (const player of [1, 2]) await cell(page, player, 'Round 1').fill('100');
+    await expect(page.locator('.complete-bar')).toContainText('200 points needed to finish');
+    await page.getByRole('button', { name: '+ Add round' }).click();
+    for (const player of [1, 2]) await cell(page, player, 'Round 2').fill('100');
+    await expect(page.locator('.complete-bar')).toContainText('Play another round to break the tie.');
+    await page.getByRole('button', { name: '+ Add round' }).click();
+    await cell(page, 1, 'Round 3').fill('12');
+  };
+
+  test(`Flip 7: plays off ties at 200 with ${count} players`, async ({ page }) => {
+    await enterFlip7(page);
+    await expect(total(page, 1)).toHaveText('212');
+    await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
+  });
+
+  test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page }) => {
+    await signIn(page);
+    const name = `QA flip-7 ${count} ${Date.now()}`;
+    await enterFlip7(page);
+    await page.getByLabel('Player 1', { exact: true }).fill(name);
+    await saveAndOpen(page, name, `${name} won`);
+    await expect(page.locator('.sheet .detail-row b')).toHaveText(['100', '100', '12']);
+  });
+}
+
 for (let count = 2; count <= 6; count++) {
   test(`Scattergories: adds up rounds for ${count} players`, async ({ page }) => {
     await open(page, 'scattergories', count);
@@ -181,6 +230,9 @@ for (let count = 2; count <= 6; count++) {
 for (const [slug, label] of [
   ['targi', 'Gold left'], ['its-a-wonderful-world', 'General tokens'], ['hansa-teutonica', 'Controlled cities'],
   ['zenith', 'Terra discs'], ['catan-duel', 'Cities'], ['catan', 'Settlements'], ['mlem', 'Goal tokens'],
+  ['ticket-to-ride', 'Completed tickets'], ['carcassonne', 'Unfinished road points'], ['terraforming-mars', 'Greenery tiles'],
+  ['ark-nova', 'Appeal'], ['dune-imperium-uprising', 'Water left'], ['everdell', 'Point tokens'], ['7-wonders', 'Gear symbols'],
+  ['7-wonders-duel', 'Wonder points'], ['flip-7', 'Round 1'],
   ['dice-hospital', 'Fatalities'], ['skyjo', 'Round 1'], ['scattergories', 'Round 2'],
 ]) {
   test(`${slug}: clears a zero when entering a field and keeps other values`, async ({ page }) => {

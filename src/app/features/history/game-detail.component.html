@@ -124,7 +124,8 @@
           </div>
         }
       }
-      @case ('scattergories') {
+      @case ('scattergories')
+      @case ('flip-7') {
         @for (round of game.roundScores; track $index) {
           <div class="detail-row"><strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong><b>{{ round.scores[player()] }}</b></div>
         }
@@ -134,7 +135,7 @@
         @let values = game.scores[player()].values;
         @for (field of definition.fields; track field.label; let index = $index) {
           @if (!field.tieOnly || game.playerNames.length > 1) {
-            <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ field.unique ? ((values[index] ? 'Yes' : 'No') | translate) : values[index] }}</b></div>
+            <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ field.unique || field.shared ? ((values[index] ? 'Yes' : 'No') | translate) : values[index] }}</b></div>
           }
         }
         @if (definition.tieLabel; as tieLabel) {

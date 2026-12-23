@@ -105,6 +105,10 @@ describe('player Elo ratings', () => {
     expect(skyjo.get('a')!.overall).toBeGreaterThan(1000);
     const zenith = calculatePlayerRatings([game({ gameSlug: 'zenith', totals: [3, 4], scores: [{ tieBreak: 1 }, { tieBreak: 0 }] })]);
     expect(zenith.get('a')!.overall).toBeGreaterThan(1000);
+    const duel = calculatePlayerRatings([game({ gameSlug: '7-wonders-duel', totals: [0, 40], scores: [{ tieBreak: 1000 }, { tieBreak: 20 }] })]);
+    expect(duel.get('a')!.overall).toBeGreaterThan(1000);
+    const points = calculatePlayerRatings([game({ gameSlug: '7-wonders-duel', totals: [50, 40], scores: [{ tieBreak: 5 }, { tieBreak: 20 }] })]);
+    expect(points.get('a')!.overall).toBeGreaterThan(1000);
     expect(calculatePlayerRatings([game({ gameSlug: 'scattergories', totals: [9, 9] })]).get('a')!.overall).toBe(1000);
   });
 
