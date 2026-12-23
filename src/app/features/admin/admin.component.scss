@@ -9,7 +9,8 @@ h2 { margin: 0 0 4px; font: 750 1.5rem/1.2 var(--display); letter-spacing: -.01e
 .dot { display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: var(--chart); }
 .refresh { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--green); border-radius: 12px; background: none; color: var(--ink); cursor: pointer; font-weight: 600; }
 .refresh:disabled { opacity: .6; }
-.bar-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto 3.25rem; align-items: center; gap: 16px; margin: 10px 0; font-weight: 600; }
+/* Count columns have a fixed width, so every bar in a chart uses the same scale. */
+.bar-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 5.5rem 3.25rem; align-items: center; gap: 16px; margin: 10px 0; font-weight: 600; }
 .bar-row strong { font: 800 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
 .share { color: var(--muted); font-weight: 500; text-align: right; }
 .bar-track { min-width: 0; }
@@ -28,9 +29,10 @@ th:last-child, td:last-child { width: 5rem; text-align: right; }
 .game { display: flex; align-items: center; gap: 12px; padding-right: 8px; font-weight: 600; }
 .saved { display: flex; align-items: center; gap: 10px; }
 .saved .bar-track { flex: 1; }
-.saved b { min-width: 2rem; }
+.saved b { flex: none; width: 3.25rem; }
 table + .note { margin-top: 12px; }
-.language { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; font-weight: 600; }
+.language strong { text-align: right; }
+.language { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem; gap: 6px 12px; padding: 10px 0; font-weight: 600; }
 .language .bar { grid-column: 1; }
 @media (max-width: 760px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .tabs { width: 100%; flex-wrap: nowrap; } .tabs button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: .875rem; } .bar-row { grid-template-columns: minmax(0, 1fr) auto 3rem; gap: 6px 10px; } .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; } }

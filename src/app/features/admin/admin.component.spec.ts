@@ -84,6 +84,24 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
   }
 
+  it('keeps bars in proportion when counts have different widths', fakeAsync(() => {
+    const fixture = render({ byGame: [{ game: 'azul', count: 12000 }, { game: 'wingspan', count: 6000 }, { game: 'dominion', count: 600 }] });
+    fixture.componentInstance.report.set({
+      funnel: { site_visit: 12000, game_started: 6000, game_saved: 600 }, openings: [],
+      languages: [{ language: 'en', users: 12000 }, { language: 'fr', users: 6000 }, { language: 'de', users: 600 }],
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    document.body.append(element);
+    element.style.cssText = 'display: block; width: 1100px';
+    fixture.detectChanges();
+    for (const section of ['.funnel', '.games', '.languages']) {
+      const [first, second, third] = Array.from(element.querySelectorAll(`${section} .bar`), (bar) => bar.getBoundingClientRect().width);
+      expect(second / first).withContext(section).toBeCloseTo(0.5, 2);
+      expect(third / first).withContext(section).toBeCloseTo(0.05, 2);
+    }
+    fixture.destroy();
+  }));
+
   it('plots 30 UTC days in proportion, including days with no saves', fakeAsync(() => {
     const fixture = render({ daily: [
       { date: '2026-11-14', count: 2 }, { date: '2026-11-29', count: 4 }, { date: '2026-12-13', count: 1 },
