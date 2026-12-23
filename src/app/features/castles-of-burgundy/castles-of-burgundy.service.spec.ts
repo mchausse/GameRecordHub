@@ -111,4 +111,35 @@ describe('CastlesOfBurgundyService', () => {
     await expectAsync(TestBed.inject(CastlesOfBurgundyService).loadDraft())
       .toBeRejectedWithError('Sign in before saving a game.');
   });
+
+  it('returns no draft when none has been saved', async () => {
+    spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
+    expect(await TestBed.inject(CastlesOfBurgundyService).loadDraft()).toBeNull();
+  });
+
+  it('removes the scores of players dropped from a saved draft', async () => {
+    transaction.get.and.resolveTo({
+      exists: () => true, data: () => ({ revision: 1, playerCount: 4, createdAt: 'original' }),
+    });
+    const players = [emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)];
+    expect(await TestBed.inject(CastlesOfBurgundyService).saveDraft(players, 1)).toBe(2);
+    expect(transaction.set.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({ createdAt: 'original', revision: 2 }));
+    expect(transaction.delete).toHaveBeenCalledTimes(2);
+  });
+
+  [2, 3, 4].forEach((count) => {
+    it(`discards a ${count}-player draft with its player scores`, async () => {
+      transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 3, playerCount: count }) });
+      await TestBed.inject(CastlesOfBurgundyService).discardDraft(3);
+      expect(transaction.delete).toHaveBeenCalledTimes(count + 1);
+    });
+  });
+
+  it('does not discard a draft that is missing or was changed on another device', async () => {
+    const service = TestBed.inject(CastlesOfBurgundyService);
+    await expectAsync(service.discardDraft(1)).toBeRejectedWithError(/changed on another device/);
+    transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 2, playerCount: 2 }) });
+    await expectAsync(service.discardDraft(1)).toBeRejectedWithError(/changed on another device/);
+    expect(transaction.delete).not.toHaveBeenCalled();
+  });
 });

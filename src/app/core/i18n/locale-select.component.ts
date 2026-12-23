@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { I18nService } from './i18n.service';
 import { TranslatePipe } from './translate.pipe';
@@ -18,6 +18,7 @@ import { TranslatePipe } from './translate.pipe';
       </select>
     </label>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     select { max-width: 165px; padding: 7px 9px; border: 1px solid #d2cbc0; border-radius: 9px; background: #fffdf8; color: #425148; cursor: pointer; font: inherit; font-size: .78rem; }

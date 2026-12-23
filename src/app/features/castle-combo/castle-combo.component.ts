@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -20,6 +20,7 @@ import {
   selector: 'app-castle-combo',
   imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './castle-combo.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './castle-combo.component.scss',
 })
 export class CastleComboComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -19,6 +19,7 @@ import {
   selector: 'app-concordia',
   imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './concordia.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concordia.component.scss',
 })
 export class ConcordiaComponent implements OnInit {

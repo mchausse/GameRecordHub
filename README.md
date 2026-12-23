@@ -37,7 +37,7 @@ QA test user whose credentials are stored in the GitHub `QA_E2E_EMAIL` and
 
 Production never renders the QA credential form.
 
-Angular 19 application for recording board game sessions, backed by Firebase Authentication and Cloud Firestore.
+Angular 22 application for recording board game sessions, backed by Firebase Authentication and Cloud Firestore.
 
 Open a completed game from your private history or a leaderboard entry to view
 its score sheet without editing it. New Lost Cities and calculated Concordia
@@ -127,26 +127,16 @@ does not publish a sitemap. Run `npm run test:seo` to test the generator.
 
 ## Code quality and test coverage
 
-The `sonarcloud.yml` GitHub Actions workflow runs the tests, produces LCOV line
-coverage, builds the app, and sends the result to SonarQube Cloud. The SonarQube
-Cloud Free plan analyzes public GitHub repositories for bugs, vulnerabilities,
-code smells, technical debt, and test coverage.
+The `sonarcloud.yml` GitHub Actions workflow runs the tests, enforces the
+coverage limits set in `karma.conf.js`, and builds the app.
 
-Complete these one-time steps before the first workflow run:
-
-1. Ensure the GitHub repository is public.
-2. Import `mchausse/GameRecordHub` into a SonarQube Cloud organization with the
-   SonarQube Cloud GitHub integration.
-3. Choose **With GitHub Actions** as the analysis method and enable secretless
-   analysis under **Organization settings > Analysis**. The workflow uses GitHub
-   OIDC, so no `SONAR_TOKEN` secret is required.
-4. Disable Automatic Analysis for the project so CI-based analysis can import
-   the LCOV report.
-
-SonarQube Cloud calculates technical debt from code smells and reports both
-covered and uncovered source lines. Generated reports in `coverage/` are not
-committed. Translation dictionaries are excluded from duplication detection
+SonarQube Cloud checks each pull request separately with Automatic Analysis,
+which is configured in `.sonarcloud.properties`. It reports bugs,
+vulnerabilities, code smells, duplication and technical debt, but not test
+coverage. Translation dictionaries are excluded from duplication detection
 because their shared keys are intentional; they remain included in code analysis.
+
+Generated reports in `coverage/` are not committed.
 
 ## Deploy Firebase resources
 

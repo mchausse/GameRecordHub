@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
   selector: 'app-history',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './history.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './history.component.scss',
 })
 export class HistoryComponent implements OnInit {

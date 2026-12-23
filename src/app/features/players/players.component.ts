@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -14,6 +14,7 @@ import { PlayersService } from '../../core/players/players.service';
   selector: 'app-players',
   imports: [FormsModule, RouterLink, TranslatePipe],
   templateUrl: './players.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './players.component.scss',
 })
 export class PlayersComponent implements OnInit {

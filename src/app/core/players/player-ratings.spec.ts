@@ -107,4 +107,16 @@ describe('player Elo ratings', () => {
       gameSlug: 'castle-combo', totals: [10, 10], scores: [{}, {}],
     })])).toThrow();
   });
+
+  it('rejects saved games whose tie-break scores are missing', () => {
+    const tied = { totals: [10, 10] };
+    expect(() => calculatePlayerRatings([game({ ...tied, gameSlug: 'sea-salt-paper', roundScores: [] })]))
+      .toThrowError('Missing Sea Salt & Paper tie-break scores.');
+    expect(() => calculatePlayerRatings([game({
+      ...tied, gameSlug: 'castles-of-burgundy',
+      scores: [{ emptySpaces: null, finalTurnOrder: 1 }, { emptySpaces: 0, finalTurnOrder: 2 }],
+    })])).toThrowError('Missing Castles of Burgundy tie-break scores.');
+    expect(() => calculatePlayerRatings([game({ ...tied, gameSlug: 'wingspan', scores: [{ tieBreak: Number.NaN }, { tieBreak: 0 }] })]))
+      .toThrowError('Invalid saved game tie-break: a');
+  });
 });

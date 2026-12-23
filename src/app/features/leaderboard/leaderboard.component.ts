@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, defer, EMPTY, from, switchMap, tap } from 'rxjs';
@@ -29,6 +29,7 @@ function isGameSlug(value: string | null): value is GameSlug {
   selector: 'app-leaderboard',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './leaderboard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './leaderboard.component.scss',
 })
 export class LeaderboardComponent {

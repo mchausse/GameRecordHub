@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 export interface DailyValue {
@@ -15,6 +15,7 @@ export interface DailySeries {
   selector: 'app-daily-trend',
   imports: [TranslatePipe],
   templateUrl: './daily-trend.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './daily-trend.component.scss',
 })
 export class DailyTrendComponent {

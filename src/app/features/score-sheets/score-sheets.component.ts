@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -17,6 +17,7 @@ type EditableScore = { values: Array<number | null>; tieBreak: number | null; ou
   selector: 'app-score-sheets',
   imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './score-sheets.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../castle-combo/castle-combo.component.scss',
 })
 export class ScoreSheetsComponent implements OnInit {

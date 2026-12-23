@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -15,6 +15,7 @@ import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, e
   selector: 'app-dominion',
   imports: [FormsModule, TranslatePipe, ClearOnFocusDirective],
   templateUrl: './dominion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dominion.component.scss',
 })
 export class DominionComponent implements OnInit {
