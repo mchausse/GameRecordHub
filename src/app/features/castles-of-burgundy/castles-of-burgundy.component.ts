@@ -41,9 +41,13 @@ export class CastlesOfBurgundyComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly ownerUid = signal<string | null>(null);
-  readonly invalidFields = signal<Set<string>>(new Set());
+  /** Rejected entries as typed, by "player:field". The player keeps the last valid value. */
+  readonly invalidFields = signal<ReadonlyMap<string, number | null>>(new Map());
   readonly restored = keepThroughSignIn('/games/castles-of-burgundy', {
     players: this.players, currentPlayer: this.currentPlayer,
+    invalidFields: Object.assign(() => [...this.invalidFields()], {
+      set: (entries: Array<[string, number | null]>) => this.invalidFields.set(new Map(entries)),
+    }),
   });
 
   constructor() {
@@ -51,6 +55,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
+        this.invalidFields.set(new Map());
         this.revision.set(null);
         this.dirty.set(false);
         this.loaded.set(false);
@@ -98,6 +103,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
       if (draft) this.revision.set(draft.revision);
       if (draft && !keepEntered) {
         this.players.set(draft.players);
+        this.invalidFields.set(new Map());
         this.currentPlayer.set(0);
         this.dirty.set(false);
         this.message.set(this.i18n.translate('Saved game restored.'));
@@ -121,7 +127,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     while (next.length < count) next.push(emptyBurgundyPlayer(next.length));
     this.players.set(next);
     this.currentPlayer.set(Math.min(this.currentPlayer(), count - 1));
-    this.invalidFields.update((fields) => new Set([...fields].filter((key) => Number(key.split(':')[0]) < count)));
+    this.invalidFields.update((fields) => new Map([...fields].filter(([key]) => Number(key.split(':')[0]) < count)));
     this.markDirty();
   }
 
@@ -156,6 +162,12 @@ export class CastlesOfBurgundyComponent implements OnInit {
     this.updatePlayer(this.currentPlayer(), { [field]: value === null || value === undefined ? null : Number(value) });
   }
 
+  /** What an input shows: the rejected entry until it is corrected, otherwise the saved value. */
+  entered(index: number, field: string, value: number | null): number | null {
+    const key = `${index}:${field}`;
+    return this.invalidFields().has(key) ? this.invalidFields().get(key)! : value;
+  }
+
   finalPoints(player: BurgundyPlayer): number { return burgundyFinalPoints(player.finalScore); }
   total(player: BurgundyPlayer): number { return burgundyTotal(player); }
 
@@ -174,7 +186,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       this.revision.set(await this.records.saveDraft(structuredClone(this.players()), this.revision()));
       this.dirty.set(false);
-      this.invalidFields.set(new Set());
+      this.invalidFields.set(new Map());
       this.message.set(this.i18n.translate('Progress saved to your account.'));
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Unable to save progress. Please try again.'));
@@ -214,7 +226,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
       this.currentPlayer.set(0);
       this.revision.set(null);
       this.dirty.set(false);
-      this.invalidFields.set(new Set());
+      this.invalidFields.set(new Map());
       this.error.set(null);
       this.message.set(this.i18n.translate('Unfinished game discarded.'));
     } catch (error) {
@@ -226,7 +238,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
 
   private canSave(): boolean {
     if (!this.accountMatches()) return false;
-    const firstInvalid = this.invalidFields().values().next().value;
+    const firstInvalid = this.invalidFields().keys().next().value;
     if (firstInvalid !== undefined) {
       const index = Number(firstInvalid.split(':')[0]);
       this.currentPlayer.set(index);
@@ -263,14 +275,14 @@ export class CastlesOfBurgundyComponent implements OnInit {
       this.clearInvalid(field);
       return true;
     }
-    this.invalidFields.update((fields) => new Set([...fields, `${this.currentPlayer()}:${field}`]));
+    this.invalidFields.update((fields) => new Map(fields).set(`${this.currentPlayer()}:${field}`, value ?? null));
     this.error.set(this.i18n.translate('Enter a whole number from {{min}} to {{max}}.', { min, max }));
     return false;
   }
 
   private clearInvalid(field: string): void {
     this.invalidFields.update((fields) => {
-      const next = new Set(fields);
+      const next = new Map(fields);
       next.delete(`${this.currentPlayer()}:${field}`);
       return next;
     });

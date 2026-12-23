@@ -25,6 +25,8 @@ interface OpenSheet {
 @Injectable({ providedIn: 'root' })
 export class SignInDraftService {
   private openSheet: OpenSheet | null = null;
+  /** The same draft in memory, for browsers whose storage is full or blocked. */
+  private memory: string | null = null;
 
   open(sheet: OpenSheet): void {
     this.openSheet = sheet;
@@ -38,8 +40,9 @@ export class SignInDraftService {
   save(): void {
     const sheet = this.openSheet;
     if (!sheet?.hasChanges()) return;
+    this.memory = JSON.stringify({ url: sheet.url, state: sheet.read() });
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ url: sheet.url, state: sheet.read() }));
+      sessionStorage.setItem(STORAGE_KEY, this.memory);
     } catch (error) {
       console.error('Unable to keep the score sheet during sign-in.', error);
     }
@@ -53,13 +56,18 @@ export class SignInDraftService {
   take(url: string): Record<string, unknown> | null {
     const draft = this.stored();
     if (draft?.url !== url) return null;
-    sessionStorage.removeItem(STORAGE_KEY);
+    this.memory = null;
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      console.error('Unable to clear the score sheet kept during sign-in.', error);
+    }
     return draft.state;
   }
 
   private stored(): StoredDraft | null {
     try {
-      const draft = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as StoredDraft | null;
+      const draft = JSON.parse(this.memory ?? sessionStorage.getItem(STORAGE_KEY) ?? 'null') as StoredDraft | null;
       return draft?.url && draft.state ? draft : null;
     } catch (error) {
       console.error('Unable to read the score sheet kept during sign-in.', error);

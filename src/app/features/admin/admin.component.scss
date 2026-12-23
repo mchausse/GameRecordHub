@@ -10,5 +10,6 @@
 .bar-row span { flex: 0 0 10rem; overflow-wrap: anywhere; }
 .bar-track { flex: 1; min-width: 0; }
 .bar { background: #5374bf; height: .75rem; border-radius: .25rem; }
-.bar-row strong { min-width: 2rem; text-align: right; }
+/* A fixed width keeps every bar in a chart on the same scale. */
+.bar-row strong { flex: 0 0 4rem; text-align: right; }
 @media (max-width: 480px) { .admin { padding: 1rem; } .bar-row span { flex-basis: 7rem; } }
