@@ -3,11 +3,13 @@
 const { BetaAnalyticsDataClient } = require('@google-analytics/data');
 const { initializeApp } = require('firebase-admin/app');
 const firestoreAdmin = require('firebase-admin/firestore');
-const { defineString } = require('firebase-functions/params');
+const nodemailer = require('nodemailer');
+const { defineSecret, defineString } = require('firebase-functions/params');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport } = require('./reports');
 const { savedGamesReport } = require('./saved-games');
+const { parseFeedback, feedbackEmail, createLimiter } = require('./feedback');
 
 initializeApp();
 
@@ -17,6 +19,12 @@ const propertyId = defineString('GA4_PROPERTY_ID', {
 const reportingServiceAccount = defineString('GA4_REPORTING_SERVICE_ACCOUNT', {
   description: 'Service account with Viewer access to the GA4 property',
 });
+
+const feedbackAddress = defineString('FEEDBACK_EMAIL', {
+  description: 'Gmail address that sends and receives feedback messages',
+});
+const feedbackPassword = defineSecret('FEEDBACK_SMTP_PASSWORD');
+const allowFeedback = createLimiter({ perSender: 5, total: 30 });
 
 function requireAdmin(request) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to access analytics.');
@@ -82,6 +90,25 @@ async function analyticsDailyHandler(request) {
   }
 }
 
+/** Open to guests, so it checks everything it receives and limits how much it sends. */
+async function sendFeedbackHandler(request) {
+  const feedback = parseFeedback(request.data);
+  if (!feedback) throw new HttpsError('invalid-argument', 'Check your message and email address.');
+  if (feedback.bot) return;
+  const address = feedbackAddress.value();
+  if (!address) throw new HttpsError('failed-precondition', 'Feedback is not configured.');
+  if (!allowFeedback(request.rawRequest.ip)) throw new HttpsError('resource-exhausted', 'Too many messages. Try again later.');
+  try {
+    const transport = nodemailer.createTransport({
+      service: 'gmail', auth: { user: address, pass: feedbackPassword.value() },
+    });
+    await transport.sendMail(feedbackEmail(feedback, address));
+  } catch (error) {
+    logger.error('Feedback email failed', error);
+    throw new HttpsError('unavailable', 'Unable to send your message.');
+  }
+}
+
 const callableOptions = {
   region: 'us-central1',
   minInstances: 0,
@@ -93,3 +120,6 @@ exports.analyticsReport = onCall(callableOptions, analyticsReportHandler);
 exports.analyticsRealtime = onCall(callableOptions, analyticsRealtimeHandler);
 exports.analyticsDaily = onCall(callableOptions, analyticsDailyHandler);
 exports.savedGamesReport = onCall(callableOptions, savedGamesReportHandler);
+exports.sendFeedback = onCall({
+  region: 'us-central1', minInstances: 0, maxInstances: 1, secrets: [feedbackPassword],
+}, sendFeedbackHandler);

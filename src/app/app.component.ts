@@ -55,6 +55,8 @@ export class AppComponent {
     return this.router.url === '/login';
   }
 
+  readonly year = new Date().getFullYear();
+
   /** Phones hide the bottom navigation here, to leave more room for the scores. */
   isScoreSheet(): boolean {
     return this.router.url.startsWith('/games/');

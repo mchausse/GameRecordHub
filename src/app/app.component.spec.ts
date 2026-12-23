@@ -57,7 +57,7 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('.app-bar')).not.toBeNull();
     expect(compiled.querySelector('.sign-in-link')?.textContent).toContain('Sign in to save');
     expect(compiled.querySelector('app-locale-select')).not.toBeNull();
-    expect(compiled.querySelectorAll('nav a').length).toBe(1);
+    expect(compiled.querySelectorAll('.app-bar nav a').length).toBe(1);
   });
 
   it('renders the logo decoratively inside the accessible home link', () => {
@@ -76,15 +76,15 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
-    const link = footer.querySelector<HTMLAnchorElement>('a')!;
+    const link = footer.querySelector<HTMLAnchorElement>('nav a:last-child')!;
 
     expect(footer.textContent).toContain('Maxime Chaussé');
     expect(footer.textContent).toContain('independent, unofficial project');
     expect(footer.textContent).toContain('has not been paid');
     expect(footer.textContent).not.toContain('in beta');
-    expect(footer.querySelectorAll('section').length).toBe(2);
-    expect(link.getAttribute('href')).toBe('mailto:maxime.chausse.1@gmail.com');
-    expect(link.textContent).toContain('maxime.chausse.1@gmail.com');
+    expect(footer.textContent).toContain(`© ${new Date().getFullYear()} GameRecordHub`);
+    expect(link.getAttribute('href')).toBe('/feedback');
+    expect(footer.innerHTML).not.toMatch(/mailto:|@/);
   });
 
   it('translates footer notices when the language changes', () => {
@@ -94,9 +94,9 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     try {
       for (const [locale, heading] of [
-        ['fr-CA', 'Droits sur les jeux'],
-        ['es', 'Derechos de los juegos'],
-        ['de', 'Spielrechte'],
+        ['fr-CA', 'Envoyer un commentaire'],
+        ['es', 'Enviar comentarios'],
+        ['de', 'Feedback senden'],
       ]) {
         i18n.setLocale(locale);
         fixture.detectChanges();
@@ -116,7 +116,7 @@ describe('AppComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const signOut = compiled.querySelector<HTMLButtonElement>('.account button');
 
-    expect(compiled.querySelectorAll('nav a').length).toBe(3);
+    expect(compiled.querySelectorAll('.app-bar nav a').length).toBe(3);
     expect(compiled.querySelector('.app-bar')?.classList).toContain('authenticated');
     expect(signOut?.textContent).toContain('Sign out');
     signOut?.click();
@@ -194,8 +194,8 @@ describe('AppComponent', () => {
 
     expect(fixture.componentInstance.isLoginPage()).toBeTrue();
     expect((fixture.nativeElement as HTMLElement).querySelector('.app-bar')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('footer a')?.getAttribute('href'))
-      .toBe('mailto:maxime.chausse.1@gmail.com');
+    expect((fixture.nativeElement as HTMLElement).querySelector('footer nav a:last-child')?.getAttribute('href'))
+      .toBe('/feedback');
   });
 
   it('provides the application configuration', () => {

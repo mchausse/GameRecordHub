@@ -73,3 +73,15 @@ for (const path of [
     expect(smallControls).toBe(0);
   });
 }
+
+for (const locale of ['en-CA', 'fr-CA', 'es', 'de']) {
+  test(`opens the feedback page from the footer and checks the form in ${locale}`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('game-record-hub-locale', value), locale);
+    await page.goto('/games');
+    await page.locator('footer a[href="/feedback"]').click();
+    await expect(page.locator('.feedback h1')).toBeVisible();
+    await page.locator('.feedback button[type="submit"]').click();
+    await expect(page.locator('.feedback [role="alert"]')).toBeVisible();
+    await expectNoPageOverflow(page);
+  });
+}
