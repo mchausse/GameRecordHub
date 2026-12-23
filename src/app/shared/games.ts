@@ -149,7 +149,9 @@ export const GAMES: Record<GameSlug, GameInfo> = {
   },
 };
 
-export const GAME_SLUGS = Object.keys(GAMES) as GameSlug[];
+/** Every game, in alphabetical order of its name. */
+export const GAME_SLUGS = (Object.keys(GAMES) as GameSlug[])
+  .sort((a, b) => GAMES[a].name.localeCompare(GAMES[b].name, 'en'));
 
 /** The end of a range such as 2–4, or the only number. */
 export function maxPlayers(slug: GameSlug): number {

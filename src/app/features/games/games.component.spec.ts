@@ -102,7 +102,7 @@ describe('GamesComponent', () => {
     expect(element.querySelector('.recent')).toBeNull();
   });
 
-  it('puts the most recently played games first and lists the latest results', async () => {
+  it('keeps games alphabetical whatever was played last and lists the latest results', async () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.resolveTo([
       summary('g5', 'wingspan', 9), summary('g4', 'azul', 8, { winnerIndex: null, winnerName: 'Tie' }),
@@ -111,8 +111,10 @@ describe('GamesComponent', () => {
     ]);
     await create();
 
-    expect(names().slice(0, 5)).toEqual(['Wingspan', 'Azul', 'Lost Cities', 'Dominion', 'Castle Combo']);
-    expect(element.querySelector('.game-card .meta')?.textContent).toContain('1–5 players · Played Jan 9, 2026');
+    expect(names()).toHaveSize(20);
+    expect(names()).toEqual([...names()].sort((a, b) => a!.localeCompare(b!, 'en')));
+    expect(element.querySelector('.game-card[href="/games/wingspan"] .meta')?.textContent)
+      .toContain('1–5 players · Played Jan 9, 2026');
     const recent = Array.from(element.querySelectorAll('.recent-game'));
     expect(recent.map((game) => game.getAttribute('href'))).toEqual(['/history/g5', '/history/g4', '/history/g3', '/history/g2']);
     expect(recent[0].textContent).toContain('Ada won');
