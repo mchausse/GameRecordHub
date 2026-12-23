@@ -25,6 +25,10 @@ test('builds reports for the funnel, selected language and game openings', () =>
   assert.equal(reports[3].dimensionFilter.filter.stringFilter.value, 'language_used');
   assert.equal(reports[4].dimensionFilter.filter.stringFilter.value, 'game_started');
   assert.equal(reports[4].dimensions[0].name, 'customEvent:game_slug');
+  // Dates before tracking began make Analytics flag the report as truncated, which is rejected.
+  for (const { dateRanges } of [0, 1, 3, 4].map((index) => reports[index])) {
+    assert.deepEqual(dateRanges, [{ startDate: '2026-12-13', endDate: 'today' }]);
+  }
 });
 
 test('maps distinct visitors and per-game openings without conflating event counts', () => {
@@ -55,6 +59,8 @@ test('handles empty reports and rejects incomplete or malformed results', () => 
   assert.throws(() => transformReports([{}, { rowCount: 1 }, {}, {}, {}]), /incomplete or restricted/);
   assert.throws(() => transformReports([{}, {}, { metadata: { subjectToThresholding: true } }, {}, {}]), /restricted/);
   assert.throws(() => transformReports([{}, {}, {}, { metadata: { samplingMetadatas: [{}] } }, {}]), /restricted/);
+  assert.throws(() => transformReports([{}, { metadata: { dataTruncationReasons: [{ dataTruncationDate: '2026-10-23' }] } }, {}, {}, {}]),
+    /report 1 is incomplete or restricted: truncation .*2026-10-23/);
 });
 
 test('requests and maps daily visitors, openings by game, and languages in the property time zone', () => {
