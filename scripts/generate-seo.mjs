@@ -14,6 +14,23 @@ function replaceRequired(html, pattern, replacement) {
   return html.replace(pattern, () => replacement);
 }
 
+function structuredData(page) {
+  const [home] = config.pages;
+  const homeUrl = config.origin + home.path;
+  const data = page === home
+    ? { '@type': 'WebSite', name: 'GameRecordHub', url: homeUrl, description: page.description }
+    : {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: home.name, item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: page.name, item: config.origin + page.path },
+        ],
+      };
+  // Escape "<" so the data can never close the script element.
+  const json = JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', String.raw`\u003c`);
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
 export function renderPage(template, page, qa) {
   const url = `${config.origin}${page.path}`;
   let html = replaceRequired(template, /<title>[^<]*<\/title>/, `<title>${escapeHtml(page.title)}</title>`);
@@ -44,7 +61,7 @@ export function renderPage(template, page, qa) {
     .seo-fallback a{display:block;padding:1rem;border:1px solid #d5ded2;border-radius:.75rem;background:#fff;color:#24513a;font-weight:600;text-decoration:none}
     .seo-fallback a:hover,.seo-fallback a:focus-visible{border-color:#55725c;text-decoration:underline}
   </style>`;
-  html = replaceRequired(html, /<\/head>/, `${fallbackStyle}</head>`);
+  html = replaceRequired(html, /<\/head>/, `${qa ? '' : structuredData(page)}${fallbackStyle}</head>`);
   const fallback = `<app-root><main class="seo-fallback"><span class="seo-fallback__brand">GameRecordHub</span><h1>${escapeHtml(page.name)}</h1><p>${escapeHtml(page.description)}</p><nav aria-label="Score calculators"><ul>${links}</ul></nav></main></app-root>`;
   return replaceRequired(html, /<app-root><\/app-root>/, fallback);
 }
