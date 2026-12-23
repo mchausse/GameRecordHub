@@ -127,6 +127,7 @@ export const ES: TranslationDictionary = {
   'Save progress': 'Guardar progreso', 'You have unsaved changes.': 'Hay cambios sin guardar.',
   'No unsaved changes.': 'No hay cambios sin guardar.', 'Discard unfinished game': 'Descartar partida',
   'Saved game restored.': 'Partida guardada restaurada.', 'Your account changed. Reload this page.': 'Tu cuenta ha cambiado. Recarga esta página.',
+  'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.': 'Tu cuenta ya tiene una partida sin terminar. ¿Quieres reemplazarla por las puntuaciones que acabas de introducir? Cancelar abre la partida sin terminar.',
   'Unable to load your saved game. Reload to try again.': 'No se pudo cargar tu partida. Recarga para intentarlo de nuevo.',
   'Removing players also removes their scores. Continue?': 'Eliminar jugadores también elimina sus puntos. ¿Continuar?',
   'Progress saved to your account.': 'Progreso guardado en tu cuenta.',

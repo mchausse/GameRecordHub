@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
@@ -29,6 +29,7 @@ describe('DominionComponent', () => {
         { provide: GameRecordsService, useValue: records },
         { provide: PlayersService, useValue: players },
         { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: {} },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DominionComponent);

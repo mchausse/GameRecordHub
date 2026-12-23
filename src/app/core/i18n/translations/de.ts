@@ -127,6 +127,7 @@ export const DE: TranslationDictionary = {
   'Save progress': 'Fortschritt speichern', 'You have unsaved changes.': 'Es gibt ungespeicherte Änderungen.',
   'No unsaved changes.': 'Keine ungespeicherten Änderungen.', 'Discard unfinished game': 'Spiel verwerfen',
   'Saved game restored.': 'Gespeichertes Spiel wiederhergestellt.', 'Your account changed. Reload this page.': 'Dein Konto hat sich geändert. Lade die Seite neu.',
+  'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.': 'In deinem Konto gibt es bereits ein unvollendetes Spiel. Durch die gerade eingegebenen Punkte ersetzen? Abbrechen öffnet stattdessen das unvollendete Spiel.',
   'Unable to load your saved game. Reload to try again.': 'Das gespeicherte Spiel konnte nicht geladen werden. Lade die Seite neu.',
   'Removing players also removes their scores. Continue?': 'Beim Entfernen von Spielern werden auch ihre Punkte gelöscht. Fortfahren?',
   'Progress saved to your account.': 'Fortschritt im Konto gespeichert.',

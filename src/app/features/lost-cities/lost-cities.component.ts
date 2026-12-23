@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -21,7 +22,7 @@ import {
 
 @Component({
   selector: 'app-lost-cities',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective],
   templateUrl: './lost-cities.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lost-cities.component.scss',
@@ -44,6 +45,15 @@ export class LostCitiesComponent implements OnInit {
   readonly savedPlayers = signal<SavedPlayer[]>([]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    keepThroughSignIn('/games/lost-cities', {
+      expeditionCount: this.expeditionCount, rounds: this.rounds, currentRound: this.currentRound,
+      playerNames: Object.assign(() => [...this.playerNames], {
+        set: (names: string[]) => names.forEach((name, index) => { this.playerNames[index] = name; }),
+      }),
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;

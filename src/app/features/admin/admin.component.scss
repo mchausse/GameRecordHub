@@ -8,6 +8,7 @@
 .charts h2 { font-size: 1.1rem; }
 .bar-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
 .bar-row span { flex: 0 0 10rem; overflow-wrap: anywhere; }
-.bar { background: #5374bf; height: .75rem; max-width: 30%; border-radius: .25rem; }
-.bar-row strong { margin-left: auto; }
+.bar-track { flex: 1; min-width: 0; }
+.bar { background: #5374bf; height: .75rem; border-radius: .25rem; }
+.bar-row strong { min-width: 2rem; text-align: right; }
 @media (max-width: 480px) { .admin { padding: 1rem; } .bar-row span { flex-basis: 7rem; } }

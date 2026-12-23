@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
@@ -41,8 +42,12 @@ export class CastlesOfBurgundyComponent implements OnInit {
   readonly message = signal<string | null>(null);
   readonly ownerUid = signal<string | null>(null);
   readonly invalidFields = signal<Set<string>>(new Set());
+  readonly restored = keepThroughSignIn('/games/castles-of-burgundy', {
+    players: this.players, currentPlayer: this.currentPlayer,
+  });
 
   constructor() {
+    if (this.restored) this.dirty.set(true);
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
@@ -59,7 +64,9 @@ export class CastlesOfBurgundyComponent implements OnInit {
     if (this.dirty()) event.preventDefault();
   }
 
-  canLeave(): boolean {
+  canLeave(nextUrl?: string): boolean {
+    // Signed-out scores are kept through sign-in, so there is nothing to warn about.
+    if (nextUrl === '/login' && !this.auth.user()) return true;
     return !this.dirty() || confirm(this.i18n.translate('You have unsaved changes. Leave this page?'));
   }
 
@@ -85,9 +92,14 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       const [draft, savedPlayers] = await Promise.all([this.records.loadDraft(), this.playersService.list()]);
       if (this.auth.user()?.uid !== uid) throw new Error('Your account changed. Reload this page.');
-      if (draft) {
+      const keepEntered = this.restored && (!draft || confirm(this.i18n.translate(
+        'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.',
+      )));
+      if (draft) this.revision.set(draft.revision);
+      if (draft && !keepEntered) {
         this.players.set(draft.players);
-        this.revision.set(draft.revision);
+        this.currentPlayer.set(0);
+        this.dirty.set(false);
         this.message.set(this.i18n.translate('Saved game restored.'));
       }
       this.savedPlayers.set(savedPlayers);

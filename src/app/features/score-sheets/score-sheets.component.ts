@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -15,7 +16,7 @@ type EditableScore = { values: Array<number | null>; tieBreak: number | null; ou
 
 @Component({
   selector: 'app-score-sheets',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './score-sheets.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../castle-combo/castle-combo.component.scss',
@@ -44,6 +45,12 @@ export class ScoreSheetsComponent implements OnInit {
   readonly currentPlayer = signal(0);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    keepThroughSignIn(`/games/${this.slug}`, {
+      playerCount: this.playerCount, names: this.names, scores: this.scores, currentPlayer: this.currentPlayer,
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;

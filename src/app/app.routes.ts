@@ -28,7 +28,10 @@ export const routes: Routes = [
     .then(({ SeaSaltPaperComponent }) => SeaSaltPaperComponent) },
   {
     path: 'games/castles-of-burgundy',
-    canDeactivate: [(component: import('./features/castles-of-burgundy/castles-of-burgundy.component').CastlesOfBurgundyComponent) => component.canLeave()],
+    canDeactivate: [(
+      component: import('./features/castles-of-burgundy/castles-of-burgundy.component').CastlesOfBurgundyComponent,
+      _route: unknown, _state: unknown, nextState?: { url: string },
+    ) => component.canLeave(nextState?.url)],
     loadComponent: () => import('./features/castles-of-burgundy/castles-of-burgundy.component')
       .then(({ CastlesOfBurgundyComponent }) => CastlesOfBurgundyComponent),
   },

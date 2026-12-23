@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -18,7 +19,7 @@ import {
 
 @Component({
   selector: 'app-castle-combo',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './castle-combo.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './castle-combo.component.scss',
@@ -40,6 +41,12 @@ export class CastleComboComponent implements OnInit {
   readonly currentPlayer = signal(0);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    keepThroughSignIn('/games/castle-combo', {
+      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores, currentPlayer: this.currentPlayer,
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;

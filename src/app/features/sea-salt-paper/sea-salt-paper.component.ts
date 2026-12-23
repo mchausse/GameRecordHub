@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -13,7 +14,7 @@ import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.mod
 
 @Component({
   selector: 'app-sea-salt-paper',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './sea-salt-paper.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sea-salt-paper.component.scss',
@@ -32,6 +33,12 @@ export class SeaSaltPaperComponent implements OnInit {
   readonly rounds = signal<number[][]>([[0, 0, 0, 0]]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    keepThroughSignIn('/games/sea-salt-paper', {
+      playerCount: this.playerCount, playerNames: this.playerNames, rounds: this.rounds,
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
