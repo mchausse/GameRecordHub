@@ -4,30 +4,16 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, defer, EMPTY, from, switchMap, tap } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { GameRecordsService, GameSlug, LeaderboardEntry } from '../../core/games/game-records.service';
+import { GameRecordsService, LeaderboardEntry } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-
-const GAME_NAMES: Record<GameSlug, string> = {
-  azul: 'Azul',
-  'clank-catacombs': 'Clank! Catacombs',
-  harmonies: 'Harmonies',
-  wingspan: 'Wingspan',
-  'lost-cities': 'Lost Cities',
-  'sea-salt-paper': 'Sea Salt & Paper',
-  'castle-combo': 'Castle Combo',
-  'castles-of-burgundy': 'The Castles of Burgundy',
-  concordia: 'Concordia',
-  dominion: 'Dominion',
-};
-
-function isGameSlug(value: string | null): value is GameSlug {
-  return value !== null && Object.hasOwn(GAME_NAMES, value);
-}
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName, isGameSlug } from '../../shared/games';
+import { PlayerInitialComponent } from '../../shared/player-initial.component';
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [RouterLink, TranslatePipe],
+  imports: [GameIconComponent, PlayerInitialComponent, RouterLink, TranslatePipe],
   templateUrl: './leaderboard.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './leaderboard.component.scss',
@@ -39,6 +25,7 @@ export class LeaderboardComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly gameName = signal<string | null>(null);
+  readonly slug = signal('');
   readonly loading = signal(true);
   readonly error = signal(false);
   private readonly ownerUid = signal<string | null>(null);
@@ -59,7 +46,8 @@ export class LeaderboardComponent {
         this.entries.set([]);
         this.ownerUid.set(null);
         this.error.set(false);
-        this.gameName.set(isGameSlug(slug) ? GAME_NAMES[slug] : null);
+        this.slug.set(slug ?? '');
+        this.gameName.set(isGameSlug(slug) ? gameName(slug) : null);
         if (!user || !isGameSlug(slug)) {
           this.loading.set(false);
           return EMPTY;

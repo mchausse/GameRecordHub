@@ -1,36 +1,33 @@
 @if (series().length > 1) {
   <label>
-    {{ 'Select a series' | translate }}
+    {{ 'Show' | translate }}
     <select [value]="active()?.label" (change)="select($event)">
       @for (item of series(); track item.label) {
-        <option [value]="item.label">{{ item.label | translate }}</option>
+        <option [value]="item.label" [selected]="item.label === active()?.label">{{ item.label }}</option>
       }
     </select>
   </label>
 }
 @if (chart(); as chart) {
-  <div class="line-chart">
-    <div class="line-chart-scale" aria-hidden="true"><span>{{ chart.max }}</span><span>0</span></div>
-    <div class="line-chart-plot">
-      <svg viewBox="0 0 300 116" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="4" y1="110" x2="296" y2="110" class="line-chart-baseline" />
-        <polyline [attr.points]="chart.points" class="line-chart-line" />
-        @for (day of chart.days; track day.date) {
-          @if (day.count) {
-            <circle [attr.cx]="day.x" [attr.cy]="day.y" r="3" class="line-chart-point">
-              <title>{{ day.date }}: {{ day.count }}</title>
-            </circle>
-          }
-        }
-      </svg>
-      <div class="line-chart-dates"><span>{{ chart.days[0].date }}</span><span>{{ chart.days[29].date }}</span></div>
+  <p class="reading">{{ reading() }}</p>
+  <div class="plot" role="img" [attr.aria-label]="active()!.label + '. ' + reading()" (mouseleave)="hovered.set(null)">
+    @for (tick of chart.ticks; track tick.value) {
+      <span class="tick" [style.bottom.%]="tick.position"><span>{{ tick.value }}</span></span>
+    }
+    <div class="days">
+      @for (day of chart.days; track $index) {
+        <span class="day" [class.hovered]="hovered() === $index" (mouseenter)="hovered.set($index)" (click)="hovered.set($index)">
+          <span class="bar" [style.height.%]="day.height"></span>
+        </span>
+      }
     </div>
   </div>
+  <div class="dates" aria-hidden="true"><span>{{ chart.days[0].label }}</span><span>{{ chart.days[15].label }}</span><span>{{ chart.days[29].label }}</span></div>
   <details>
     <summary>{{ 'Daily totals' | translate }}</summary>
     <ul class="daily-totals">
-      @for (day of chart.days; track day.date) {
-        <li><span>{{ day.date }}</span><strong>{{ day.count }}</strong></li>
+      @for (day of chart.days; track $index) {
+        <li><span>{{ day.label }}</span><strong>{{ day.count }}</strong></li>
       }
     </ul>
   </details>

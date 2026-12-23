@@ -1,5 +1,5 @@
 .heading { display:flex; align-items:end; justify-content:space-between; gap:24px; }
-.heading h1 { margin:8px 0; color:#4d2861; font:500 4rem Georgia,serif; letter-spacing:-.05em; }
+.heading h1 { margin:8px 0; color:#4d2861; font:750 4rem var(--display); letter-spacing:-.025em; }
 .heading p:last-child { color:#6c6871; }
 .eyebrow { color:#b05a3c; font-size:.72rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
 .heading a { color:#68407a; font-weight:750; white-space:nowrap; }
@@ -18,7 +18,7 @@
 .score-panel { overflow:hidden; border:1px solid #ddd3e1; border-radius:18px; background:#fffdfd; box-shadow:0 14px 34px #48265712; }
 .score-panel>header { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:18px 22px; background:#573566; color:#fff; }
 .score-panel header span { color:#ddcfe2; font-size:.7rem; font-weight:800; text-transform:uppercase; }
-.score-panel h2 { margin:4px 0 0; font:500 1.4rem Georgia,serif; }
+.score-panel h2 { margin:4px 0 0; font:750 1.4rem var(--display); }
 .score-panel header>strong { font-size:1.4rem; }
 .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:22px; }
 .fields label { color:#6d6670; font-size:.75rem; font-weight:800; text-transform:uppercase; }
@@ -29,7 +29,7 @@
 .rules-note { margin:18px 0; padding:15px 18px; border-left:4px solid #c37b35; background:#f3eadb; color:#6a706b; line-height:1.5; }
 .complete-bar { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:24px; padding:22px 24px; border-radius:16px; background:#573566; color:#fff; }
 .complete-bar span { display:block; color:#ddcfe2; font-size:.67rem; font-weight:800; text-transform:uppercase; }
-.complete-bar strong { display:block; margin-top:5px; font:500 1.35rem Georgia,serif; }
+.complete-bar strong { display:block; margin-top:5px; font:750 1.35rem var(--display); }
 .complete-bar button,.sign-in-to-save { padding:14px 18px; border:0; border-radius:11px; background:#f0cb7d; color:#40254a; cursor:pointer; font-weight:850; text-align:center; text-decoration:none; }
 .error { color:#a3392d; font-weight:700; }
 .selected-player-name,.score-panel h2,.complete-bar strong { overflow-wrap:anywhere; }

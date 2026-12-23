@@ -1,13 +1,17 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { gameOutcome, gameTotals } from '../../core/games/game-outcome';
 import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName } from '../../shared/games';
+import { PlayerInitialComponent } from '../../shared/player-initial.component';
 
 @Component({
   selector: 'app-history',
-  imports: [RouterLink, TranslatePipe],
+  imports: [GameIconComponent, PlayerInitialComponent, RouterLink, TranslatePipe],
   templateUrl: './history.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './history.component.scss',
@@ -18,20 +22,30 @@ export class HistoryComponent implements OnInit {
   readonly games = signal<SavedGame[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-
-  roundDisplay(game: SavedGame, roundIndex: number): string {
-    if (!('roundScores' in game)) return '';
-    const round = game.roundScores[roundIndex];
-    return Array.isArray(round)
-      ? round.join('–')
-      : `${round.player1}–${round.player2}`;
-  }
-
-  totalDisplay(game: SavedGame): string {
-    return Array.isArray(game.totals)
-      ? game.totals.join(' – ')
-      : `${game.totals.player1} – ${game.totals.player2}`;
-  }
+  readonly gameOutcome = gameOutcome;
+  readonly gameTotals = gameTotals;
+  readonly playerId = signal<string | null>(null);
+  /** Saved players only: a temporary name such as "Player 1" can be a different person each time. */
+  readonly players = computed(() => {
+    const names = new Map<string, string>();
+    for (const game of this.games()) {
+      game.playerIds?.forEach((id, index) => {
+        if (id && !names.has(id)) names.set(id, game.playerNames[index]);
+      });
+    }
+    return Array.from(names, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  });
+  readonly days = computed(() => {
+    const id = this.playerId();
+    const format = new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'full' });
+    const days = new Map<string, SavedGame[]>();
+    for (const game of this.games()) {
+      if (id && !game.playerIds?.includes(id)) continue;
+      const date = format.format(game.completedAt);
+      days.set(date, [...days.get(date) ?? [], game]);
+    }
+    return Array.from(days, ([date, games]) => ({ date, games }));
+  });
 
   gameLabel(game: SavedGame): string {
     if (game.gameSlug === 'lost-cities') {
@@ -39,19 +53,7 @@ export class HistoryComponent implements OnInit {
         count: game.expeditionCount ?? 5,
       });
     }
-    if (game.gameSlug === 'castle-combo') return 'Castle Combo';
-    if (game.gameSlug === 'concordia') return 'Concordia';
-    if (game.gameSlug === 'dominion') return 'Dominion';
-    if (game.gameSlug === 'azul') return 'Azul';
-    if (game.gameSlug === 'clank-catacombs') return 'Clank! Catacombs';
-    if (game.gameSlug === 'harmonies') return 'Harmonies';
-    if (game.gameSlug === 'wingspan') return 'Wingspan';
-    if (game.gameSlug === 'castles-of-burgundy') return 'The Castles of Burgundy';
-    return 'Sea Salt & Paper';
-  }
-
-  dateDisplay(game: SavedGame): string {
-    return this.i18n.formatDate(game.completedAt);
+    return gameName(game.gameSlug);
   }
 
   async ngOnInit(): Promise<void> {

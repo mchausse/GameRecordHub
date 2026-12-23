@@ -1,44 +1,38 @@
-<section class="heading">
-  <p class="eyebrow">{{ 'Your table' | translate }}</p>
-  <h1>{{ 'Players' | translate }}</h1>
-  <p>{{ 'Create reusable players, then see their games and results.' | translate }}</p>
-</section>
-
-<form class="create-player" (ngSubmit)="createPlayer()">
-  <label>
-    {{ 'Player name' | translate }}
-    <input name="newPlayerName" [(ngModel)]="newPlayerName" maxlength="50" autocomplete="off"
-      [placeholder]="'New player' | translate" required>
-  </label>
-  <button type="submit" [disabled]="saving()">{{ '+ Add player' | translate }}</button>
-</form>
+<section class="heading"><h1>{{ 'Players' | translate }}</h1></section>
 
 @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 @if (loading()) {
   <p class="state">{{ 'Loading your players…' | translate }}</p>
 } @else if (players().length === 0) {
   <section class="empty">
-    <span aria-hidden="true">♟</span>
     <h2>{{ 'No saved players yet' | translate }}</h2>
-    <p>{{ 'Create a player above or keep using temporary names in score sheets.' | translate }}</p>
+    <p>{{ 'Add a player below, or keep using temporary names in score sheets.' | translate }}</p>
   </section>
 } @else {
-  <section class="player-grid" [attr.aria-label]="'Saved players' | translate">
-    @for (player of players(); track player.id) {
-      @let playerStats = stats(player.id);
-      <a class="player-card" [routerLink]="['/players', player.id]">
-        <div class="card-heading">
-          <span class="avatar" aria-hidden="true">{{ player.name.slice(0, 2).toUpperCase() }}</span>
-          <span class="identity"><strong>{{ player.name }}</strong><small>{{ '{{count}} games' | translate:{ count: playerStats.gamesPlayed } }}</small></span>
-          <span class="arrow" aria-hidden="true">↗</span>
-        </div>
-        <div class="stats">
-          <span><b>{{ overallRating(player.id) }}</b>{{ 'Overall Elo' | translate }}</span>
-          <span><b>{{ playerStats.gamesWon }}</b>{{ 'Wins' | translate }}</span>
-          <span><b>{{ playerStats.winRate }}%</b>{{ 'Win rate' | translate }}</span>
-        </div>
-        <span class="view-profile">{{ 'View profile' | translate }} <span aria-hidden="true">→</span></span>
-      </a>
-    }
+  <section>
+    <h2 id="standings">{{ 'Standings' | translate }}</h2>
+    <ol aria-labelledby="standings">
+      @for (row of standings(); track row.player.id) {
+        <li>
+          <a class="player-card" [routerLink]="['/players', row.player.id]">
+            <span class="place">{{ row.place ?? '–' }}</span>
+            <app-player-initial [name]="row.player.name" [size]="44" />
+            <span class="identity">
+              <strong>{{ row.player.name }}</strong>
+              <span class="record">{{ 'Games: {{games}} · Wins: {{wins}} ({{rate}}%)' | translate:{ games: row.stats.gamesPlayed, wins: row.stats.gamesWon, rate: row.stats.winRate } }}</span>
+            </span>
+            <span class="rating"><b>{{ row.rating }}</b><span class="record">Elo</span></span>
+          </a>
+        </li>
+      }
+    </ol>
   </section>
 }
+
+<form class="create-player" (ngSubmit)="createPlayer()">
+  <label>
+    {{ 'New player' | translate }}
+    <input name="newPlayerName" [(ngModel)]="newPlayerName" maxlength="50" autocomplete="off" required>
+  </label>
+  <button type="submit" [disabled]="saving()">{{ '+ Add player' | translate }}</button>
+</form>

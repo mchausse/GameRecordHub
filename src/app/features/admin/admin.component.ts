@@ -1,11 +1,16 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { catchError, EMPTY, exhaustMap, from, tap, timer } from 'rxjs';
 
 import { firebaseApp } from '../../core/firebase/firebase';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName, GAME_SLUGS } from '../../shared/games';
 import { DailySeries, DailyTrendComponent, DailyValue } from './daily-trend.component';
+
+type Metric = 'visitors' | 'openings' | 'saved';
 
 export interface AnalyticsReport {
   funnel: { site_visit: number; game_started: number; game_saved: number };
@@ -46,6 +51,10 @@ function sumDaily(rows: DailyValue[]): DailyValue[] {
   return Array.from(totals, ([date, count]) => ({ date, count }));
 }
 
+function percent(value: number, max: number): number {
+  return max ? value / max * 100 : 0;
+}
+
 export const adminApi = {
   load: async (): Promise<AnalyticsReport> => {
     const call = httpsCallable<void, AnalyticsReport>(getFunctions(firebaseApp, 'us-central1'), 'analyticsReport');
@@ -67,50 +76,103 @@ export const adminApi = {
 
 @Component({
   selector: 'app-admin',
-  imports: [TranslatePipe, DailyTrendComponent],
+  imports: [DailyTrendComponent, GameIconComponent, TranslatePipe],
   templateUrl: './admin.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly i18n = inject(I18nService);
+  readonly gameName = gameName;
   readonly report = signal<AnalyticsReport | null>(null);
   readonly error = signal(false);
-  readonly loading = signal(true);
   readonly savedGames = signal<SavedGamesReport | null>(null);
   readonly savedGamesError = signal(false);
-  readonly savedGamesLoading = signal(false);
-  readonly savedDaily = computed<DailySeries[]>(() => {
-    const report = this.savedGames();
-    return report ? [{ label: 'Games saved', values: report.daily }] : [];
-  });
-  readonly savedByGame = computed(() => {
-    const report = this.savedGames();
-    return report ? groupSeries(report.dailyByGame, (row) => row.game) : [];
-  });
   readonly dailyAnalytics = signal<DailyAnalyticsReport | null>(null);
-  readonly dailyAnalyticsLoading = signal(true);
   readonly dailyAnalyticsError = signal(false);
-  readonly dailyVisitors = computed<DailySeries[]>(() => {
-    const report = this.dailyAnalytics();
-    return report ? [{ label: 'Visitors', values: report.visitors }] : [];
-  });
-  readonly dailyOpenings = computed<DailySeries[]>(() => {
-    const report = this.dailyAnalytics();
-    if (!report) return [];
-    const openings = report.openings;
-    return [
-      { label: 'All games', values: sumDaily(openings) },
-      ...groupSeries(openings, (row) => row.game),
-    ];
-  });
-  readonly dailyLanguages = computed(() => {
-    const report = this.dailyAnalytics();
-    return report ? groupSeries(report.languages, (row) => row.language) : [];
-  });
+  readonly refreshing = signal(false);
   readonly activeUsers = signal<number | null>(null);
   readonly realtimeLoading = signal(true);
   readonly realtimeError = signal(false);
+  readonly metric = signal<Metric>('visitors');
+  readonly metrics: ReadonlyArray<{ id: Metric; label: string }> = [
+    { id: 'visitors', label: 'Visitors' },
+    { id: 'openings', label: 'Sheets opened' },
+    { id: 'saved', label: 'Games saved' },
+  ];
+
+  /** The first series is always the total; the others split it by language or game. */
+  readonly trend = computed<{ endDate: string; series: DailySeries[] } | null>(() => {
+    if (this.metric() === 'saved') {
+      const report = this.savedGames();
+      return report && {
+        endDate: report.endDate,
+        series: [
+          { label: this.i18n.translate('All games'), values: report.daily },
+          ...groupSeries(report.dailyByGame, (row) => gameName(row.game)),
+        ],
+      };
+    }
+    const report = this.dailyAnalytics();
+    if (!report) return null;
+    return {
+      endDate: report.endDate,
+      series: this.metric() === 'visitors'
+        ? [
+          { label: this.i18n.translate('All visitors'), values: report.visitors },
+          ...groupSeries(report.languages, (row) => this.languageName(row.language)),
+        ]
+        : [
+          { label: this.i18n.translate('All games'), values: sumDaily(report.openings) },
+          ...groupSeries(report.openings, (row) => gameName(row.game)),
+        ],
+    };
+  });
+  readonly trendError = computed(() => this.metric() === 'saved' ? this.savedGamesError() : this.dailyAnalyticsError());
+
+  readonly funnel = computed(() => {
+    const funnel = this.report()?.funnel;
+    if (!funnel) return [];
+    const max = Math.max(funnel.site_visit, funnel.game_started, funnel.game_saved);
+    return [
+      { label: 'Visited', count: funnel.site_visit },
+      { label: 'Opened a score sheet', count: funnel.game_started },
+      { label: 'Saved a game', count: funnel.game_saved },
+    ].map((step) => ({
+      ...step, width: percent(step.count, max),
+      share: funnel.site_visit ? Math.round(percent(step.count, funnel.site_visit)) : null,
+    }));
+  });
+
+  /** One row per game. A count is null while its report is missing, which is not the same as zero. */
+  readonly games = computed(() => {
+    const saved = this.savedGames()?.byGame;
+    const openings = this.report()?.openings;
+    const slugs = new Set([...saved ?? [], ...openings ?? []].map(({ game }) => game));
+    const max = Math.max(0, ...(saved ?? []).map(({ count }) => count));
+    return Array.from(slugs, (slug) => {
+      const savedCount = saved ? saved.find(({ game }) => game === slug)?.count ?? 0 : null;
+      return {
+        slug, saved: savedCount, width: percent(savedCount ?? 0, max),
+        opened: openings ? openings.find(({ game }) => game === slug)?.count ?? 0 : null,
+      };
+    }).sort((a, b) => (b.saved ?? 0) - (a.saved ?? 0) || (b.opened ?? 0) - (a.opened ?? 0)
+      || gameName(a.slug).localeCompare(gameName(b.slug)));
+  });
+  readonly idleGames = computed(() => {
+    if (!this.savedGames() || !this.report()) return '';
+    const active = new Set(this.games().map(({ slug }) => slug));
+    return GAME_SLUGS.filter((slug) => !active.has(slug)).map(gameName).join(', ');
+  });
+
+  readonly languages = computed(() => {
+    const rows = this.report()?.languages ?? [];
+    const max = Math.max(0, ...rows.map(({ users }) => users));
+    return rows.map(({ language, users }) => ({
+      language, users, name: this.languageName(language), width: percent(users, max),
+    })).sort((a, b) => b.users - a.users);
+  });
 
   ngOnInit(): void {
     timer(0, 60_000).pipe(
@@ -130,64 +192,40 @@ export class AdminComponent implements OnInit {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe();
-    void this.loadAnalytics();
-    void this.loadSavedGames();
-    void this.loadDailyAnalytics();
+    void this.refresh();
   }
 
-  private async loadDailyAnalytics(): Promise<void> {
+  async refresh(): Promise<void> {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    await Promise.all([
+      this.load(adminApi.load, this.report, this.error, 'Unable to load admin analytics.'),
+      this.load(adminApi.loadSavedGames, this.savedGames, this.savedGamesError, 'Unable to load saved games report.'),
+      this.load(adminApi.loadDailyAnalytics, this.dailyAnalytics, this.dailyAnalyticsError, 'Unable to load daily analytics.'),
+    ]);
+    this.refreshing.set(false);
+  }
+
+  /** Each report loads on its own, so one failure leaves the others on screen. */
+  private async load<T>(
+    request: () => Promise<T>, data: WritableSignal<T | null>, failed: WritableSignal<boolean>, message: string,
+  ): Promise<void> {
     try {
-      this.dailyAnalytics.set(await adminApi.loadDailyAnalytics());
+      data.set(await request());
+      failed.set(false);
     } catch (error) {
-      console.error('Unable to load daily analytics.', error);
-      this.dailyAnalyticsError.set(true);
-    } finally {
-      this.dailyAnalyticsLoading.set(false);
+      console.error(message, error);
+      data.set(null);
+      failed.set(true);
     }
   }
 
-  private async loadAnalytics(): Promise<void> {
+  private languageName(code: string): string {
     try {
-      this.report.set(await adminApi.load());
-    } catch (error) {
-      console.error('Unable to load admin analytics.', error);
-      this.error.set(true);
-    } finally {
-      this.loading.set(false);
+      return new Intl.DisplayNames(this.i18n.locale(), { type: 'language', languageDisplay: 'standard' }).of(code) ?? code;
+    } catch {
+      // Analytics also reports placeholders such as "(not set)", which are not language codes.
+      return code;
     }
-  }
-
-  async loadSavedGames(): Promise<void> {
-    if (this.savedGamesLoading()) return;
-    this.savedGamesLoading.set(true);
-    this.savedGamesError.set(false);
-    try {
-      this.savedGames.set(await adminApi.loadSavedGames());
-    } catch (error) {
-      console.error('Unable to load saved games report.', error);
-      this.savedGamesError.set(true);
-    } finally {
-      this.savedGamesLoading.set(false);
-    }
-  }
-
-  width(value: number, max: number): number {
-    return max ? value / max * 100 : 0;
-  }
-
-  gameMax(report: SavedGamesReport): number {
-    return Math.max(0, ...report.byGame.map((row) => row.count));
-  }
-
-  funnelMax(report: AnalyticsReport): number {
-    return Math.max(...Object.values(report.funnel), 0);
-  }
-
-  languageMax(report: AnalyticsReport): number {
-    return Math.max(0, ...report.languages.map((row) => row.users));
-  }
-
-  openingMax(report: AnalyticsReport): number {
-    return Math.max(0, ...report.openings.map((row) => row.count));
   }
 }

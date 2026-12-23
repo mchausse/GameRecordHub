@@ -1,5 +1,5 @@
-import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
-import { AdminComponent, adminApi } from './admin.component';
+import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
+import { AdminComponent, adminApi, DailyAnalyticsReport, SavedGamesReport } from './admin.component';
 
 describe('AdminComponent', () => {
   beforeEach(() => {
@@ -31,9 +31,9 @@ describe('AdminComponent', () => {
     tick(0);
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('concordia');
-    expect(text).toContain(today);
-    expect(text).toContain('fr-CA');
+    expect(text).toContain('Concordia');
+    expect(text).toContain('8 of 12 visitors opened a score sheet, and 3 saved a game');
+    expect(text).toContain('French (Canada)');
     expect(fixture.componentInstance.savedGames()?.totalSaved).toBe(5);
     expect(fixture.componentInstance.report()?.openings[0].count).toBe(8);
     fixture.destroy();
@@ -52,123 +52,109 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
     tick(0);
     fixture.detectChanges();
-    const widths = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.bar'))
-      .slice(0, 3).map((bar) => bar.getBoundingClientRect().width);
+    const widths = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.games .bar'))
+      .map((bar) => bar.getBoundingClientRect().width);
     expect(widths[0]).toBeGreaterThan(0);
     expect(widths[1] / widths[0]).toBeCloseTo(6 / 8, 3);
     expect(widths[2] / widths[0]).toBeCloseTo(1 / 10, 3);
     fixture.destroy();
   }));
 
-  it('plots 30 UTC days on a horizontal timeline, including days with no saves', fakeAsync(() => {
-    spyOn(adminApi, 'load').and.resolveTo({
-      funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
-    });
-    spyOn(adminApi, 'loadRealtime').and.resolveTo({ activeUsers: 0 });
-    const now = new Date();
-    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-    const date = (daysAgo: number) => new Date(today - daysAgo * 86_400_000).toISOString().slice(0, 10);
-    (adminApi.loadSavedGames as jasmine.Spy).and.resolveTo({
-      totalSaved: 7, endDate: date(0), byGame: [], dailyByGame: [], daily: [
-        { date: date(29), count: 2 },
-        { date: date(14), count: 4 },
-        { date: date(0), count: 1 },
-      ],
-    });
-    const fixture = TestBed.createComponent(AdminComponent);
-    fixture.detectChanges();
-    tick(0);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    const points = element.querySelector('polyline')!.getAttribute('points')!.split(' ').map(
-      (point) => point.split(',').map(Number),
-    );
-    expect(points.length).toBe(30);
-    expect(points[0]).toEqual([4, 58]);
-    expect(points[1][1]).toBe(110);
-    expect(points[15][1]).toBe(6);
-    expect(points[29]).toEqual([296, 84]);
-    expect(element.querySelectorAll('.line-chart-point').length).toBe(3);
-    const rows = element.querySelectorAll('.daily-totals li');
-    expect(rows.length).toBe(30);
-    expect(rows[1].textContent).toContain(date(28));
-    expect(rows[1].querySelector('strong')?.textContent).toBe('0');
-    fixture.destroy();
-  }));
-
-  it('handles one recorded day and an empty daily report', fakeAsync(() => {
-    spyOn(adminApi, 'load').and.resolveTo({
-      funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
-    });
-    spyOn(adminApi, 'loadRealtime').and.resolveTo({ activeUsers: 0 });
-    const today = new Date().toISOString().slice(0, 10);
-    (adminApi.loadSavedGames as jasmine.Spy).and.resolveTo({
-      totalSaved: 1, endDate: today, byGame: [], dailyByGame: [], daily: [{ date: today, count: 1 }],
-    });
-    const fixture = TestBed.createComponent(AdminComponent);
-    fixture.detectChanges();
-    tick(0);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelectorAll('.line-chart-point').length).toBe(1);
-    expect(element.querySelector('.line-chart-point')?.getAttribute('cy')).toBe('6');
-    fixture.componentInstance.savedGames.set({ totalSaved: 0, endDate: today, byGame: [], daily: [], dailyByGame: [] });
-    fixture.detectChanges();
-    expect(element.querySelector('.line-chart')).toBeNull();
-    expect(element.querySelector('details')).toBeNull();
-    fixture.destroy();
-  }));
-
-  it('shows daily trends and switches between game and language series', fakeAsync(() => {
+  /** Renders the page with these daily reports; everything else is empty. */
+  function render(saved: Partial<SavedGamesReport>, daily: Partial<DailyAnalyticsReport> = {}): ComponentFixture<AdminComponent> {
     spyOn(adminApi, 'load').and.resolveTo({
       funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
     });
     spyOn(adminApi, 'loadRealtime').and.resolveTo({ activeUsers: 0 });
     (adminApi.loadSavedGames as jasmine.Spy).and.resolveTo({
-      totalSaved: 3, endDate: '2026-01-01', byGame: [], daily: [{ date: '2026-01-01', count: 3 }],
-      dailyByGame: [
-        { date: '2026-01-01', game: 'concordia', count: 1 },
-        { date: '2026-01-01', game: 'castle-combo', count: 2 },
-      ],
+      totalSaved: 0, endDate: '2026-12-13', byGame: [], daily: [], dailyByGame: [], ...saved,
     });
     (adminApi.loadDailyAnalytics as jasmine.Spy).and.resolveTo({
-      endDate: '2025-12-31', timeZone: 'America/Toronto',
-      visitors: [{ date: '2025-12-31', count: 7 }],
-      openings: [
-        { date: '2025-12-31', game: 'concordia', count: 3 },
-        { date: '2025-12-31', game: 'castle-combo', count: 2 },
-      ],
-      languages: [
-        { date: '2025-12-31', language: 'en-CA', count: 4 },
-        { date: '2025-12-31', language: 'fr-CA', count: 2 },
-      ],
+      endDate: '2026-12-13', timeZone: 'UTC', visitors: [], openings: [], languages: [], ...daily,
     });
     const fixture = TestBed.createComponent(AdminComponent);
-    (fixture.nativeElement as HTMLElement).style.width = '320px';
     fixture.detectChanges();
     tick(0);
     fixture.detectChanges();
+    return fixture;
+  }
+
+  function showMetric(fixture: ComponentFixture<AdminComponent>, index: number): void {
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.tabs button')[index].click();
+    fixture.detectChanges();
+  }
+
+  it('plots 30 UTC days in proportion, including days with no saves', fakeAsync(() => {
+    const fixture = render({ daily: [
+      { date: '2026-11-14', count: 2 }, { date: '2026-11-29', count: 4 }, { date: '2026-12-13', count: 1 },
+    ] });
+    showMetric(fixture, 2);
     const element = fixture.nativeElement as HTMLElement;
-    const trends = element.querySelectorAll('app-daily-trend');
-    expect(trends.length).toBe(5);
-    for (const trend of Array.from(trends)) {
-      expect(trend.scrollWidth).toBeLessThanOrEqual(trend.clientWidth);
+    const heights = Array.from(element.querySelectorAll<HTMLElement>('.day .bar'), (bar) => bar.style.height);
+    expect(heights).toHaveSize(30);
+    expect([heights[0], heights[1], heights[15], heights[29]]).toEqual(['50%', '0%', '100%', '25%']);
+    expect(Array.from(element.querySelectorAll('.tick'), (tick) => tick.textContent)).toEqual(['0', '1', '2', '3', '4']);
+    expect(element.querySelector('.reading')?.textContent).toBe('Busiest day: Nov 29 (4)');
+    const rows = element.querySelectorAll('.daily-totals li');
+    expect(rows).toHaveSize(30);
+    expect(rows[1].textContent).toContain('Nov 15');
+    expect(rows[1].querySelector('strong')?.textContent).toBe('0');
+
+    element.querySelectorAll('.day')[29].dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(element.querySelector('.reading')?.textContent).toBe('Dec 13: 1');
+    element.querySelector('.plot')!.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(element.querySelector('.reading')?.textContent).toContain('Busiest day');
+    fixture.destroy();
+  }));
+
+  it('says there is no data instead of drawing an empty chart', fakeAsync(() => {
+    const fixture = render({}, { visitors: [{ date: '2026-12-13', count: 0 }] });
+    const element = fixture.nativeElement as HTMLElement;
+    for (const metric of [0, 1, 2]) {
+      showMetric(fixture, metric);
+      expect(element.querySelector('.plot')).toBeNull();
+      expect(element.querySelector('.activity')?.textContent).toContain('No data yet.');
     }
-    expect(trends[2].querySelector('.line-chart-dates')?.textContent).toContain('2025-12-31');
-    expect(trends[2].querySelector('.daily-totals li:last-child strong')?.textContent).toBe('7');
-    expect(trends[3].querySelector('.daily-totals li:last-child strong')?.textContent).toBe('5');
-    const choose = (index: number, value: string) => {
-      const select = trends[index].querySelector('select')!;
-      select.value = value;
+    fixture.destroy();
+  }));
+
+  it('switches metrics and splits them by language or game', fakeAsync(() => {
+    const date = '2026-12-13';
+    const fixture = render({
+      daily: [{ date, count: 3 }],
+      dailyByGame: [{ date, game: 'concordia', count: 1 }, { date, game: 'castle-combo', count: 2 }],
+    }, {
+      timeZone: 'America/Toronto', visitors: [{ date, count: 7 }],
+      openings: [{ date, game: 'concordia', count: 3 }, { date, game: 'castle-combo', count: 2 }],
+      languages: [{ date, language: 'en-CA', count: 4 }, { date, language: '(not set)', count: 2 }],
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    element.style.width = '320px';
+    const lastDay = () => element.querySelector('.daily-totals li:last-child strong')?.textContent;
+    const choose = (label: string) => {
+      const select = element.querySelector<HTMLSelectElement>('app-daily-trend select')!;
+      select.value = label;
+      expect(select.value).toBe(label);
       select.dispatchEvent(new Event('change'));
       fixture.detectChanges();
     };
-    choose(1, 'concordia');
-    expect(trends[1].querySelector('.daily-totals li:last-child strong')?.textContent).toBe('1');
-    choose(3, 'concordia');
-    expect(trends[3].querySelector('.daily-totals li:last-child strong')?.textContent).toBe('3');
-    choose(4, 'fr-CA');
-    expect(trends[4].querySelector('.daily-totals li:last-child strong')?.textContent).toBe('2');
+    expect(lastDay()).toBe('7');
+    choose('English (Canada)');
+    expect(lastDay()).toBe('4');
+    choose('(not set)');
+    expect(lastDay()).toBe('2');
+    showMetric(fixture, 1);
+    expect(lastDay()).toBe('5');
+    choose('Concordia');
+    expect(lastDay()).toBe('3');
+    showMetric(fixture, 2);
+    expect(lastDay()).toBe('1');
+    choose('All games');
+    expect(lastDay()).toBe('3');
+    const trend = element.querySelector('app-daily-trend')!;
+    expect(trend.scrollWidth).toBeLessThanOrEqual(trend.clientWidth);
     expect(element.textContent).toContain('America/Toronto');
     fixture.destroy();
   }));
@@ -187,7 +173,7 @@ describe('AdminComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Daily analytics');
     expect(element.querySelector('.total')?.textContent).toContain('0');
-    expect(element.textContent).toContain('Visitors and activity');
+    expect(element.querySelector('.funnel')?.textContent).toContain('1 of 2 visitors');
     fixture.destroy();
   }));
 
@@ -296,12 +282,13 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Saved game statistics');
-    expect(element.textContent).toContain('castle-combo');
+    expect(element.querySelector('tbody tr')?.textContent).toContain('Castle Combo');
+    expect(element.querySelector('.saved b')?.textContent).toBe('–');
     expect(fixture.componentInstance.savedGames()).toBeNull();
     fixture.destroy();
   }));
 
-  it('refreshes saved-game counts without overlapping requests', fakeAsync(() => {
+  it('refreshes the reports without overlapping requests', fakeAsync(() => {
     spyOn(adminApi, 'load').and.resolveTo({
       funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
     });
@@ -319,7 +306,7 @@ describe('AdminComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.total')?.textContent).toContain('1');
     element.querySelector('button')!.click();
-    void fixture.componentInstance.loadSavedGames();
+    void fixture.componentInstance.refresh();
     expect(saved).toHaveBeenCalledTimes(2);
     resolve({ totalSaved: 2, endDate: '2026-12-13', byGame: [], daily: [], dailyByGame: [] });
     flushMicrotasks();

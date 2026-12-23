@@ -9,10 +9,11 @@
   <p role="alert" class="error">{{ error() }}</p>
 } @else {
  @if (game(); as game) {
+  @let outcome = gameOutcome(game);
   <header class="heading">
     <p class="eyebrow">{{ 'Saved game · Read only' | translate }}</p>
-    <h1>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'sea-salt-paper' ? 'Sea Salt & Paper' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'clank-catacombs' ? 'Clank! Catacombs' : game.gameSlug === 'concordia' ? 'Concordia' : game.gameSlug === 'dominion' ? 'Dominion' : game.gameSlug === 'azul' ? 'Azul' : game.gameSlug === 'harmonies' ? 'Harmonies' : game.gameSlug === 'wingspan' ? 'Wingspan' : 'The Castles of Burgundy' }}</h1>
-    <p>{{ i18n.formatDate(game.completedAt) }} · {{ (game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan') && game.playerNames.length === 1 ? ('Solo score' | translate) : (game.gameSlug === 'azul' || game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan' || game.gameSlug === 'clank-catacombs') ? (game.winnerIndex === null ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName })) : (game.gameSlug === 'dominion' ? game.tied : game.winnerName === 'Tie' && game.gameSlug !== 'concordia' && game.gameSlug !== 'castles-of-burgundy') ? ('Match tied' | translate) : ('{{name}} won' | translate:{ name: game.winnerName }) }}</p>
+    <h1><app-game-icon [slug]="game.gameSlug" [size]="56" />{{ gameName(game.gameSlug) }}</h1>
+    <p>{{ i18n.formatDate(game.completedAt) }} · {{ outcome.key | translate:{ name: outcome.name } }}</p>
   </header>
   <nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
     @for (name of game.playerNames; track $index) {

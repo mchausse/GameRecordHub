@@ -2,9 +2,12 @@ import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } fr
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { gameOutcome } from '../../core/games/game-outcome';
 import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName } from '../../shared/games';
 import { BurgundyFinalScore } from '../castles-of-burgundy/castles-of-burgundy.models';
 import { GOODS, God, ConcordiaCategory } from '../concordia/concordia.models';
 import { expeditionsForCount, scoreExpedition } from '../lost-cities/lost-cities.models';
@@ -13,7 +16,7 @@ import { SCORE_SHEETS } from '../score-sheets/score-sheets.models';
 
 @Component({
   selector: 'app-game-detail',
-  imports: [RouterLink, TranslatePipe],
+  imports: [GameIconComponent, RouterLink, TranslatePipe],
   templateUrl: './game-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './game-detail.component.scss',
@@ -30,6 +33,8 @@ export class GameDetailComponent implements OnInit {
   readonly player = signal(0);
   readonly round = signal(0);
   readonly fromLeaderboard = this.route.snapshot.queryParamMap.get('from') === 'leaderboard';
+  readonly gameName = gameName;
+  readonly gameOutcome = gameOutcome;
   readonly goods = GOODS;
   readonly gods: God[] = ['vesta', 'jupiter', 'saturnus', 'mercurius', 'mars'];
   readonly categories: ConcordiaCategory[] = [...this.gods, 'minerva'];

@@ -615,6 +615,23 @@ describe('GameRecordsService', () => {
     await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Concordia score is missing.');
   });
 
+  it('loads recent games with one limited query and no score sheets', async () => {
+    const limit = spyOn(firebaseFirestoreApi, 'limit').and.returnValue({ limit: true } as never);
+    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+    const played = new Date(2026, 0, 2);
+    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{
+      id: 'recent', data: () => ({ gameSlug: 'azul', totals: [3, 2], completedAt: Timestamp.fromDate(played), createdAt: Timestamp.fromDate(played) }),
+    }] });
+    const service = TestBed.inject(GameRecordsService);
+    const games = await service.recentGames(50);
+    expect(limit).toHaveBeenCalledWith(50);
+    expect(getDoc).not.toHaveBeenCalled();
+    expect(games[0]).toEqual(jasmine.objectContaining({ id: 'recent', gameSlug: 'azul', completedAt: played }));
+
+    authUser.set(null);
+    expect(await service.recentGames(50)).toEqual([]);
+  });
+
   it('hydrates Dominion player scores when loading history', async () => {
     const now = Timestamp.fromDate(new Date('2026-01-01'));
     const scores = [

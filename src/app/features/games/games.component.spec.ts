@@ -3,29 +3,62 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { GameSummary } from '../../core/games/game-outcome';
+import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { GamesComponent } from './games.component';
 
-describe('GamesComponent', () => {
-  let fixture: ComponentFixture<GamesComponent>;
+const summary = (id: string, gameSlug: string, day: number, extra = {}) => ({
+  id, gameSlug, playerNames: ['Ada', 'Grace'], totals: [20, 10], winnerIndex: 0, winnerName: 'Ada',
+  completedAt: new Date(2026, 0, day), createdAt: new Date(2026, 0, day), ...extra,
+}) as unknown as GameSummary;
 
-  beforeEach(async () => {
+describe('GamesComponent', () => {
+  const user = signal<{ uid: string } | null>(null);
+  let records: jasmine.SpyObj<GameRecordsService>;
+  let fixture: ComponentFixture<GamesComponent>;
+  let element: HTMLElement;
+
+  beforeEach(() => {
     localStorage.removeItem('game-record-hub-locale');
-    await TestBed.configureTestingModule({
+    user.set(null);
+    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['recentGames']);
+    records.recentGames.and.resolveTo([]);
+    TestBed.configureTestingModule({
       imports: [GamesComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { user: signal({ displayName: 'Maxime' }) } },
+        { provide: AuthService, useValue: { user } },
+        { provide: GameRecordsService, useValue: records },
       ],
-    }).compileComponents();
-    fixture = TestBed.createComponent(GamesComponent);
-    fixture.detectChanges();
+    });
   });
 
   afterEach(() => localStorage.removeItem('game-record-hub-locale'));
 
-  it('shows links for all currently supported games', () => {
-    const element = fixture.nativeElement as HTMLElement;
+  async function create(): Promise<void> {
+    fixture = TestBed.createComponent(GamesComponent);
+    element = fixture.nativeElement;
+    await update();
+  }
+
+  async function update(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const names = () => Array.from(element.querySelectorAll('.game-card h2'), (title) => title.textContent?.trim());
+
+  function search(text: string): void {
+    const input = element.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('links every supported game to its score sheet and leaderboard', async () => {
+    await create();
     const entries = Array.from(element.querySelectorAll<HTMLElement>('.game-entry'));
     expect(entries.map((entry) => [
       entry.querySelector('h2')?.textContent?.trim(),
@@ -43,101 +76,83 @@ describe('GamesComponent', () => {
       ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
       ['Wingspan', '/games/wingspan', '/leaderboards/wingspan'],
     ]);
-    expect(entries[6].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
+    expect(entries[6].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
+    expect(entries.every((entry) => entry.querySelector('app-game-icon svg'))).toBeTrue();
   });
 
-  it('describes the score calculator in English and French', () => {
-    const title = () => fixture.nativeElement.querySelector('.page-head h1').textContent.trim();
-    expect(title()).toBe('Score your favorite games.');
-    TestBed.inject(I18nService).setLocale('fr-CA');
-    fixture.detectChanges();
-    expect(title()).toBe('Calculez les scores de vos jeux favoris.');
+  it('does not load or show recent games for guests', async () => {
+    await create();
+    expect(records.recentGames).not.toHaveBeenCalled();
+    expect(element.querySelector('.recent')).toBeNull();
   });
 
-  it('switches the actual card and link order between ascending and descending', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;
-    const names = () => Array.from(element.querySelectorAll('.game-card h2'), (title) => title.textContent?.trim());
-    const ascending = names();
-    expect(select.value).toBe('asc');
-    select.value = 'desc';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(names()).toEqual([...ascending].reverse());
-    expect(element.querySelector('.game-entry .leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/wingspan');
-    select.value = 'asc';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(names()).toEqual(ascending);
+  it('puts the most recently played games first and lists the latest results', async () => {
+    user.set({ uid: 'owner' });
+    records.recentGames.and.resolveTo([
+      summary('g5', 'wingspan', 9), summary('g4', 'azul', 8, { winnerIndex: null, winnerName: 'Tie' }),
+      summary('g3', 'wingspan', 7), summary('g2', 'lost-cities', 6, { totals: { player1: 5, player2: -3 } }),
+      summary('g1', 'dominion', 5, { tied: false }),
+    ]);
+    await create();
+
+    expect(names().slice(0, 5)).toEqual(['Wingspan', 'Azul', 'Lost Cities', 'Dominion', 'Castle Combo']);
+    expect(element.querySelector('.game-card .meta')?.textContent).toContain('1–5 players · Played Jan 9, 2026');
+    const recent = Array.from(element.querySelectorAll('.recent-game'));
+    expect(recent.map((game) => game.getAttribute('href'))).toEqual(['/history/g5', '/history/g4', '/history/g3', '/history/g2']);
+    expect(recent[0].textContent).toContain('Ada won');
+    expect(recent[1].textContent).toContain('Match tied');
+    expect(recent[3].querySelector('.score')?.textContent).toBe('5–-3');
   });
 
-  it('switches between grid and list while keeping sorted game and leaderboard links', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const library = element.querySelector<HTMLElement>('.library')!;
-    const buttons = element.querySelectorAll<HTMLButtonElement>('.view-control button');
-    const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;
-    expect(library.classList.contains('list-view')).toBeTrue();
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
-
-    buttons[0].click();
-    select.value = 'desc';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(library.classList.contains('list-view')).toBeFalse();
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
-
-    buttons[1].click();
-    fixture.detectChanges();
-    expect(library.classList.contains('list-view')).toBeTrue();
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
-    const entries = Array.from(library.querySelectorAll<HTMLElement>('.game-entry'));
-    expect(entries.length).toBe(10);
-    expect(entries[0].querySelector('h2')?.textContent).toBe('Wingspan');
-    expect(entries[0].querySelector('.game-card')?.getAttribute('href')).toBe('/games/wingspan');
-    expect(entries[0].querySelector('.leaderboard-link')?.getAttribute('href')).toBe('/leaderboards/wingspan');
-    expect(getComputedStyle(entries[0].querySelector<HTMLElement>('.cover')!).display).toBe('none');
-
-    expect(select.value).toBe('desc');
+  it('filters by name and says when nothing matches', async () => {
+    await create();
+    search(' CASTLE ');
+    expect(names()).toEqual(['Castle Combo', 'The Castles of Burgundy']);
+    search('chess');
+    expect(names()).toEqual([]);
+    expect(element.querySelector('.library')?.textContent).toContain('No game matches your search.');
+    search('');
+    expect(names()).toHaveSize(10);
   });
 
-  it('translates the sort control', () => {
-    TestBed.inject(I18nService).setLocale('fr-CA');
+  it('keeps the games usable when recent games fail to load', async () => {
+    spyOn(console, 'error');
+    user.set({ uid: 'owner' });
+    records.recentGames.and.rejectWith(new Error('failed'));
+    await create();
+    expect(names()).toHaveSize(10);
+    expect(element.querySelector('.recent [role="alert"]')?.textContent).toContain('Unable to load');
+  });
+
+  it('shows an empty state before the first saved game', async () => {
+    user.set({ uid: 'owner' });
+    await create();
+    expect(element.querySelector('.recent')?.textContent).toContain('No completed games yet');
+  });
+
+  it('never shows games from an account that has signed out', async () => {
+    user.set({ uid: 'owner' });
+    let resolve!: (games: GameSummary[]) => void;
+    records.recentGames.and.returnValue(new Promise((done) => { resolve = done; }));
+    fixture = TestBed.createComponent(GamesComponent);
+    element = fixture.nativeElement;
     fixture.detectChanges();
-    const label = (fixture.nativeElement as HTMLElement).querySelector('.sort-control')!;
-    expect(label.textContent).toContain('Trier les jeux');
-    expect(label.textContent).toContain('Ordre alphabétique (A–Z)');
-    expect(label.textContent).toContain('Ordre alphabétique (Z–A)');
-    const display = (fixture.nativeElement as HTMLElement).querySelector('.view-control')!;
-    expect(display.getAttribute('aria-label')).toBe('Mode d’affichage');
-    expect(display.textContent).toContain('Grille');
-    expect(display.textContent).toContain('Liste');
+    user.set(null);
+    fixture.detectChanges();
+    resolve([summary('private', 'wingspan', 9)]);
+    await update();
+    expect(fixture.componentInstance.recent()).toEqual([]);
+    expect(names()[0]).toBe('Azul');
   });
 
-  it('underlines the leaderboard label without underlining its arrow', () => {
-    const links = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.leaderboard-link');
-    for (const link of links) {
-      expect(getComputedStyle(link).textDecorationLine).toBe('none');
-      expect(getComputedStyle(link.querySelector('.leaderboard-label')!).textDecorationLine).toBe('underline');
-      expect(getComputedStyle(link.querySelector('.arrow')!).textDecorationLine).toBe('none');
-    }
-  });
-
-  [
-    ['en-CA', 'Game library'],
-    ['en-US', 'Game library'],
-    ['en-GB', 'Game library'],
-    ['fr-CA', 'Ludothèque'],
-    ['fr-FR', 'Ludothèque'],
-    ['es', 'Biblioteca de juegos'],
-    ['de', 'Spielebibliothek'],
-  ].forEach(([locale, heading]) => {
-    it(`renders the game library in ${locale}`, () => {
+  for (const [locale, heading] of [
+    ['en-CA', 'What are you playing?'], ['fr-CA', 'À quoi jouez-vous ?'], ['es', '¿A qué juegas?'], ['de', 'Was spielst du?'],
+  ]) {
+    it(`renders the page in ${locale}`, async () => {
+      await create();
       TestBed.inject(I18nService).setLocale(locale);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.eyebrow').textContent).toContain(heading);
+      expect(element.querySelector('h1')?.textContent).toBe(heading);
     });
-  });
+  }
 });

@@ -8,7 +8,7 @@
 .heading h1 {
   margin: 8px 0;
   color: #16465a;
-  font: 500 4rem Georgia, serif;
+  font:750 4rem var(--display);
   letter-spacing: -0.05em;
 }
 
@@ -218,7 +218,7 @@
 .complete-bar strong {
   display: block;
   margin-top: 5px;
-  font: 500 1.35rem Georgia, serif;
+  font:750 1.35rem var(--display);
 }
 
 .complete-bar span {

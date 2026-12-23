@@ -1,53 +1,68 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { gameOutcome, GameSummary, gameTotals } from '../../core/games/game-outcome';
+import { GameRecordsService, GameSlug } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { GameIconComponent } from '../../shared/game-icon.component';
+import { gameName, GAME_SLUGS, GAMES } from '../../shared/games';
 
-const GAMES = [
-  { slug: 'clank-catacombs', name: 'Clank! Catacombs', tag: '2–4 players · Base game',
-    description: 'Score artifacts, gold, cards and tokens after your dungeon escape.', action: 'Start score sheet' },
-  { slug: 'azul', name: 'Azul', tag: '2–4 players · Base game',
-    description: 'Add final wall bonuses to your score track.', action: 'Start score sheet' },
-  { slug: 'harmonies', name: 'Harmonies', tag: '1–4 players · Base game',
-    description: 'Add landscape and animal points.', action: 'Start score sheet' },
-  { slug: 'wingspan', name: 'Wingspan', tag: '1–5 players · Base game',
-    description: 'Add bird, goal, egg, food, and tucked card points.', action: 'Start score sheet' },
-  { slug: 'lost-cities', name: 'Lost Cities', tag: '2 players · 3 rounds',
-    description: 'Calculate all five expeditions, investments, bonuses, and the match winner.', action: 'Start score sheet' },
-  { slug: 'sea-salt-paper', name: 'Sea Salt & Paper', tag: '2–4 players · Variable rounds',
-    description: "Enter each round's score and automatically track totals toward the target.", action: 'Open score table' },
-  { slug: 'castle-combo', name: 'Castle Combo', tag: '1–4 players · 3 × 3 grid',
-    description: 'Record each card’s final score, Keys, and Gold tiebreak for every castle.', action: 'Score castle' },
-  { slug: 'concordia', name: 'Concordia', tag: '2–5 players · Base game',
-    description: 'Calculate deity scores or enter points manually.', action: 'Start score sheet' },
-  { slug: 'castles-of-burgundy', name: 'The Castles of Burgundy', tag: '2–4 players · Base game',
-    description: 'Calculate final scores from the score track and end-game bonuses.', action: 'Start score sheet' },
-  { slug: 'dominion', name: 'Dominion', tag: '2–4 players · Base game',
-    description: 'Calculate victory cards, Gardens, Curses, and expansion points.', action: 'Start score sheet' },
-] as const;
+/** Enough to find when most games were last played, without reading a long history. */
+const RECENT_GAMES = 50;
 
 @Component({
   selector: 'app-games',
-  imports: [RouterLink, TranslatePipe],
+  imports: [GameIconComponent, RouterLink, TranslatePipe],
   templateUrl: './games.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './games.component.scss',
 })
 export class GamesComponent {
+  private readonly records = inject(GameRecordsService);
   readonly auth = inject(AuthService);
-  private readonly i18n = inject(I18nService);
-  readonly sortOrder = signal<'asc' | 'desc'>('asc');
-  readonly displayStyle = signal<'grid' | 'list'>('list');
+  readonly i18n = inject(I18nService);
+  readonly gameName = gameName;
+  readonly gameOutcome = gameOutcome;
+  readonly gameTotals = gameTotals;
+  readonly query = signal('');
+  readonly recent = signal<GameSummary[]>([]);
+  readonly recentLoading = signal(false);
+  readonly recentError = signal(false);
   readonly games = computed(() => {
+    const lastPlayed = new Map<GameSlug, Date>();
+    for (const game of this.recent()) {
+      if (!lastPlayed.has(game.gameSlug)) lastPlayed.set(game.gameSlug, game.completedAt);
+    }
+    const query = this.query().trim().toLowerCase();
     const collator = new Intl.Collator(this.i18n.locale(), { sensitivity: 'base' });
-    const direction = this.sortOrder() === 'asc' ? 1 : -1;
-    return [...GAMES].sort((a, b) => direction * collator.compare(a.name, b.name));
+    return GAME_SLUGS
+      .map((slug) => ({ slug, name: GAMES[slug].name, players: GAMES[slug].players, lastPlayed: lastPlayed.get(slug) }))
+      .filter(({ name }) => name.toLowerCase().includes(query))
+      .sort((a, b) => (b.lastPlayed?.getTime() ?? 0) - (a.lastPlayed?.getTime() ?? 0) || collator.compare(a.name, b.name));
   });
 
-  setSortOrder(value: string): void {
-    if (value !== 'asc' && value !== 'desc') throw new Error('Invalid game sort order.');
-    this.sortOrder.set(value);
+  constructor() {
+    effect(() => {
+      const uid = this.auth.user()?.uid;
+      this.recent.set([]);
+      this.recentError.set(false);
+      this.recentLoading.set(!!uid);
+      if (uid) void this.loadRecent(uid);
+    });
+  }
+
+  private async loadRecent(uid: string): Promise<void> {
+    const current = () => this.auth.user()?.uid === uid;
+    try {
+      const games = await this.records.recentGames(RECENT_GAMES);
+      if (current()) this.recent.set(games);
+    } catch (error) {
+      console.error('Unable to load recent games.', error);
+      if (current()) this.recentError.set(true);
+    } finally {
+      if (current()) this.recentLoading.set(false);
+    }
   }
 }
