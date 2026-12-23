@@ -55,7 +55,7 @@ export class DailyTrendComponent {
     return {
       days,
       ticks: Array.from({ length: top / step + 1 }, (_, index) => ({ value: index * step, position: index * step / top * 100 })),
-      busiest: days.reduce((best, day) => day.count > best.count ? day : best),
+      busiest: days.reduce((best, day) => day.count > best.count ? day : best, days[0]),
     };
   });
 
