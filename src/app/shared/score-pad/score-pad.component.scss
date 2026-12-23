@@ -1,0 +1,64 @@
+.pad-heading .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 600; text-decoration: none; }
+.pad-heading .title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 4px 0 24px; }
+.pad-heading h1 { flex: 1; min-width: 0; margin: 0; font: 750 clamp(1.75rem, 5vw, 2.5rem)/1.05 var(--display); letter-spacing: -.025em; }
+.pad-heading .title a { padding: 12px 0; color: var(--green); font-weight: 600; text-underline-offset: 3px; }
+
+.pad-sheet { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pad-sheet input, .pad-sheet select { min-width: 0; box-sizing: border-box; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; }
+.pad-sheet .setup { display: flex; flex-wrap: wrap; gap: 16px; }
+.setup label { flex: 0 1 230px; min-width: 0; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.setup select { display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0 12px; }
+
+.name-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); align-items: start; gap: 12px 20px; margin: 20px 0 24px; }
+.player-choice { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.player-fields { display: grid; flex: 1; gap: 6px; min-width: 0; }
+.player-fields input, .player-fields select { width: 100%; height: 46px; padding: 0 12px; }
+
+.pad { width: 100%; overflow: clip; border: 1.5px solid var(--green); border-collapse: separate; border-radius: 16px; border-spacing: 0; background: var(--surface); table-layout: fixed; }
+.pad thead td { width: 30%; }
+/* Names stay in view under the app header on long sheets. */
+.pad thead :is(td, th) { position: sticky; z-index: 1; top: 64px; height: 52px; padding: 6px 4px; background: var(--green); color: #fff; font-weight: 700; }
+.pad thead span { display: -webkit-box; overflow: hidden; line-height: 1.15; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pad tbody :is(td, th) { height: 52px; padding: 0; border-bottom: 1px solid var(--line); }
+.pad td { border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; text-align: center; }
+.pad :is(thead td, tr > :first-child) { border-left: 0; }
+.pad :is(tbody, tfoot) th { padding: 6px 8px 6px 20px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; text-align: left; }
+.pad th small { display: block; margin-top: 2px; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+.pad th .field-error { color: var(--danger); font-weight: 600; }
+.pad tbody .group th { height: 40px; background: var(--green-soft); font-size: .875rem; }
+.pad :is(input, select) { display: block; width: 100%; height: 52px; padding: 0 2px; border: 0; border-radius: 0; background: transparent; font-size: 1.1875rem; font-weight: 600; outline-offset: -3px; scroll-margin: 140px 0; text-align: center; text-align-last: center; }
+.pad select { appearance: none; font-size: 1rem; text-overflow: ellipsis; }
+.pad input[type='number'] { appearance: textfield; }
+.pad input::-webkit-inner-spin-button { appearance: none; }
+.pad :is([aria-invalid='true'], input:invalid) { box-shadow: inset 0 0 0 2px var(--danger); color: var(--danger); }
+.pad output { color: var(--muted); font-weight: 600; }
+.pad tfoot th { height: 72px; font-size: 1.125rem; font-weight: 700; }
+.pad tfoot td { font: 800 clamp(1.25rem, 4vw, 2.125rem)/1 var(--display); }
+.pad tfoot .best { background: var(--gold); }
+
+.pad-sheet [note] { max-width: 46rem; margin: 16px 0 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+.complete-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
+.complete-bar strong { flex: 1 1 260px; min-width: 0; font: 750 1.5rem/1.2 var(--display); overflow-wrap: anywhere; }
+.complete-bar .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pad-sheet .actions > *, .pad-sheet .secondary { min-height: 52px; box-sizing: border-box; padding: 14px 24px; border: 1.5px solid var(--green); border-radius: 14px; background: none; color: var(--ink); cursor: pointer; font-weight: 650; text-align: center; text-decoration: none; }
+.pad-sheet .actions > .primary { background: var(--green); color: #fff; }
+.pad-sheet .actions > .discard { border-color: transparent; color: var(--danger); }
+.pad-sheet button:disabled { cursor: default; opacity: .55; }
+.pad-sheet .error, .pad-heading ~ .error { color: var(--danger); font-weight: 650; }
+.notice { color: var(--green); font-weight: 600; }
+
+@media (max-width: 650px) {
+  .pad-heading { margin-top: -20px; }
+  .pad-heading .title { margin-bottom: 16px; }
+  .name-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .player-choice app-player-initial { display: none; }
+  .pad { border-radius: 14px; }
+  .pad thead :is(td, th) { top: 60px; }
+  .pad thead td { width: 31%; }
+  .pad thead th { padding: 6px 1px; font-size: .75rem; }
+  .pad :is(tbody, tfoot) th { padding: 4px 4px 4px 10px; font-size: .8125rem; }
+  .pad th small { font-size: .6875rem; }
+  .pad tbody :is(td, th), .pad :is(input, select) { height: 48px; }
+  .pad tfoot th { height: 58px; font-size: .9375rem; }
+  .complete-bar .actions, .complete-bar .actions > * { flex: 1 1 100%; }
+}

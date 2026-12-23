@@ -52,14 +52,14 @@ for (const path of [
       const last = await count.locator('option:last-child').getAttribute('value');
       if (last) await count.selectOption(last);
     }
-    const names = page.locator('.name-row input, .players input');
+    const names = page.locator('.name-row input');
     for (let index = 0; index < await names.count(); index++) {
       await names.nth(index).fill('ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWX');
     }
     await expectNoPageOverflow(page);
     const clipped = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth;
-      return [...document.querySelectorAll('.player-tabs button, .score-panel header h2, .match-summary h2')]
+      return [...document.querySelectorAll('.pad, .complete-bar strong, .entry-head')]
         .filter((element) => {
           const box = element.getBoundingClientRect();
           return box.width > 0 && (box.left < 0 || box.right > viewport);

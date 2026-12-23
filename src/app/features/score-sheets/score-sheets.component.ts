@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -10,16 +10,17 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
 
 type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
 
 @Component({
   selector: 'app-score-sheets',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './score-sheets.component.html',
+  styleUrl: './score-sheets.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: '../castle-combo/castle-combo.component.scss',
 })
 export class ScoreSheetsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -42,13 +43,12 @@ export class ScoreSheetsComponent implements OnInit {
     ...(this.slug === 'clank-catacombs' ? { outcome: null } : {}),
   })));
   readonly savedPlayers = signal<SavedPlayer[]>([]);
-  readonly currentPlayer = signal(0);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
     keepThroughSignIn(`/games/${this.slug}`, {
-      playerCount: this.playerCount, names: this.names, scores: this.scores, currentPlayer: this.currentPlayer,
+      playerCount: this.playerCount, names: this.names, scores: this.scores,
     });
   }
 
@@ -64,6 +64,8 @@ export class ScoreSheetsComponent implements OnInit {
   }
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
+
+  get totals(): Array<number | null> { return this.activeNames.map((_, index) => this.total(index)); }
 
   get validScores(): ScoreSheetScore[] | null {
     const active = this.scores().slice(0, this.playerCount());
@@ -90,7 +92,6 @@ export class ScoreSheetsComponent implements OnInit {
     const count = Number(value);
     if (!this.counts.includes(count)) throw new Error('Invalid player count.');
     this.playerCount.set(count);
-    if (this.currentPlayer() >= count) this.currentPlayer.set(count - 1);
   }
 
   updateName(index: number, name: string): void {
@@ -104,9 +105,6 @@ export class ScoreSheetsComponent implements OnInit {
     this.updateName(index, player?.name ?? `Player ${index + 1}`);
   }
 
-  selectedByAnotherPlayer(index: number, id: string): boolean {
-    return this.playerIds().slice(0, this.playerCount()).some((selected, i) => i !== index && selected === id);
-  }
 
   updateValue(player: number, field: number, value: number | null): void {
     this.scores.update((scores) => scores.map((score, index) => {

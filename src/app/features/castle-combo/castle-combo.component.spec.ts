@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
@@ -18,8 +18,6 @@ describe('CastleComboComponent', () => {
     authUser.set({ uid: 'user-1' });
     records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['saveCastleComboGame']);
     records.saveCastleComboGame.and.resolveTo('castle-id');
-    const router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
-    router.navigateByUrl.and.resolveTo(true);
     players = jasmine.createSpyObj<PlayersService>('PlayersService', ['list']);
     players.list.and.resolveTo([
       { id: 'ada', ownerUid: 'user-1', name: 'Ada', createdAt: new Date(), updatedAt: new Date() },
@@ -30,26 +28,24 @@ describe('CastleComboComponent', () => {
       providers: [
         { provide: GameRecordsService, useValue: records },
         { provide: PlayersService, useValue: players },
-        { provide: Router, useValue: router },
+        provideRouter([]),
         { provide: AuthService, useValue: { user: authUser, ready: Promise.resolve() } },
       ],
     }).compileComponents();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
 
     fixture = TestBed.createComponent(CastleComboComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('supports one to four players and always creates nine grid inputs', () => {
+  it('supports one to four players and gives each one nine cards, Keys and Gold', () => {
     for (const count of [1, 2, 3, 4]) {
       component.updatePlayerCount(count);
       fixture.detectChanges();
       expect(component.activeNames).toHaveSize(count);
-      expect(fixture.nativeElement.querySelectorAll('.castle-grid input').length).toBe(9);
+      expect(fixture.nativeElement.querySelectorAll('.pad tbody input').length).toBe(11 * count);
     }
-    component.currentPlayer.set(3);
-    component.updatePlayerCount(1);
-    expect(component.currentPlayer()).toBe(0);
   });
 
   [1, 2, 3, 4].forEach((count) => {
@@ -63,14 +59,8 @@ describe('CastleComboComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       for (let player = 0; player < count; player++) {
-        component.currentPlayer.set(player);
-        fixture.detectChanges();
-        await fixture.whenStable();
-        const host = fixture.nativeElement as HTMLElement;
-        const inputs = [
-          host.querySelector<HTMLInputElement>('.castle-grid input')!,
-          ...Array.from(host.querySelectorAll<HTMLInputElement>('.extras input')),
-        ];
+        const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.pad tbody tr'));
+        const inputs = [rows[0], rows[9], rows[10]].map((row) => row.querySelectorAll('input')[player]);
         for (const input of inputs) {
           input.dispatchEvent(new Event('focus'));
           fixture.detectChanges();
@@ -107,7 +97,7 @@ describe('CastleComboComponent', () => {
     component.updateCardScore(0, 0, 12);
     fixture.detectChanges();
     await fixture.whenStable();
-    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.castle-grid input')!;
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.pad tbody input')!;
     input.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -122,7 +112,7 @@ describe('CastleComboComponent', () => {
     component.updateCardScore(0, 0, 9);
     fixture.detectChanges();
     await fixture.whenStable();
-    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.castle-grid input');
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.pad tbody input');
     inputs[1].dispatchEvent(new Event('focus'));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -171,7 +161,6 @@ describe('CastleComboComponent', () => {
     }));
     component.selectSavedPlayer(0, '');
     expect(component.playerIds()[0]).toBeNull();
-    expect(component.selectedByAnotherPlayer(0, 'ada')).toBeFalse();
   });
 
   it('handles signed-out initialization and unavailable saved players', async () => {

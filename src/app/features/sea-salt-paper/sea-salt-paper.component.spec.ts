@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
@@ -11,31 +11,30 @@ describe('SeaSaltPaperComponent', () => {
   let fixture: ComponentFixture<SeaSaltPaperComponent>;
   let component: SeaSaltPaperComponent;
   let records: jasmine.SpyObj<GameRecordsService>;
-  let router: jasmine.SpyObj<Router>;
+  let navigate: jasmine.Spy;
   let savedPlayers: jasmine.SpyObj<PlayersService>;
   const authUser = signal<{ uid: string } | null>({ uid: 'test' });
 
   beforeEach(async () => {
     authUser.set({ uid: 'test' });
     records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['saveSeaSaltPaperGame']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     records.saveSeaSaltPaperGame.and.resolveTo('game-id');
     savedPlayers = jasmine.createSpyObj<PlayersService>('PlayersService', ['list']);
     savedPlayers.list.and.resolveTo([
       { id: 'ada', name: 'Ada', ownerUid: 'test', createdAt: new Date(), updatedAt: new Date() },
       { id: 'grace', name: 'Grace', ownerUid: 'test', createdAt: new Date(), updatedAt: new Date() },
     ]);
-    router.navigateByUrl.and.resolveTo(true);
 
     await TestBed.configureTestingModule({
       imports: [SeaSaltPaperComponent],
       providers: [
         { provide: GameRecordsService, useValue: records },
         { provide: PlayersService, useValue: savedPlayers },
-        { provide: Router, useValue: router },
+        provideRouter([]),
         { provide: AuthService, useValue: { user: authUser, ready: Promise.resolve() } },
       ],
     }).compileComponents();
+    navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
 
     fixture = TestBed.createComponent(SeaSaltPaperComponent);
     component = fixture.componentInstance;
@@ -56,16 +55,16 @@ describe('SeaSaltPaperComponent', () => {
   });
 
   [2, 3, 4].forEach((playerCount) => {
-    it(`renders labeled mobile score inputs for ${playerCount} players`, () => {
+    it(`renders labeled score inputs for ${playerCount} players`, () => {
       component.updatePlayerCount(playerCount);
       fixture.detectChanges();
       const scoreCells = (fixture.nativeElement as HTMLElement)
-        .querySelectorAll('.score-sheet tbody td');
+        .querySelectorAll('.pad tbody input');
 
       expect(scoreCells.length).toBe(playerCount);
       scoreCells.forEach((cell, index) => {
-        expect(cell.getAttribute('data-label')).toBe(`Player ${index + 1}`);
-        expect(cell.querySelector('input')?.getAttribute('inputmode')).toBe('numeric');
+        expect(cell.getAttribute('aria-label')).toBe(`Player ${index + 1}, Round 1`);
+        expect(cell.getAttribute('inputmode')).toBe('numeric');
       });
     });
 
@@ -77,7 +76,7 @@ describe('SeaSaltPaperComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.score-sheet tbody tr:first-child input');
+      const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.pad tbody tr:first-child input');
       for (const [index, input] of Array.from(inputs).entries()) {
         input.dispatchEvent(new Event('focus'));
         fixture.detectChanges();
@@ -100,7 +99,7 @@ describe('SeaSaltPaperComponent', () => {
     component.updateScore(0, 0, 15);
     fixture.detectChanges();
     await fixture.whenStable();
-    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.score-sheet tbody input')!;
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.pad tbody input')!;
     input.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -164,7 +163,6 @@ describe('SeaSaltPaperComponent', () => {
   it('supports temporary selection and handles saved-player load failures', async () => {
     await component.ngOnInit();
     component.selectSavedPlayer(0, 'ada');
-    expect(component.selectedByAnotherPlayer(1, 'ada')).toBeTrue();
     component.selectSavedPlayer(0, '');
     expect(component.playerNames()[0]).toBe('Player 1');
 
@@ -219,7 +217,7 @@ describe('SeaSaltPaperComponent', () => {
       roundScores: [[40, 0, 0, 0].slice(0, 2)],
       totals: [40, 0],
     }));
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/history');
+    expect(navigate).toHaveBeenCalledWith('/history');
   });
 
   it('saves a completed three-player game with all round columns', async () => {
@@ -286,7 +284,7 @@ describe('SeaSaltPaperComponent', () => {
 
       expect(component.error()).toContain(message);
       expect(component.saving()).toBeFalse();
-      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 

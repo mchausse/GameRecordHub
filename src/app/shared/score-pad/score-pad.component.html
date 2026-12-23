@@ -1,0 +1,86 @@
+<header class="pad-heading">
+  <a class="back" routerLink="/games">← {{ 'Back to games' | translate }}</a>
+  <div class="title">
+    <app-game-icon [slug]="slug()" [size]="56" />
+    <h1>{{ gameName(slug()) }}</h1>
+    <a [href]="rulesUrl()" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
+  </div>
+</header>
+
+@if (!ready()) {
+  @if (error(); as text) { <p class="error" role="alert">{{ text }}</p> }
+  @else { <p role="status">{{ 'Loading your saved game…' | translate }}</p> }
+} @else {
+  <fieldset class="pad-sheet" [disabled]="saving()">
+    <section class="setup">
+      @if (counts().length) {
+        <label>{{ 'Players' | translate }}
+          <select [ngModel]="names().length" (ngModelChange)="countChange.emit($event)">
+            @for (count of counts(); track count) {
+              <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
+            }
+          </select>
+        </label>
+      }
+      <ng-content select="[setup]" />
+    </section>
+
+    <section class="name-row">
+      @for (name of names(); track $index; let seat = $index) {
+        <div class="player-choice">
+          <app-player-initial [name]="name" [size]="36" />
+          <div class="player-fields">
+            @if (auth.user() && savedPlayers().length > 0) {
+              <select [ngModel]="playerIds()[$index] ?? ''" (ngModelChange)="playerChange.emit({ index: $index, id: $event })"
+                [attr.aria-label]="'Saved player for seat {{number}}' | translate:{ number: $index + 1 }">
+                <option value="">{{ 'Temporary player' | translate }}</option>
+                @for (player of savedPlayers(); track player.id) {
+                  <option [value]="player.id" [disabled]="seatedElsewhere(seat, player.id)">{{ player.name }}</option>
+                }
+              </select>
+            }
+            @if (!playerIds()[$index]) {
+              <input appClearOnFocus [ngModel]="name" (ngModelChange)="rename($index, $event)" (blur)="keepName($index)"
+                maxlength="50" autocomplete="off" [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <ng-content select="[board]" />
+
+    <table class="pad" [attr.aria-label]="'Player scores' | translate">
+      <thead>
+        <tr>
+          <td></td>
+          @for (name of names(); track $index) { <th scope="col"><span>{{ name }}</span></th> }
+        </tr>
+      </thead>
+      <ng-content select="tbody" />
+      <tfoot>
+        <tr>
+          <th scope="row">{{ 'Total' | translate }}</th>
+          @for (total of totals(); track $index) { <td [class.best]="total !== null && total === best()">{{ total ?? '–' }}</td> }
+        </tr>
+      </tfoot>
+    </table>
+
+    <ng-content select="[after]" />
+    <ng-content select="[note]" />
+
+    <section class="complete-bar">
+      <strong aria-live="polite">{{ result() }}</strong>
+      <div class="actions">
+        <ng-content select="[actions]" />
+        @if (auth.user()) {
+          <button class="primary" type="button" [disabled]="!canSave()" (click)="save.emit()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
+        } @else {
+          <a class="primary sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
+        }
+      </div>
+    </section>
+    @if (error(); as text) { <p class="error" role="alert">{{ text }}</p> }
+    @if (message(); as text) { <p class="notice" role="status">{{ text }}</p> }
+  </fieldset>
+}

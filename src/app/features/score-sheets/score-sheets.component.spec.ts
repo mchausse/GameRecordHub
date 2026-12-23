@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
@@ -20,18 +20,17 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
       user.set({ uid: 'user' });
       players = jasmine.createSpyObj('PlayersService', ['list']);
       players.list.and.resolveTo([]);
-      const router = jasmine.createSpyObj('Router', ['navigateByUrl']);
-      router.navigateByUrl.and.resolveTo(true);
       await TestBed.configureTestingModule({
         imports: [ScoreSheetsComponent],
         providers: [
+          provideRouter([]),
           { provide: ActivatedRoute, useValue: { snapshot: { data: { game: slug } } } },
-          { provide: Router, useValue: router },
           { provide: AuthService, useValue: { user, ready: Promise.resolve() } },
           { provide: PlayersService, useValue: players },
           { provide: GameRecordsService, useValue: records },
         ],
       }).compileComponents();
+      spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     });
 
     for (let count = SCORE_SHEETS[slug].minPlayers; count <= SCORE_SHEETS[slug].maxPlayers; count++) {
@@ -50,6 +49,29 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
           gameSlug: slug, playerNames: component.activeNames,
         }));
         if (count === 1) expect(component.result()).toBe('Solo score');
+      });
+    }
+
+    for (let count = SCORE_SHEETS[slug].minPlayers; count <= SCORE_SHEETS[slug].maxPlayers; count++) {
+      it(`shows ${count} players side by side with their own totals`, async () => {
+        const fixture = TestBed.createComponent(ScoreSheetsComponent);
+        const component = fixture.componentInstance;
+        component.updateCount(count);
+        if (slug === 'clank-catacombs') component.scores().forEach((_, index) => component.updateOutcome(index, 'rescued'));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const element = fixture.nativeElement as HTMLElement;
+        const first = Array.from(element.querySelectorAll<HTMLInputElement>('.pad tbody tr:first-child input'));
+        expect(first).toHaveSize(count);
+        first.forEach((input, index) => {
+          input.value = String(index + 1);
+          input.dispatchEvent(new Event('input'));
+        });
+        fixture.detectChanges();
+        expect(Array.from(element.querySelectorAll('.pad tfoot td'), (total) => total.textContent))
+          .toEqual(Array.from({ length: count }, (_, index) => String(index + 1)));
+        const ties = element.textContent!.includes('Used to break tied scores.');
+        expect(ties).toBe(count > 1 && (slug === 'harmonies' || slug === 'wingspan'));
       });
     }
 
@@ -84,7 +106,6 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
       component.updateCount(minimum + 1);
       component.selectSavedPlayer(minimum, 'saved');
       component.updateCount(minimum);
-      expect(component.selectedByAnotherPlayer(0, 'saved')).toBeFalse();
       component.selectSavedPlayer(0, 'saved');
       component.updateCount(minimum + 1);
       expect(component.playerIds()[0]).toBe('saved');
@@ -120,14 +141,11 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
       expect(component.result()).toContain('invalid');
     });
 
-    it('rejects unsupported counts and moves off a removed player', () => {
+    it('rejects unsupported counts ', () => {
       const component = TestBed.createComponent(ScoreSheetsComponent).componentInstance;
       const { minPlayers, maxPlayers } = SCORE_SHEETS[slug];
       expect(() => component.updateCount(maxPlayers + 1)).toThrowError('Invalid player count.');
-      component.updateCount(maxPlayers);
-      component.currentPlayer.set(maxPlayers - 1);
-      component.updateCount(minPlayers);
-      expect(component.currentPlayer()).toBe(minPlayers - 1);
+      expect(() => component.updateCount(minPlayers - 1)).toThrowError('Invalid player count.');
     });
 
     it('requires unique saved players and valid names before saving', async () => {
@@ -138,7 +156,6 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
       expect(component.error()).toContain('every player name');
       component.updateName(0, 'Ada');
       component.playerIds.update((ids) => ids.map((id, index) => index < 2 ? 'ada' : id));
-      expect(component.selectedByAnotherPlayer(0, 'ada')).toBeTrue();
       await component.saveGame();
       expect(component.error()).toContain('only once');
       expect(records.saveScoreSheetGame).not.toHaveBeenCalled();

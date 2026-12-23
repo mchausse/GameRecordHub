@@ -1,109 +1,58 @@
-<header class="heading">
-  <div>
-    <p class="eyebrow">{{ 'The Castles of Burgundy · Base game' | translate }}</p>
-    <h1>{{ 'Calculate your final score.' | translate }}</h1>
-    <p>{{ 'Enter the score from the board before adding end-game bonuses.' | translate }}</p>
-  </div>
-  <a href="https://cdn.1j1ju.com/medias/04/f5/f9-the-castles-of-burgundy-rulebook.pdf" target="_blank" rel="noreferrer">{{ 'Rules' | translate }} ↗</a>
-</header>
-
-@if (error(); as text) { <p class="error" role="alert">{{ text }}</p> }
-@if (message(); as text) { <p class="notice" role="status">{{ text }}</p> }
-@if (!loaded()) {
-  <p>{{ 'Loading your saved game…' | translate }}</p>
-} @else {
-  <fieldset class="sheet" [disabled]="saving()">
-    <section class="setup">
-      <label>{{ 'Players' | translate }}
-        <select [ngModel]="playerCount" (ngModelChange)="setPlayerCount($event)">
-          @for (count of [2, 3, 4]; track count) {
-            <option [ngValue]="count">{{ '{{count}} players' | translate:{ count } }}</option>
-          }
-        </select>
-      </label>
-      <p>{{ 'Save progress to your account to resume on another device. Changes are not saved automatically.' | translate }}</p>
-    </section>
-
-    <section class="name-row">
-      @for (player of players(); track $index) {
-        <div class="player-choice">
-          <label>{{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
-            @if (auth.user() && savedPlayers().length > 0) {
-              <select [ngModel]="player.playerId ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
-                <option value="">{{ 'Temporary player' | translate }}</option>
-                @for (saved of savedPlayers(); track saved.id) {
-                  <option [value]="saved.id" [disabled]="selectedByAnotherPlayer($index, saved.id)">{{ saved.name }}</option>
-                }
-              </select>
+<app-score-pad slug="castles-of-burgundy" rulesUrl="https://cdn.1j1ju.com/medias/04/f5/f9-the-castles-of-burgundy-rulebook.pdf"
+  [names]="names" [playerIds]="playerIds" [savedPlayers]="savedPlayers()" [counts]="[2, 3, 4]" [totals]="totals"
+  [result]="winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Enter tie-break details for every player' | translate)"
+  [ready]="loaded()" [error]="error()" [message]="message()" [saving]="saving()" (countChange)="setPlayerCount($event)"
+  (nameChange)="updateName($event.index, $event.name)" (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="complete()">
+  <tbody>
+    @for (field of fields; track field.key) {
+      @if (field.group; as group) {
+        <tr class="group"><th scope="colgroup" [attr.colspan]="playerCount + 1">{{ group | translate }}</th></tr>
+      }
+      <tr>
+        <th scope="row">{{ field.label | translate }}
+          @for (player of players(); track $index) {
+            @if (invalidFields().has($index + ':' + field.key)) {
+              <small class="field-error">{{ player.name }}: {{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: field.max } }}</small>
             }
-          </label>
-          @if (!player.playerId) {
-            <input [ngModel]="player.name" (ngModelChange)="updateName($index, $event)" maxlength="50"
-              [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
-          } @else { <strong class="selected-player-name">{{ player.name }}</strong> }
-        </div>
-      }
-    </section>
-
-    <nav class="player-tabs" [attr.aria-label]="'Player scores' | translate">
-      @for (entry of players(); track $index) {
-        <button type="button" [class.active]="currentPlayer() === $index" (click)="currentPlayer.set($index)">
-          <span>{{ entry.name }}</span><strong>{{ total(entry) }}</strong>
-        </button>
-      }
-    </nav>
-
-    @for (scorePlayer of players(); track $index; let playerIndex = $index) {
-    <section class="score-panel" [hidden]="currentPlayer() !== playerIndex">
-      <header><h2>{{ scorePlayer.name }}</h2><strong>{{ total(scorePlayer) }} {{ 'points' | translate }}</strong></header>
-      <div class="fields">
-        <label>{{ 'Score on the track before final scoring' | translate }}<input type="number" inputmode="numeric" min="0" max="9000" [ngModel]="entered(playerIndex, 'running', scorePlayer.running)" (ngModelChange)="setRunning($event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':running') ? 'true' : null">
-          @if (invalidFields().has(playerIndex + ':running')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: 9000 } }}</span> }
-        </label>
-      </div>
-
-      <h3>{{ 'Final scoring' | translate }}</h3>
-      <p class="hint">{{ 'Enter knowledge counts only for tiles in this player’s estate.' | translate }}</p>
-      <p class="hint">{{ 'Each unsold good and Silverling scores 1 point; every 2 workers score 1 point.' | translate }}</p>
-      <div class="fields">
-        @for (field of finalFields; track field.key) {
-          <label>{{ field.label | translate }}<input type="number" min="0" [max]="field.max" [ngModel]="entered(playerIndex, field.key, scorePlayer.finalScore[field.key])" (ngModelChange)="setFinal(field.key, $event, field.max)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':' + field.key) ? 'true' : null">
-            @if (invalidFields().has(playerIndex + ':' + field.key)) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: field.max } }}</span> }
-          </label>
+          }
+        </th>
+        @for (player of players(); track $index) {
+          <td><input type="number" inputmode="numeric" min="0" [max]="field.max" [ngModel]="entered($index, field.key)"
+            (ngModelChange)="setField($index, field.key, $event)" [attr.aria-label]="player.name + ', ' + (field.label | translate)"
+            [attr.aria-invalid]="invalidFields().has($index + ':' + field.key) ? 'true' : null"></td>
         }
-      </div>
-      <p class="hint">{{ 'Final bonus' | translate }}: {{ finalPoints(scorePlayer) }} · {{ 'Total' | translate }}: <strong>{{ total(scorePlayer) }}</strong></p>
-      <h3>{{ 'Tie-break details' | translate }}</h3>
-      <div class="fields">
-        <label>{{ 'Empty estate spaces' | translate }}<input type="number" min="0" max="37" [ngModel]="entered(playerIndex, 'emptySpaces', scorePlayer.emptySpaces)" (ngModelChange)="setTieField('emptySpaces', $event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':emptySpaces') ? 'true' : null">
-          @if (invalidFields().has(playerIndex + ':emptySpaces')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 0, max: 37 } }}</span> }
-        </label>
-        <label>{{ 'Final turn order (1 = first)' | translate }}
-          <select [ngModel]="scorePlayer.finalTurnOrder" (ngModelChange)="setTieField('finalTurnOrder', $event)" [attr.aria-invalid]="invalidFields().has(playerIndex + ':finalTurnOrder') ? 'true' : null">
-            <option [ngValue]="null">{{ 'Select a position' | translate }}</option>
-            @for (entry of players(); track $index) { <option [ngValue]="$index + 1">{{ $index + 1 }}</option> }
-          </select>
-          @if (invalidFields().has(playerIndex + ':finalTurnOrder')) { <span class="field-error">{{ 'Enter a whole number from {{min}} to {{max}}.' | translate:{ min: 1, max: playerCount } }}</span> }
-        </label>
-      </div>
-      <p class="hint">{{ 'Ties go to the player with fewer empty estate spaces, then the player later in final turn order.' | translate }}</p>
-    </section>
-    }
-
-    <section class="complete-bar">
-      <div><span>{{ 'Final result' | translate }}</span>
-        <strong>{{ winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Enter tie-break details for every player' | translate) }}</strong>
-      </div>
-      @if (auth.user()) {
-        <button type="button" (click)="saveDraft()">{{ 'Save progress' | translate }}</button>
-        <button type="button" (click)="complete()">{{ 'Complete & save game' | translate }}</button>
-      } @else {
-        <a class="sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
+      </tr>
+      @if (field.key === 'knowledge26Bonuses') {
+        <tr>
+          <th scope="row">{{ 'Final bonus' | translate }}</th>
+          @for (player of players(); track $index) { <td><output>{{ finalPoints(player) }}</output></td> }
+        </tr>
       }
-    </section>
-    @if (auth.user()) {
-      <p class="hint">{{ (dirty() ? 'You have unsaved changes.' : 'No unsaved changes.') | translate }}</p>
-      <button class="discard" type="button" (click)="discard()">{{ 'Discard unfinished game' | translate }}</button>
     }
-  </fieldset>
-}
+    <tr>
+      <th scope="row">{{ 'Final turn order (1 = first)' | translate }}</th>
+      @for (player of players(); track $index) {
+        <td><select [ngModel]="player.finalTurnOrder" (ngModelChange)="setTurnOrder($index, $event)"
+          [attr.aria-label]="player.name + ', ' + ('Final turn order (1 = first)' | translate)">
+          <option [ngValue]="null">–</option>
+          @for (seat of players(); track $index) { <option [ngValue]="$index + 1">{{ $index + 1 }}</option> }
+        </select></td>
+      }
+    </tr>
+  </tbody>
+  <p note>
+    {{ 'Enter knowledge counts only for tiles in this player’s estate.' | translate }}
+    {{ 'Each unsold good and Silverling scores 1 point; every 2 workers score 1 point.' | translate }}
+    {{ 'Ties go to the player with fewer empty estate spaces, then the player later in final turn order.' | translate }}
+  </p>
+  @if (auth.user()) {
+    <button actions class="discard" type="button" (click)="discard()">{{ 'Discard unfinished game' | translate }}</button>
+  }
+  @if (auth.user()) {
+    <button actions type="button" (click)="saveDraft()">{{ 'Save progress' | translate }}</button>
+  }
+  <p note>
+    {{ 'Save progress to your account to resume on another device. Changes are not saved automatically.' | translate }}
+    @if (auth.user()) { <b>{{ (dirty() ? 'You have unsaved changes.' : 'No unsaved changes.') | translate }}</b> }
+  </p>
+</app-score-pad>

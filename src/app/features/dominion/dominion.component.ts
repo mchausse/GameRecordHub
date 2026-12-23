@@ -1,6 +1,6 @@
 import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
@@ -9,15 +9,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
-import { ClearOnFocusDirective } from '../../shared/clear-on-focus.directive';
+import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, emptyDominionScore, isValidDominionScore } from './dominion.models';
 
 @Component({
   selector: 'app-dominion',
-  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective],
+  imports: [FormsModule, ScorePadComponent, TranslatePipe],
   templateUrl: './dominion.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './dominion.component.scss',
 })
 export class DominionComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
@@ -30,7 +29,6 @@ export class DominionComponent implements OnInit {
   readonly playerIds = signal<Array<string | null>>([null, null, null, null]);
   readonly scores = signal<DominionInput[]>(Array.from({ length: 4 }, emptyDominionScore));
   readonly savedPlayers = signal<SavedPlayer[]>([]);
-  readonly currentPlayer = signal(0);
   readonly badInputs = signal<Set<string>>(new Set());
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -50,7 +48,7 @@ export class DominionComponent implements OnInit {
 
   constructor() {
     keepThroughSignIn('/games/dominion', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores, currentPlayer: this.currentPlayer,
+      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
     });
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
@@ -88,12 +86,12 @@ export class DominionComponent implements OnInit {
   }
 
   get activeNames(): string[] { return this.playerNames().slice(0, this.playerCount()); }
+  get activeTotals(): Array<number | null> { return this.activeNames.map((_, index) => this.playerTotal(index)); }
   get activeScores(): DominionInput[] { return this.scores().slice(0, this.playerCount()); }
 
   updatePlayerCount(count: number): void {
     if (![2, 3, 4].includes(count)) throw new Error('Invalid Dominion player count.');
     this.playerCount.set(count);
-    this.currentPlayer.update((index) => Math.min(index, count - 1));
   }
 
   updateName(index: number, value: string): void {
@@ -105,9 +103,6 @@ export class DominionComponent implements OnInit {
     this.updateName(index, this.savedPlayers().find((player) => player.id === playerId)?.name ?? `Player ${index + 1}`);
   }
 
-  selectedByAnotherPlayer(index: number, playerId: string): boolean {
-    return this.playerIds().slice(0, this.playerCount()).some((id, i) => i !== index && id === playerId);
-  }
 
   updateScore(index: number, field: keyof DominionScore, value: number | null, badInput = false): void {
     this.scores.update((scores) => scores.map((score, i) => i === index ? { ...score, [field]: value } : score));
@@ -168,9 +163,7 @@ export class DominionComponent implements OnInit {
       return;
     }
     const scores = this.activeScores;
-    const invalidIndex = scores.findIndex((_, index) => !this.playerScoreValid(index));
-    if (invalidIndex !== -1 || !scores.every(isValidDominionScore)) {
-      this.currentPlayer.set(Math.max(invalidIndex, 0));
+    if (scores.some((_, index) => !this.playerScoreValid(index)) || !scores.every(isValidDominionScore)) {
       this.error.set(this.i18n.translate('Correct the invalid score fields.'));
       return;
     }

@@ -171,6 +171,21 @@ describe('AppComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/admin"]')).not.toBeNull();
   });
 
+  it('leaves the bottom navigation off score sheets', async () => {
+    authMock.user.set({ displayName: 'Test Player' });
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(AppComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    let current: string = '/games';
+    spyOnProperty(router, 'url').and.callFake(() => current);
+    for (const [url, sheet] of [['/games', false], ['/games/azul', true], ['/history', false]] as const) {
+      current = url;
+      fixture.detectChanges();
+      expect(root.querySelector('.app-bar')!.classList.contains('on-sheet')).withContext(url).toBe(sheet);
+      expect(root.querySelector('footer')!.classList.contains('above-nav')).withContext(url).toBe(!sheet);
+    }
+  });
+
   it('hides the application shell on the login page', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/login');

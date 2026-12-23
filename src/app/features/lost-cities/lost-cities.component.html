@@ -1,92 +1,55 @@
-<header class="score-head">
-  <div><p class="eyebrow">{{ 'Lost Cities · Score sheet' | translate }}</p><h1>{{ 'Record a match' | translate }}</h1><p>{{ 'Two players, three rounds. Select each number card and investment played per expedition.' | translate }}</p></div>
-  <a class="rules-link" href="https://www.ultraboardgames.com/lost-cities/game-rules.php" target="_blank" rel="noreferrer">{{ 'Scoring rules' | translate }} ↗</a>
-</header>
+<app-score-pad slug="lost-cities" rulesUrl="https://www.ultraboardgames.com/lost-cities/game-rules.php" [names]="playerNames()"
+  [playerIds]="playerIds()" [totals]="totals()"
+  [result]="totals()[0] === totals()[1] ? ('The match is tied' | translate) : ('{{name}} is leading' | translate:{ name: playerNames()[totals()[0] > totals()[1] ? 0 : 1] })"
+  [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  <label setup>{{ 'Expeditions' | translate }}
+    <select [ngModel]="expeditionCount()" (ngModelChange)="selectExpeditionCount($event)">
+      <option [ngValue]="5">{{ '{{count}} expeditions' | translate:{ count: 5 } }} · {{ 'Classic' | translate }}</option>
+      <option [ngValue]="6">{{ '{{count}} expeditions' | translate:{ count: 6 } }} · {{ 'With Purple Cities' | translate }}</option>
+    </select>
+  </label>
 
-<section class="players">
-  @for (name of playerNames; track $index) {
-    <div class="player-choice">
-      <label>
-        {{ 'Player {{number}}' | translate:{ number: $index + 1 } }}
-        @if (auth.user() && savedPlayers().length > 0) {
-          <select [ngModel]="playerIds[$index] ?? ''" (ngModelChange)="selectSavedPlayer($index, $event)">
-            <option value="">{{ 'Temporary player' | translate }}</option>
-            @for (player of savedPlayers(); track player.id) {
-              <option [value]="player.id" [disabled]="selectedByAnotherPlayer($index, player.id)">{{ player.name }}</option>
-            }
-          </select>
-        }
-      </label>
-      @if (!playerIds[$index]) {
-        <input
-          appClearOnFocus
-          [(ngModel)]="playerNames[$index]"
-          maxlength="50"
-          [attr.aria-label]="('Player {{number}} name' | translate:{ number: $index + 1 })">
-      } @else {
-        <strong class="selected-player-name">{{ playerNames[$index] }}</strong>
+  <section board class="board">
+    <div class="round-tabs" role="group" [attr.aria-label]="'Rounds' | translate">
+      @for (round of [0, 1, 2]; track round) {
+        <button type="button" [attr.aria-pressed]="currentRound() === round" (click)="selectRound(round)">{{ 'Round {{number}}' | translate:{ number: round + 1 } }}</button>
       }
     </div>
-    @if ($index === 0) { <span>{{ 'versus' | translate }}</span> }
-  }
-</section>
-
-<fieldset class="expedition-mode" [attr.aria-label]="'Lost Cities version' | translate">
-  <legend>{{ 'Expeditions' | translate }}</legend>
-  <button type="button" [class.active]="expeditionCount() === 5" (click)="selectExpeditionCount(5)">
-    <strong>{{ '{{count}} expeditions' | translate:{ count: 5 } }}</strong><span>{{ 'Classic' | translate }}</span>
-  </button>
-  <button type="button" [class.active]="expeditionCount() === 6" (click)="selectExpeditionCount(6)">
-    <strong>{{ '{{count}} expeditions' | translate:{ count: 6 } }}</strong><span>{{ 'With Purple Cities' | translate }}</span>
-  </button>
-</fieldset>
-
-<nav class="round-tabs" [attr.aria-label]="'Rounds' | translate">
-  @for (round of [0,1,2]; track round) {
-    <button type="button" [class.active]="currentRound() === round" (click)="selectRound(round)">
-      <span>{{ 'Round {{number}}' | translate:{ number: round + 1 } }}</span><strong>{{ roundTotal('player1', round) }} – {{ roundTotal('player2', round) }}</strong>
-    </button>
-  }
-</nav>
-
-<section class="score-table">
-  <header><span>{{ 'Expedition' | translate }}</span><span>{{ playerNames[0] }}</span><span>{{ playerNames[1] }}</span></header>
-  @for (expedition of expeditions(); track expedition.id) {
-    <article class="expedition-row" [class]="'expedition-row ' + expedition.id">
-      <div class="expedition-name"><span>{{ expedition.symbol }}</span><strong>{{ expedition.name | translate }}</strong></div>
-      @for (player of players; track player) {
-        <div
-          class="player-entry"
-          [attr.data-label]="player === 'player1' ? playerNames[0] : playerNames[1]">
-          <div class="numbers">
-            @for (value of cardValues; track value) {
-              <button type="button" [class.selected]="hasValue(player, expedition.id, value)" (click)="toggleValue(player, expedition.id, value)" [attr.aria-label]="(player === 'player1' ? playerNames[0] : playerNames[1]) + ' ' + expedition.name + ' card ' + value">{{ value }}</button>
-            }
-          </div>
-          <div class="entry-footer">
+    @for (expedition of expeditions(); track expedition.id) {
+      <article [class]="'expedition-row ' + expedition.id">
+        <h2><span aria-hidden="true">{{ expedition.symbol }}</span>{{ expedition.name | translate }}</h2>
+        @for (player of players; track player; let index = $index) {
+          <div class="player-entry">
+            <div class="entry-head">
+              <strong>{{ playerNames()[index] }}</strong>
+              <output [class.negative]="score(player, expedition.id) < 0">{{ score(player, expedition.id) }}</output>
+            </div>
+            <div class="numbers">
+              @for (value of cardValues; track value) {
+                <button type="button" [class.selected]="hasValue(player, expedition.id, value)" [attr.aria-pressed]="hasValue(player, expedition.id, value)"
+                  (click)="toggleValue(player, expedition.id, value)"
+                  [attr.aria-label]="playerNames()[index] + ', ' + (expedition.name | translate) + ', ' + value">{{ value }}</button>
+              }
+            </div>
             <label>{{ 'Investments' | translate }}
               <select [ngModel]="investments(player, expedition.id)" (ngModelChange)="setInvestments(player, expedition.id, $event)">
                 <option [ngValue]="0">{{ 'None' | translate }} (×1)</option><option [ngValue]="1">1 (×2)</option><option [ngValue]="2">2 (×3)</option><option [ngValue]="3">3 (×4)</option>
               </select>
             </label>
-            <output [class.negative]="score(player, expedition.id) < 0">{{ score(player, expedition.id) }}</output>
           </div>
-        </div>
-      }
-    </article>
-  }
-  <footer><strong>{{ 'Round {{number}} total' | translate:{ number: currentRound() + 1 } }}</strong><strong>{{ roundTotal('player1') }}</strong><strong>{{ roundTotal('player2') }}</strong></footer>
-</section>
+        }
+      </article>
+    }
+  </section>
 
-<aside class="rule-note"><b>{{ 'How scoring works:' | translate }}</b> {{ 'A started expedition subtracts 20, then investment multipliers apply. If a column has 8 or more cards, add 20 after multiplying. An untouched expedition scores 0.' | translate }}</aside>
-
-<section class="match-summary">
-  <div><p>{{ 'Match total' | translate }}</p><h2><span>{{ playerNames[0] }}</span><b>{{ matchTotal('player1') }}</b></h2><h2><span>{{ playerNames[1] }}</span><b>{{ matchTotal('player2') }}</b></h2></div>
-  <div class="winner">{{ matchTotal('player1') === matchTotal('player2') ? ('The match is tied' | translate) : ('{{name}} is leading' | translate:{ name: matchTotal('player1') > matchTotal('player2') ? playerNames[0] : playerNames[1] }) }}</div>
-  @if (auth.user()) {
-    <button type="button" (click)="saveGame()" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
-  } @else {
-    <a class="sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
-  }
-</section>
-@if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }
+  <tbody>
+    @for (round of [0, 1, 2]; track round) {
+      <tr>
+        <th scope="row">{{ 'Round {{number}}' | translate:{ number: round + 1 } }}</th>
+        @for (player of players; track player) { <td><output>{{ roundTotal(player, round) }}</output></td> }
+      </tr>
+    }
+  </tbody>
+  <p note><b>{{ 'How scoring works:' | translate }}</b> {{ 'A started expedition subtracts 20, then investment multipliers apply. If a column has 8 or more cards, add 20 after multiplying. An untouched expedition scores 0.' | translate }}</p>
+</app-score-pad>
