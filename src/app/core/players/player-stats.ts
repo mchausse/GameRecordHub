@@ -1,3 +1,4 @@
+import { isScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
 import { SavedGame } from '../games/game-records.service';
 import { PlayerStats } from './player.models';
 
@@ -5,7 +6,7 @@ export function statsForPlayer(playerId: string, games: SavedGame[]): PlayerStat
   const playerGames = games.filter((game) => game.playerIds?.includes(playerId));
   const gamesPlayed = playerGames.length;
   const competitiveGames = playerGames.filter((game) =>
-    !((game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan') && game.playerNames.length === 1));
+    !(isScoreSheetSlug(game.gameSlug) && game.playerNames.length === 1));
   const gamesWon = competitiveGames.filter((game) => game.winnerPlayerId === playerId).length;
   return {
     gamesPlayed,

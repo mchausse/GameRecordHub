@@ -34,7 +34,9 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_QA }}
 
       - name: Validate and deploy QA
-        run: npm run deploy:qa
+        # Sign-in providers are set up once with the full deploy:qa command. The
+        # CI service account cannot change them.
+        run: npm run deploy:qa -- --only hosting,firestore:rules
 
       - name: Install Playwright Chromium
         run: npm run test:e2e:install

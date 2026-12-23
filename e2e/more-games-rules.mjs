@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { addDoc, collection, connectFirestoreEmulator, doc, getDoc, getFirestore, serverTimestamp, setDoc, setLogLevel, updateDoc, writeBatch } from 'firebase/firestore';
+
+setLogLevel('silent');
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
+const app = initializeApp({ projectId: 'demo-more-games', apiKey: 'demo' }, 'owner');
+const db = getFirestore(app);
+connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: 'owner', user_id: 'owner' } });
+const otherApp = initializeApp({ projectId: 'demo-more-games', apiKey: 'demo' }, 'other');
+const other = getFirestore(otherApp);
+connectFirestoreEmulator(other, host, Number(port), { mockUserToken: { sub: 'other', user_id: 'other' } });
+const denied = (promise, message) => assert.rejects(promise, (error) => error.code === 'permission-denied', message);
+const games = collection(db, 'users', 'owner', 'games');
+const times = () => ({ createdAt: serverTimestamp(), completedAt: serverTimestamp() });
+const people = (count, saved) => ({
+  playerNames: Array.from({ length: count }, (_, i) => `Player ${i + 1}`),
+  playerIds: Array.from({ length: count }, (_, i) => saved ? `player-${i}` : null),
+});
+
+function save(record, scores) {
+  const batch = writeBatch(db);
+  const game = doc(games);
+  batch.set(game, record);
+  scores.forEach((score, index) => batch.set(doc(game, 'scores', String(index)), {
+    score, index, total: record.totals[index], createdAt: serverTimestamp(),
+  }));
+  return batch.commit().then(() => game);
+}
+
+// The first player wins; everyone else has the second entry.
+const sheets = [
+  { slug: 'targi', min: 2, max: 2, best: [[12, 18, 3, 1, 2, 2, 5], 41, 205], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [12, 18, 3, 2, 2, 2, 5] },
+  { slug: 'its-a-wonderful-world', min: 1, max: 5, best: [[14, 20, 5, 2, 4, 1, 15], 57, 15009], rest: [[1, 0, 0, 0, 0, 0, 3], 1, 3000], broken: [14, 20, 5, 2, 4, 1000, 15] },
+  { slug: 'hansa-teutonica', min: 2, max: 5, best: [[22, 3, 5, 4, 9, 6, 3, 1], 75, 3018], rest: [[1, 0, 0, 0, 0, 0, 1, 0], 1, 4000], broken: [22, 3, 5, 4, 9, 6, 0, 1] },
+  { slug: 'zenith', min: 2, max: 2, best: [[3, 0, 0, 0, 0], 3, 1], rest: [[0, 2, 2, 0, 0], 4, 0], broken: [4, 0, 0, 0, 0] },
+  { slug: 'catan-duel', min: 2, max: 2, best: [[2, 2, 1, 1, 0, 1], 8, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [2, 2, 1, 2, 0, 1] },
+  { slug: 'catan', min: 3, max: 6, best: [[2, 2, 1, 1, 1, 1], 11, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [6, 2, 1, 1, 1, 1] },
+  { slug: 'mlem', min: 2, max: 5, best: [[12, 20, 14, 2, 3, 3, 4], 73, 0], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [12, 20, 14, 5, 3, 3, 4] },
+  { slug: 'dice-hospital', min: 1, max: 4, best: [[60, 4, 3, 2, 7], 58, 1007], rest: [[0, 0, 3, 0, 0], -6, 1200], broken: [60, 4, 3, 13, 7] },
+];
+
+function sheetRecord(sheet, count, saved) {
+  const entries = Array.from({ length: count }, (_, i) => i === 0 ? sheet.best : sheet.rest);
+  const { playerNames, playerIds } = people(count, saved);
+  return {
+    scores: entries.map(([values, , tieBreak]) => ({ values, tieBreak })),
+    record: {
+      ownerUid: 'owner', gameSlug: sheet.slug, playerNames, playerIds,
+      totals: entries.map(([, total]) => total), tieBreaks: entries.map(([, , tieBreak]) => tieBreak),
+      leaderIndex: 0, winnerIndex: count === 1 ? null : 0, winnerName: count === 1 ? 'Solo' : playerNames[0],
+      winnerPlayerId: count === 1 ? null : playerIds[0], ...times(),
+    },
+  };
+}
+
+function roundRecord(slug, count, saved, rounds) {
+  const { playerNames, playerIds } = people(count, saved);
+  const skyjo = slug === 'skyjo';
+  const totals = playerNames.map((_, i) => skyjo ? 100 + i : 50 - i);
+  return {
+    ownerUid: 'owner', gameSlug: slug, playerNames, playerIds, totals,
+    roundScores: Array.from({ length: rounds }, () => playerNames.map((_, i) => skyjo ? i * 20 - 2 : i)).flat(),
+    roundEnders: skyjo ? Array(rounds).fill(count - 1) : [],
+    winnerIndex: 0, winnerName: playerNames[0], winnerPlayerId: playerIds[0], ...times(),
+  };
+}
+
+try {
+  for (let i = 0; i < 8; i++) {
+    await setDoc(doc(db, 'users', 'owner', 'players', `player-${i}`), {
+      ownerUid: 'owner', name: `Player ${i + 1}`, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const sheet of sheets) {
+    for (let count = sheet.min; count <= sheet.max; count++) {
+      for (const saved of [false, true]) {
+        const { record, scores } = sheetRecord(sheet, count, saved);
+        const label = `${sheet.slug}, ${count} players, ${saved ? 'saved' : 'temporary'}`;
+        const reference = await save(record, scores).catch((error) => assert.fail(`${label}: ${error.message}`));
+        assert.deepEqual((await getDoc(doc(reference, 'scores', '0'))).data().score, scores[0]);
+        await denied(getDoc(doc(other, reference.path)), label);
+        await denied(updateDoc(reference, { winnerName: 'tampered' }), label);
+        await denied(save({ ...record, totals: record.totals.map((total) => total + 1) }, scores), `${label}: wrong total`);
+        await denied(save({ ...record, tieBreaks: record.tieBreaks.map((tie) => tie + 1) },
+          scores.map((score) => ({ ...score, tieBreak: score.tieBreak + 1 }))), `${label}: wrong tie-break`);
+        await denied(save(record, scores.map((score, i) => i === 0 ? { ...score, values: sheet.broken } : score)), `${label}: invalid values`);
+        if (count > 1) {
+          await denied(save({ ...record, leaderIndex: 1, winnerIndex: 1, winnerName: record.playerNames[1], winnerPlayerId: record.playerIds[1] }, scores), `${label}: wrong winner`);
+          await denied(save({ ...record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null }, scores), `${label}: false tie`);
+        }
+      }
+    }
+    if (sheet.slug !== 'zenith') {
+      const { record, scores } = sheetRecord({ ...sheet, rest: sheet.best }, sheet.max, true);
+      const tie = { ...record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null };
+      await save(tie, scores).catch((error) => assert.fail(`${sheet.slug}: full table tied: ${error.message}`));
+      await denied(save(record, scores), `${sheet.slug}: tied winner`);
+    }
+    for (const count of [sheet.min - 1, sheet.max + 1].filter((value) => value > 0)) {
+      const { record, scores } = sheetRecord(sheet, count, false);
+      await denied(save(record, scores), `${sheet.slug}: ${count} players`);
+    }
+  }
+
+  // Everyone level on points at the largest table is the most work for the rules.
+  const played = [[2, 2, 1, 1, 1, 1], 11, 1];
+  const waited = [[2, 2, 1, 1, 1, 0], 11, 0];
+  for (const last of [waited, played]) {
+    const { playerNames, playerIds } = people(6, true);
+    const entries = [played, waited, waited, waited, waited, last];
+    const tied = last === played;
+    const record = {
+      ownerUid: 'owner', gameSlug: 'catan', playerNames, playerIds, totals: entries.map(([, total]) => total),
+      tieBreaks: entries.map(([, , tieBreak]) => tieBreak), leaderIndex: 0, winnerIndex: tied ? null : 0,
+      winnerName: tied ? 'Tie' : playerNames[0], winnerPlayerId: tied ? null : playerIds[0], ...times(),
+    };
+    const scores = entries.map(([values, , tieBreak]) => ({ values, tieBreak }));
+    await save(record, scores).catch((error) => assert.fail(`six players level on points: ${error.message}`));
+    await denied(save({ ...record, leaderIndex: 1 }, scores), 'six players: wrong leader');
+  }
+
+  for (const [slug, min] of [['catan', 3], ['catan-duel', 2], ['zenith', 2]]) {
+    const sheet = sheets.find((entry) => entry.slug === slug);
+    const { record, scores } = sheetRecord({ ...sheet, best: [[2, 0, 0, 0, 0, 0].slice(0, sheet.best[0].length), 2, 0], rest: [[1, 0, 0, 0, 0, 0].slice(0, sheet.best[0].length), 1, 0] }, min, false);
+    await denied(save(record, scores), `${slug}: unfinished`);
+  }
+
+  for (const [slug, max] of [['skyjo', 8], ['scattergories', 6]]) {
+    for (let count = 2; count <= max; count++) {
+      for (const saved of [false, true]) {
+        for (const rounds of [1, 20]) {
+          const label = `${slug}, ${count} players, ${rounds} rounds`;
+          const record = roundRecord(slug, count, saved, rounds);
+          await addDoc(games, record).catch((error) => assert.fail(`${label}: ${error.message}`));
+          const invalid = {
+            extra: { extra: true }, owner: { ownerUid: 'other' },
+            winner: { winnerIndex: 1, winnerName: record.playerNames[1], winnerPlayerId: record.playerIds[1] },
+            'false tie': { winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null },
+            'round size': { roundScores: [...record.roundScores, 1] },
+            'round score': { roundScores: record.roundScores.map(() => 1000) },
+            'round fraction': { roundScores: record.roundScores.map(() => 1.5) },
+            ender: { roundEnders: slug === 'skyjo' ? Array(rounds).fill(count) : [0] },
+            'no rounds': { roundScores: [], roundEnders: [] },
+          };
+          for (const [reason, change] of Object.entries(invalid)) await denied(addDoc(games, { ...record, ...change }), `${label}: ${reason}`);
+        }
+      }
+      const tied = roundRecord(slug, count, false, 2);
+      await addDoc(games, { ...tied, totals: tied.totals.map(() => 100), winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null });
+      await denied(addDoc(games, { ...tied, totals: tied.totals.map(() => 100) }), `${slug}: tied winner`);
+      await denied(addDoc(games, { ...tied, playerIds: tied.playerIds.map(() => 'player-0'), winnerPlayerId: 'player-0' }), `${slug}: duplicate players`);
+    }
+    await denied(addDoc(games, roundRecord(slug, max + 1, false, 1)), `${slug}: too many players`);
+    await denied(addDoc(games, roundRecord(slug, 2, false, 21)), `${slug}: too many rounds`);
+  }
+  console.log('Rules passed for every new game, player count and player format.');
+} finally {
+  await deleteApp(app);
+  await deleteApp(otherApp);
+}

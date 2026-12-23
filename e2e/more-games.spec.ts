@@ -1,0 +1,216 @@
+import { expect, Page, test } from '@playwright/test';
+
+const qaEmail = process.env['QA_E2E_EMAIL'];
+const qaPassword = process.env['QA_E2E_PASSWORD'];
+
+interface Sheet {
+  slug: string;
+  name: string;
+  min: number;
+  max: number;
+  /** Entries by row label. Checkbox rows use true. The first player wins. */
+  first: Record<string, number | true>;
+  second: Record<string, number | true>;
+  totals: [string, string];
+}
+
+const sheets: Sheet[] = [
+  { slug: 'targi', name: 'Targi', min: 2, max: 2, totals: ['41', '41'],
+    first: { 'Victory point tokens': 12, 'Tribe card points': 18, 'Tribe card bonuses': 3, 'Rows with 4 identical symbols': 1, 'Rows with 4 different symbols': 2, 'Gold left': 2 },
+    second: { 'Victory point tokens': 41, 'Gold left': 1, 'Goods left': 9 } },
+  { slug: 'its-a-wonderful-world', name: 'It’s a Wonderful World', min: 1, max: 5, totals: ['57', '57'],
+    first: { 'Points printed on cards': 14, 'Points per card type': 20, 'Financier tokens': 5, 'Bonus points per Financier': 2, 'General tokens': 4, 'Bonus points per General': 1, 'Cards in the empire': 15 },
+    second: { 'Points printed on cards': 57, 'Cards in the empire': 14 } },
+  { slug: 'hansa-teutonica', name: 'Hansa Teutonica', min: 2, max: 5, totals: ['75', '75'],
+    first: { 'Prestige track points': 22, 'Fully developed abilities': 3, 'Bonus markers collected': 5, 'Controlled cities': 4, 'Coellen table points': 9, 'Offices in the largest network': 6, 'Town Keys value': 3 },
+    second: { 'Prestige track points': 75, 'Actions upgrades': 1 } },
+  { slug: 'zenith', name: 'Zenith', min: 2, max: 2, totals: ['3', '4'],
+    first: { 'Mercury discs': 3 }, second: { 'Venus discs': 2, 'Mars discs': 2 } },
+  { slug: 'catan-duel', name: 'Catan Duel', min: 2, max: 2, totals: ['8', '3'],
+    first: { Settlements: 2, Cities: 2, 'Points on other cards': 1, 'Trade advantage': true, 'Played the last turn': true },
+    second: { Settlements: 2, 'Strength advantage': true } },
+  { slug: 'catan', name: 'Catan', min: 3, max: 6, totals: ['11', '6'],
+    first: { Settlements: 2, Cities: 2, 'Victory point cards': 1, 'Longest Road': true, 'Largest Army': true, 'Played the last turn': true },
+    second: { Settlements: 4, Cities: 1 } },
+  { slug: 'mlem', name: 'MLEM: Space Agency', min: 2, max: 5, totals: ['73', '30'],
+    first: { 'Moon points': 12, 'Planet points': 20, 'Deep space points': 14, 'Goal tokens': 2, 'Exploration token points': 3, 'Secret missions completed': 3, 'UFO token points': 4 },
+    second: { 'Planet points': 30 } },
+  { slug: 'dice-hospital', name: 'Dice Hospital', min: 1, max: 4, totals: ['58', '58'],
+    first: { 'Score track before final scoring': 60, 'Blood bags left': 4, Fatalities: 3, 'Patients left in the hospital': 2 },
+    second: { 'Score track before final scoring': 58, 'Patients left in the hospital': 3 } },
+];
+
+const cell = (page: Page, player: number, label: string) => page.getByLabel(`Player ${player}, ${label}`, { exact: true });
+const total = (page: Page, player: number) => page.locator('.pad tfoot td').nth(player - 1);
+
+async function open(page: Page, slug: string, count: number) {
+  await page.goto(`/games/${slug}`);
+  await page.locator('.setup select').selectOption({ label: `${count} players` });
+  await expect(page.locator('.pad tfoot td')).toHaveCount(count);
+}
+
+async function enter(page: Page, sheet: Sheet, count: number) {
+  for (const [index, entries] of [sheet.first, sheet.second].slice(0, count).entries()) {
+    for (const [label, value] of Object.entries(entries)) {
+      const input = cell(page, index + 1, label);
+      // Solo sheets hide tie-breaks.
+      if (count === 1 && !await input.count()) continue;
+      if (value === true) await input.check();
+      else await input.fill(String(value));
+    }
+  }
+}
+
+async function signIn(page: Page) {
+  test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
+  await page.goto('/login');
+  // Only the QA build has this form, so these tests can never write to production.
+  await expect(page.getByText('QA sign-in', { exact: true })).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
+  await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
+  await page.getByRole('button', { name: 'Sign in to QA' }).click();
+  await expect(page).toHaveURL(/\/games$/);
+}
+
+async function saveAndOpen(page: Page, name: string, outcome: string) {
+  await page.getByRole('button', { name: 'Complete & save game' }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  const card = page.locator('.history-card').filter({ hasText: name });
+  await expect(card).toContainText(outcome);
+  await card.click();
+}
+
+for (const sheet of sheets) {
+  for (let count = sheet.min; count <= sheet.max; count++) {
+    test(`${sheet.name}: calculates scores for ${count} players`, async ({ page }) => {
+      await open(page, sheet.slug, count);
+      await enter(page, sheet, count);
+      await expect(total(page, 1)).toHaveText(sheet.totals[0]);
+      if (count > 1) await expect(total(page, 2)).toHaveText(sheet.totals[1]);
+      await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
+      await page.locator('.pad tbody input[type="number"]').first().fill('-1');
+      await expect(page.locator('.complete-bar')).toContainText('Correct the invalid score fields.');
+    });
+
+    test(`${sheet.name}: saves and reloads ${count} players in QA`, async ({ page }) => {
+      await signIn(page);
+      const name = `QA ${sheet.slug} ${count} ${Date.now()}`;
+      await open(page, sheet.slug, count);
+      await enter(page, sheet, count);
+      await page.getByLabel('Player 1', { exact: true }).fill(name);
+      await saveAndOpen(page, name, count === 1 ? 'Solo score' : `${name} won`);
+      await expect(page.locator('.heading h1')).toHaveText(sheet.name);
+      await expect(page.locator('.player-tabs button')).toHaveCount(count);
+      await expect(page.locator('.player-tabs button').first()).toContainText(sheet.totals[0]);
+      const [label, value] = Object.entries(sheet.first)[0];
+      await expect(page.locator('.sheet .detail-row').filter({ hasText: label }).locator('b')).toHaveText(String(value));
+    });
+  }
+}
+
+test('gives Longest Road to one player and needs 10 points to finish Catan', async ({ page }) => {
+  await open(page, 'catan', 3);
+  await cell(page, 1, 'Longest Road').check();
+  await cell(page, 2, 'Longest Road').check();
+  await expect(cell(page, 1, 'Longest Road')).not.toBeChecked();
+  await expect(total(page, 1)).toHaveText('0');
+  await expect(total(page, 2)).toHaveText('2');
+  await expect(page.locator('.complete-bar')).toContainText('10 points needed to finish');
+});
+
+async function enterSkyjo(page: Page, count: number) {
+  for (let player = 1; player <= count; player++) {
+    await cell(page, player, 'Round 1').fill(String(player === 1 ? 45 : player - 4));
+  }
+  await page.getByLabel('Round 1, Ended the round').selectOption({ label: 'Player 1' });
+  await page.getByRole('button', { name: '+ Add round' }).click();
+  for (let player = 1; player <= count; player++) await cell(page, player, 'Round 2').fill(String(10 + player));
+  await page.getByLabel('Round 2, Ended the round').selectOption({ label: 'Player 1' });
+}
+
+for (let count = 2; count <= 8; count++) {
+  test(`Skyjo: doubles penalties and finds the lowest total with ${count} players`, async ({ page }) => {
+    await open(page, 'skyjo', count);
+    await enterSkyjo(page, count);
+    // 45 doubles because others scored less; 11 does not because it is the lowest.
+    await expect(page.locator('.doubled')).toHaveText(['×2 = 90']);
+    await expect(total(page, 1)).toHaveText('101');
+    await expect(total(page, 2)).toHaveText('10');
+    await expect(page.locator('.complete-bar')).toContainText('Player 2 wins');
+    await expect(page.locator('.pad tfoot .best')).toHaveText('10');
+  });
+
+  test(`Skyjo: saves and reloads ${count} players in QA`, async ({ page }) => {
+    await signIn(page);
+    const name = `QA skyjo ${count} ${Date.now()}`;
+    await open(page, 'skyjo', count);
+    await enterSkyjo(page, count);
+    await page.getByLabel('Player 2', { exact: true }).fill(name);
+    await saveAndOpen(page, name, `${name} won`);
+    await expect(page.locator('.player-tabs button')).toHaveCount(count);
+    await expect(page.locator('.sheet .detail-row').first()).toContainText('45 × 2');
+    await expect(page.locator('.sheet .detail-row b')).toHaveText(['90', '11']);
+  });
+}
+
+for (let count = 2; count <= 6; count++) {
+  test(`Scattergories: adds up rounds for ${count} players`, async ({ page }) => {
+    await open(page, 'scattergories', count);
+    await expect(page.locator('.pad tbody tr')).toHaveCount(3);
+    for (const [round, score] of [8, 6, 9].entries()) await cell(page, 1, `Round ${round + 1}`).fill(String(score));
+    await cell(page, 2, 'Round 1').fill('23');
+    await expect(page.locator('.complete-bar')).toContainText('Match tied');
+    await page.getByRole('button', { name: '+ Add round' }).click();
+    await cell(page, 2, 'Round 4').fill('5');
+    await expect(total(page, 1)).toHaveText('23');
+    await expect(total(page, 2)).toHaveText('28');
+    await expect(page.locator('.complete-bar')).toContainText('Player 2 wins');
+  });
+
+  test(`Scattergories: saves and reloads ${count} players in QA`, async ({ page }) => {
+    await signIn(page);
+    const name = `QA scattergories ${count} ${Date.now()}`;
+    await open(page, 'scattergories', count);
+    for (const [round, score] of [8, 6, 9].entries()) await cell(page, 1, `Round ${round + 1}`).fill(String(score));
+    await page.getByLabel('Player 1', { exact: true }).fill(name);
+    await saveAndOpen(page, name, `${name} won`);
+    await expect(page.locator('.sheet .detail-row b')).toHaveText(['8', '6', '9']);
+  });
+}
+
+for (const [slug, label] of [
+  ['targi', 'Gold left'], ['its-a-wonderful-world', 'General tokens'], ['hansa-teutonica', 'Controlled cities'],
+  ['zenith', 'Terra discs'], ['catan-duel', 'Cities'], ['catan', 'Settlements'], ['mlem', 'Goal tokens'],
+  ['dice-hospital', 'Fatalities'], ['skyjo', 'Round 1'], ['scattergories', 'Round 2'],
+]) {
+  test(`${slug}: clears a zero when entering a field and keeps other values`, async ({ page }) => {
+    await page.goto(`/games/${slug}`);
+    const input = cell(page, 1, label);
+    await expect(input).toHaveValue('0');
+    await input.click();
+    await expect(input).toHaveValue('');
+    await page.keyboard.type('3');
+    await cell(page, 2, label).click();
+    await expect(input).toHaveValue('3');
+    await input.click();
+    await expect(input).toHaveValue('3');
+    await page.keyboard.type('2');
+    await expect(input).toHaveValue('2');
+    await input.fill('');
+    await input.blur();
+    await expect(input).toHaveValue('0');
+  });
+}
+
+test('lists the lowest Skyjo totals first on its leaderboard', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/games/skyjo');
+  await enterSkyjo(page, 2);
+  await page.getByRole('button', { name: 'Complete & save game' }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  await page.goto('/leaderboards/skyjo');
+  await expect(page.getByText('lowest first')).toBeVisible();
+  await expect(page.locator('tbody tr').nth(1)).toBeVisible();
+  const scores = (await page.locator('tbody td:last-child').allTextContents()).map(Number);
+  expect(scores).toEqual([...scores].sort((a, b) => a - b));
+});

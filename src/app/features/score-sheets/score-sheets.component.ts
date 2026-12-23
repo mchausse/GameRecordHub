@@ -13,7 +13,8 @@ import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { selectPlayer } from '../../shared/select-player';
-import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
+import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
+import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
 
 type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
 
@@ -38,11 +39,14 @@ export class ScoreSheetsComponent implements OnInit {
     { length: this.definition.maxPlayers - this.definition.minPlayers + 1 },
     (_, index) => index + this.definition.minPlayers,
   );
-  readonly playerCount = signal(2);
+  /** The first score sheets clear every value on focus; the others only clear a zero. */
+  readonly clearOnlyZero = !['azul', 'clank-catacombs', 'harmonies', 'wingspan'].includes(this.slug);
+  readonly playerCount = signal(Math.max(2, this.definition.minPlayers));
   readonly names = signal(Array.from({ length: this.definition.maxPlayers }, (_, index) => `Player ${index + 1}`));
   readonly playerIds = signal<Array<string | null>>(Array(this.definition.maxPlayers).fill(null));
   readonly scores = signal<EditableScore[]>(Array.from({ length: this.definition.maxPlayers }, () => ({
-    values: this.definition.fields.map(() => 0), tieBreak: 0,
+    values: this.definition.fields.map(({ min }) => min ?? 0),
+    tieBreak: this.definition.tieBreak?.(this.definition.fields.map(({ min }) => min ?? 0)) ?? 0,
     ...(this.slug === 'clank-catacombs' ? { outcome: null } : {}),
   })));
   readonly savedPlayers = signal<SavedPlayer[]>([]);
@@ -57,14 +61,7 @@ export class ScoreSheetsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.auth.ready;
-    if (!this.auth.user()) return;
-    try {
-      this.savedPlayers.set(await this.playersService.list());
-    } catch (error) {
-      console.error('Unable to load saved players.', error);
-      this.error.set(this.i18n.translate('Unable to load saved players. Temporary names are still available.'));
-    }
+    await loadSavedPlayers(this, this.playersService);
   }
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
@@ -82,6 +79,19 @@ export class ScoreSheetsComponent implements OnInit {
       result.push(entry);
     }
     return result;
+  }
+
+  get canSave(): boolean {
+    const scores = this.validScores;
+    return !!scores && !scoreSheetIssue(this.slug, scores);
+  }
+
+  /** The highest total does not always win Zenith, so its winner is highlighted instead. */
+  get highlighted(): number[] | null {
+    if (!this.definition.suddenVictory) return null;
+    const scores = this.validScores;
+    const winner = scores && !scoreSheetIssue(this.slug, scores) ? scoreSheetWinner(this.slug, scores) : null;
+    return winner === null ? [] : [winner];
   }
 
   total(index: number): number | null {
@@ -109,7 +119,7 @@ export class ScoreSheetsComponent implements OnInit {
   /** In Clank!, getting out with an artifact means having artifact points. */
   minimum(player: number, field: number): number {
     const outcome = this.scores()[player].outcome;
-    return field === 0 && (outcome === 'escaped' || outcome === 'rescued') ? 1 : 0;
+    return field === 0 && (outcome === 'escaped' || outcome === 'rescued') ? 1 : this.definition.fields[field].min ?? 0;
   }
 
   updateValue(player: number, field: number, value: number | null): void {
@@ -117,10 +127,18 @@ export class ScoreSheetsComponent implements OnInit {
       if (index !== player) return score;
       const values = [...score.values];
       values[field] = value;
-      const tieBreak = this.slug === 'azul' ? values[1]
+      const complete = values.filter((entry): entry is number => entry !== null);
+      const tieBreak = this.definition.tieBreak
+        ? complete.length === values.length ? this.definition.tieBreak(complete) : score.tieBreak
+        : this.slug === 'azul' ? values[1]
         : this.slug === 'clank-catacombs' ? (score.outcome === 'escaped' || score.outcome === 'rescued' ? values[0] : 0) : score.tieBreak;
       return { ...score, values, tieBreak };
     }));
+  }
+
+  /** Gives a unique card or token to one player, taking it from whoever had it. */
+  updateHolder(player: number, field: number, held: boolean): void {
+    this.scores().forEach((_, index) => this.updateValue(index, field, held && index === player ? 1 : 0));
   }
 
   updateOutcome(player: number, outcome: ClankOutcome): void {
@@ -137,6 +155,8 @@ export class ScoreSheetsComponent implements OnInit {
     const scores = this.validScores;
     if (!scores) return this.i18n.translate('Correct the invalid score fields.');
     if (scores.length === 1) return this.i18n.translate('Solo score');
+    const issue = scoreSheetIssue(this.slug, scores);
+    if (issue) return this.i18n.translate(issue.key, { count: issue.count });
     const winner = scoreSheetWinner(this.slug, scores);
     return winner === null ? this.i18n.translate('Match tied') : this.i18n.translate('{{name}} wins', { name: this.activeNames[winner] });
   }
@@ -145,17 +165,17 @@ export class ScoreSheetsComponent implements OnInit {
     const scores = this.validScores;
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());
-    const savedIds = playerIds.filter((id): id is string => id !== null);
     if (!scores) {
       this.error.set(this.i18n.translate('Correct the invalid score fields.'));
       return;
     }
-    if (names.some((name) => !name || name.length > 50)) {
-      this.error.set(this.i18n.translate('Enter every player name before saving.'));
+    if (!this.canSave) {
+      this.error.set(this.result());
       return;
     }
-    if (new Set(savedIds).size !== savedIds.length) {
-      this.error.set(this.i18n.translate('Select each saved player only once.'));
+    const issue = playersIssue(names, playerIds);
+    if (issue) {
+      this.error.set(this.i18n.translate(issue));
       return;
     }
     this.saving.set(true);

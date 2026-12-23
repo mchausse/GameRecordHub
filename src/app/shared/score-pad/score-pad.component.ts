@@ -39,6 +39,8 @@ export class ScorePadComponent {
   readonly counts = input<readonly number[]>([]);
   /** One total per player, or null while that player's entries are invalid. */
   readonly totals = input.required<Array<number | null>>();
+  /** Players to highlight when the highest total does not decide the game. */
+  readonly highlighted = input<readonly number[] | null>(null);
   readonly result = input.required<string>();
   readonly error = input<string | null>(null);
   readonly message = input<string | null>(null);
@@ -56,6 +58,10 @@ export class ScorePadComponent {
     const totals = this.totals().filter((total): total is number => total !== null);
     return totals.length > 1 && totals.some((total) => total !== 0) ? Math.max(...totals) : null;
   });
+  isBest(index: number, total: number | null): boolean {
+    return this.highlighted()?.includes(index) ?? (total !== null && total === this.best());
+  }
+
   private readonly clearedNames = new Map<number, string>();
 
   seatedElsewhere(index: number, id: string): boolean {

@@ -68,6 +68,19 @@ describe('GameDetailComponent', () => {
     }
   }
 
+  it('shows computed sheets and rounds as they were entered', async () => {
+    const names = { playerIds: [null, null], winnerIndex: 0, winnerPlayerId: null };
+    const catan = await render({ ...base, ...names, gameSlug: 'catan', leaderIndex: 0, totals: [10, 2],
+      scores: [{ values: [2, 3, 0, 1, 0, 1], tieBreak: 1 }, { values: [2, 0, 0, 0, 0, 0], tieBreak: 0 }] });
+    expect(catan.nativeElement.textContent).toContain('Longest RoadYes');
+    expect(catan.nativeElement.textContent).toContain('Largest ArmyNo');
+    const skyjo = await render({ ...base, ...names, winnerIndex: 1, gameSlug: 'skyjo', totals: [120, 20], roundScores: [{ scores: [60, 20], ender: 0 }] });
+    expect(skyjo.nativeElement.querySelector('.detail-row').textContent.replace(/\s+/g, ' ')).toContain('Ended the round · 60 × 2');
+    expect(skyjo.nativeElement.querySelector('.detail-row b').textContent).toBe('120');
+    const scattergories = await render({ ...base, ...names, gameSlug: 'scattergories', totals: [9, 5], roundScores: [{ scores: [9, 5], ender: null }] });
+    expect(scattergories.nativeElement.querySelector('.detail-row').textContent).toContain('9');
+  });
+
   it('distinguishes winner names from solo and tie results', async () => {
     const game = {
       ...base, gameSlug: 'wingspan' as const, playerNames: ['Tie', 'Solo'], playerIds: [null, null],

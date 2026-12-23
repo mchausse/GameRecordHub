@@ -73,16 +73,26 @@ describe('GamesComponent', () => {
     ])).toEqual([
       ['Azul', '/games/azul', '/leaderboards/azul'],
       ['Castle Combo', '/games/castle-combo', '/leaderboards/castle-combo'],
+      ['Catan', '/games/catan', '/leaderboards/catan'],
+      ['Catan Duel', '/games/catan-duel', '/leaderboards/catan-duel'],
       ['Clank! Catacombs', '/games/clank-catacombs', '/leaderboards/clank-catacombs'],
       ['Concordia', '/games/concordia', '/leaderboards/concordia'],
+      ['Dice Hospital', '/games/dice-hospital', '/leaderboards/dice-hospital'],
       ['Dominion', '/games/dominion', '/leaderboards/dominion'],
+      ['Hansa Teutonica', '/games/hansa-teutonica', '/leaderboards/hansa-teutonica'],
       ['Harmonies', '/games/harmonies', '/leaderboards/harmonies'],
+      ['It’s a Wonderful World', '/games/its-a-wonderful-world', '/leaderboards/its-a-wonderful-world'],
       ['Lost Cities', '/games/lost-cities', '/leaderboards/lost-cities'],
+      ['MLEM: Space Agency', '/games/mlem', '/leaderboards/mlem'],
+      ['Scattergories', '/games/scattergories', '/leaderboards/scattergories'],
       ['Sea Salt & Paper', '/games/sea-salt-paper', '/leaderboards/sea-salt-paper'],
+      ['Skyjo', '/games/skyjo', '/leaderboards/skyjo'],
+      ['Targi', '/games/targi', '/leaderboards/targi'],
       ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
       ['Wingspan', '/games/wingspan', '/leaderboards/wingspan'],
+      ['Zenith', '/games/zenith', '/leaderboards/zenith'],
     ]);
-    expect(entries[6].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
+    expect(entries[11].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
     expect(entries.every((entry) => entry.querySelector('app-game-icon svg'))).toBeTrue();
   });
 
@@ -92,7 +102,7 @@ describe('GamesComponent', () => {
     expect(element.querySelector('.recent')).toBeNull();
   });
 
-  it('puts the most recently played games first and lists the latest results', async () => {
+  it('keeps games alphabetical whatever was played last and lists the latest results', async () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.resolveTo([
       summary('g5', 'wingspan', 9), summary('g4', 'azul', 8, { winnerIndex: null, winnerName: 'Tie' }),
@@ -101,8 +111,10 @@ describe('GamesComponent', () => {
     ]);
     await create();
 
-    expect(names().slice(0, 5)).toEqual(['Wingspan', 'Azul', 'Lost Cities', 'Dominion', 'Castle Combo']);
-    expect(element.querySelector('.game-card .meta')?.textContent).toContain('1–5 players · Played Jan 9, 2026');
+    expect(names()).toHaveSize(20);
+    expect(names()).toEqual([...names()].sort((a, b) => a!.localeCompare(b!, 'en')));
+    expect(element.querySelector('.game-card[href="/games/wingspan"] .meta')?.textContent)
+      .toContain('1–5 players · Played Jan 9, 2026');
     const recent = Array.from(element.querySelectorAll('.recent-game'));
     expect(recent.map((game) => game.getAttribute('href'))).toEqual(['/history/g5', '/history/g4', '/history/g3', '/history/g2']);
     expect(recent[0].textContent).toContain('Ada won');
@@ -112,6 +124,15 @@ describe('GamesComponent', () => {
 
   const saved = (...ids: string[]) => ids.map((id) => ({ id, name: id })) as SavedPlayer[];
   const chips = () => Array.from(element.querySelectorAll<HTMLButtonElement>('.table button'));
+
+  it('fills the table at eight players', async () => {
+    user.set({ uid: 'owner' });
+    players.list.and.resolveTo(saved('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'));
+    await create();
+    chips().slice(0, 8).forEach((chip) => chip.click());
+    fixture.detectChanges();
+    expect(chips().map((chip) => chip.disabled)).toEqual([...Array(8).fill(false), true]);
+  });
 
   it('picks who is at the table and flags games that are too small', async () => {
     user.set({ uid: 'owner' });
@@ -124,12 +145,12 @@ describe('GamesComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('#table-label')?.textContent).toBe('At the table · 3');
     expect(chips().map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false', 'true']);
-    expect(crowded()).toEqual(['Lost Cities']);
+    expect(crowded()).toEqual(['Catan Duel', 'Lost Cities', 'Targi', 'Zenith']);
     expect(element.querySelector('.crowded .meta')?.textContent).toContain('2 players · Too many players');
     for (const index of [2, 3]) chips()[index].click();
     fixture.detectChanges();
-    expect(crowded()).toHaveSize(8);
-    expect(chips().map((chip) => chip.disabled)).toEqual([false, false, false, false, true, false]);
+    expect(crowded()).toHaveSize(12);
+    expect(chips().every((chip) => !chip.disabled)).toBeTrue();
     chips()[0].click();
     fixture.detectChanges();
     expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
@@ -147,7 +168,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'another' });
     await update();
     expect(element.querySelector('.table[role="alert"]')?.textContent).toContain('Unable to load your saved players');
-    expect(names()).toHaveSize(10);
+    expect(names()).toHaveSize(20);
   });
 
   it('filters by name and says when nothing matches', async () => {
@@ -158,7 +179,7 @@ describe('GamesComponent', () => {
     expect(names()).toEqual([]);
     expect(element.querySelector('.library')?.textContent).toContain('No game matches your search.');
     search('');
-    expect(names()).toHaveSize(10);
+    expect(names()).toHaveSize(20);
   });
 
   it('keeps the games usable when recent games fail to load', async () => {
@@ -166,7 +187,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.rejectWith(new Error('failed'));
     await create();
-    expect(names()).toHaveSize(10);
+    expect(names()).toHaveSize(20);
     expect(element.querySelector('.recent [role="alert"]')?.textContent).toContain('Unable to load');
   });
 

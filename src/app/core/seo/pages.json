@@ -66,6 +66,66 @@
       "name": "Dominion",
       "title": "Dominion Score Calculator | GameRecordHub",
       "description": "Calculate Dominion victory cards, Gardens, Curses, and expansion points for two to four players."
+    },
+    {
+      "path": "/games/targi",
+      "name": "Targi",
+      "title": "Targi Score Calculator | GameRecordHub",
+      "description": "Calculate Targi scores from victory point tokens, tribe cards and complete rows for two players."
+    },
+    {
+      "path": "/games/its-a-wonderful-world",
+      "name": "It’s a Wonderful World",
+      "title": "It’s a Wonderful World Score Calculator | GameRecordHub",
+      "description": "Calculate It’s a Wonderful World empire, Financier and General points for one to five players."
+    },
+    {
+      "path": "/games/hansa-teutonica",
+      "name": "Hansa Teutonica",
+      "title": "Hansa Teutonica Score Calculator | GameRecordHub",
+      "description": "Calculate Hansa Teutonica final prestige points, bonus markers and networks for two to five players."
+    },
+    {
+      "path": "/games/zenith",
+      "name": "Zenith",
+      "title": "Zenith Score Calculator | GameRecordHub",
+      "description": "Record Zenith planet discs and find who met a victory condition."
+    },
+    {
+      "path": "/games/catan-duel",
+      "name": "Catan Duel",
+      "title": "Catan Duel Score Calculator | GameRecordHub",
+      "description": "Calculate Catan Duel victory points and advantages for two players."
+    },
+    {
+      "path": "/games/catan",
+      "name": "Catan",
+      "title": "Catan Score Calculator | GameRecordHub",
+      "description": "Calculate Catan victory points for three to six players, including Longest Road and Largest Army."
+    },
+    {
+      "path": "/games/mlem",
+      "name": "MLEM: Space Agency",
+      "title": "MLEM: Space Agency Score Calculator | GameRecordHub",
+      "description": "Add MLEM: Space Agency moon, planet, deep space and mission points for two to five players."
+    },
+    {
+      "path": "/games/dice-hospital",
+      "name": "Dice Hospital",
+      "title": "Dice Hospital Score Calculator | GameRecordHub",
+      "description": "Calculate Dice Hospital final scores with blood bags and fatalities for one to four players."
+    },
+    {
+      "path": "/games/scattergories",
+      "name": "Scattergories",
+      "title": "Scattergories Score Calculator | GameRecordHub",
+      "description": "Track Scattergories round scores and totals for two to six players."
+    },
+    {
+      "path": "/games/skyjo",
+      "name": "Skyjo",
+      "title": "Skyjo Score Calculator | GameRecordHub",
+      "description": "Track Skyjo rounds, doubled penalties and totals for two to eight players."
     }
   ]
 }

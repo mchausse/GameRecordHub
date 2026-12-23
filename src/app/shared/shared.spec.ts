@@ -23,7 +23,7 @@ describe('game icons and player initials', () => {
       expect(fixture.nativeElement.getAttribute('aria-hidden')).toBe('true');
       return fixture.nativeElement.querySelector('path').getAttribute('d');
     });
-    expect(new Set(shapes).size).toBe(10);
+    expect(new Set(shapes).size).toBe(GAME_SLUGS.length);
   });
 
   it('keeps unknown games readable', () => {

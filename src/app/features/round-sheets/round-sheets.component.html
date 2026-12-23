@@ -1,0 +1,38 @@
+<app-score-pad [slug]="slug" [rulesUrl]="definition.rulesUrl" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
+  [savedPlayers]="savedPlayers()" [counts]="counts" [totals]="totals" [highlighted]="highlighted" [result]="result()" [error]="error()"
+  [saving]="saving()" [canSave]="canSave" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  <tbody>
+    @for (round of rounds(); track $index; let roundIndex = $index) {
+      @let label = 'Round {{number}}' | translate:{ number: roundIndex + 1 };
+      <tr>
+        <th scope="row">{{ label }}</th>
+        @for (name of activeNames; track $index) {
+          @let doubledScore = doubled(roundIndex, $index);
+          <!-- Phones leave the minus sign out of the numeric keypad, so Skyjo keeps the default one. -->
+          <td><input appClearOnFocus clearOnlyZero type="number" [attr.inputmode]="definition.minScore < 0 ? null : 'numeric'"
+            [min]="definition.minScore" [max]="definition.maxScore" step="1" [ngModel]="round.scores[$index]"
+            (ngModelChange)="updateScore(roundIndex, $index, $event)" [attr.aria-label]="name + ', ' + label">
+            @if (doubledScore !== null) { <small class="doubled">×2 = {{ doubledScore }}</small> }</td>
+        }
+      </tr>
+      @if (definition.lowestWins) {
+        <tr class="ender">
+          <th scope="row">{{ 'Ended the round' | translate }}</th>
+          <td [attr.colspan]="playerCount()">
+            <select [ngModel]="round.ender" (ngModelChange)="updateEnder(roundIndex, $event)"
+              [attr.aria-label]="label + ', ' + ('Ended the round' | translate)">
+              <option [ngValue]="null" disabled>{{ 'Choose a player' | translate }}</option>
+              @for (name of activeNames; track $index) { <option [ngValue]="$index">{{ name }}</option> }
+            </select>
+          </td>
+        </tr>
+      }
+    }
+  </tbody>
+  <div after class="round-actions">
+    <button type="button" class="secondary" (click)="addRound()" [disabled]="rounds().length >= maxRounds">{{ '+ Add round' | translate }}</button>
+    <button type="button" class="secondary" (click)="removeRound()" [disabled]="rounds().length === 1">{{ 'Remove round' | translate }}</button>
+  </div>
+  <p note>{{ definition.note | translate }}</p>
+</app-score-pad>

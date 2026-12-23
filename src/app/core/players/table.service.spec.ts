@@ -9,6 +9,7 @@ import { CastlesOfBurgundyService } from '../../features/castles-of-burgundy/cas
 import { ConcordiaComponent } from '../../features/concordia/concordia.component';
 import { DominionComponent } from '../../features/dominion/dominion.component';
 import { LostCitiesComponent } from '../../features/lost-cities/lost-cities.component';
+import { RoundSheetsComponent } from '../../features/round-sheets/round-sheets.component';
 import { ScoreSheetsComponent } from '../../features/score-sheets/score-sheets.component';
 import { SeaSaltPaperComponent } from '../../features/sea-salt-paper/sea-salt-paper.component';
 import { AuthService } from '../auth/auth.service';
@@ -49,11 +50,11 @@ describe('TableService', () => {
     seats.forEach((seat) => table.toggle(seat));
   }
 
-  it('keeps the order players were chosen in and stops at five', () => {
-    choose('mia', GUEST, 'ada', 'sam', 'zoe', 'grace');
-    expect(table.seats()).toEqual(['mia', GUEST, 'ada', 'sam', 'zoe']);
+  it('keeps the order players were chosen in and stops at eight', () => {
+    choose('mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight', 'grace');
+    expect(table.seats()).toEqual(['mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight']);
     choose('ada', 'grace');
-    expect(table.seats()).toEqual(['mia', GUEST, 'sam', 'zoe', 'grace']);
+    expect(table.seats()).toEqual(['mia', GUEST, 'sam', 'zoe', 'six', 'seven', 'eight', 'grace']);
   });
 
   it('keeps the table on reload, without players that no longer exist', async () => {
@@ -88,6 +89,8 @@ describe('TableService', () => {
     ['clank-catacombs', ScoreSheetsComponent, 2, 4], ['castle-combo', CastleComboComponent, 1, 4],
     ['castles-of-burgundy', CastlesOfBurgundyComponent, 2, 4], ['concordia', ConcordiaComponent, 2, 5],
     ['dominion', DominionComponent, 2, 4], ['lost-cities', LostCitiesComponent, 2, 2], ['sea-salt-paper', SeaSaltPaperComponent, 2, 4],
+    ['catan', ScoreSheetsComponent, 3, 6], ['zenith', ScoreSheetsComponent, 2, 2], ['mlem', ScoreSheetsComponent, 2, 5],
+    ['skyjo', RoundSheetsComponent, 2, 8], ['scattergories', RoundSheetsComponent, 2, 6],
   ];
 
   async function headings(sheet: Type<unknown>): Promise<Array<string | null>> {
@@ -104,7 +107,7 @@ describe('TableService', () => {
         game = slug;
         const order = ['mia', GUEST, 'ada', 'sam', 'zoe'].slice(0, count);
         choose(...order);
-        const expected = Array.from({ length: count ? Math.min(max, Math.max(min, count)) : 2 }, (_, index) =>
+        const expected = Array.from({ length: count ? Math.min(max, Math.max(min, count)) : Math.max(2, min) }, (_, index) =>
           order[index] && order[index] !== GUEST ? order[index].toUpperCase() : `Player ${index + 1}`);
         expect(await headings(sheet)).toEqual(expected);
       });

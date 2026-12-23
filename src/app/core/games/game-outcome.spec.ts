@@ -19,7 +19,7 @@ describe('game outcome', () => {
   });
 
   it('reports a solo score instead of a win', () => {
-    for (const gameSlug of ['harmonies', 'wingspan']) {
+    for (const gameSlug of ['harmonies', 'wingspan', 'its-a-wonderful-world', 'dice-hospital']) {
       expect(gameOutcome(game({ gameSlug, playerNames: ['Ada'], totals: [20] })).key).toBe('Solo score');
       expect(gameOutcome(game({ gameSlug })).key).toBe('{{name}} won');
     }

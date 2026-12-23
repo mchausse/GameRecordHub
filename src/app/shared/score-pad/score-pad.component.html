@@ -50,7 +50,7 @@
 
     <ng-content select="[board]" />
 
-    <table class="pad" [attr.aria-label]="'Player scores' | translate">
+    <table class="pad" [class.crowded]="names().length > 5" [attr.aria-label]="'Player scores' | translate">
       <thead>
         <tr>
           <td></td>
@@ -61,7 +61,7 @@
       <tfoot>
         <tr>
           <th scope="row">{{ 'Total' | translate }}</th>
-          @for (total of totals(); track $index) { <td [class.best]="total !== null && total === best()">{{ total ?? '–' }}</td> }
+          @for (total of totals(); track $index) { <td [class.best]="isBest($index, total)">{{ total ?? '–' }}</td> }
         </tr>
       </tfoot>
     </table>

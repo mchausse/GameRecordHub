@@ -1,0 +1,4 @@
+.round-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.doubled { display: block; margin-top: -8px; padding-bottom: 6px; color: var(--danger); font-size: .75rem; font-weight: 650; }
+.ender :is(th, td) { background: var(--green-soft); }
+.ender th { color: var(--muted); }

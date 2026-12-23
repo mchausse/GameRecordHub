@@ -72,6 +72,60 @@ describe('GameRecordsService', () => {
       }
     }
 
+    it('saves and reloads the computed score sheets, and refuses unfinished games', async () => {
+      const batch = jasmine.createSpyObj('batch', ['set', 'commit']);
+      batch.commit.and.resolveTo();
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue({ id: 'sheet-id' } as never);
+      spyOn(firebaseFirestoreApi, 'writeBatch').and.returnValue(batch);
+      const service = TestBed.inject(GameRecordsService);
+      const zenith = [{ values: [3, 0, 0, 0, 0], tieBreak: 1 }, { values: [0, 2, 2, 0, 0], tieBreak: 0 }];
+      const game = { gameSlug: 'zenith' as const, playerNames: ['Ada', 'Mia'], playerIds: ['ada', null] };
+      await service.saveScoreSheetGame({ ...game, scores: zenith });
+      expect(batch.set.calls.first().args[1]).toEqual(jasmine.objectContaining({
+        totals: [3, 4], tieBreaks: [1, 0], leaderIndex: 0, winnerIndex: 0, winnerName: 'Ada', winnerPlayerId: 'ada',
+      }));
+      await expectAsync(service.saveScoreSheetGame({ ...game, scores: [zenith[1], zenith[1]] })).toBeRejected();
+    });
+
+    it('saves Skyjo in one document with the lowest total winning', async () => {
+      const addDoc = firebaseFirestoreApi.addDoc as jasmine.Spy;
+      addDoc.and.resolveTo({ id: 'skyjo-id' });
+      const service = TestBed.inject(GameRecordsService);
+      const game = {
+        gameSlug: 'skyjo' as const, playerNames: ['Ada', 'Mia'], playerIds: [null, 'mia'],
+        roundScores: [{ scores: [60, 20], ender: 0 }],
+      };
+      expect(await service.saveRoundSheetGame(game)).toBe('skyjo-id');
+      expect(addDoc.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+        gameSlug: 'skyjo', roundScores: [60, 20], roundEnders: [0], totals: [120, 20], winnerIndex: 1, winnerName: 'Mia', winnerPlayerId: 'mia', ownerUid: 'user-1',
+      }));
+      expect(analytics.saved).toHaveBeenCalledOnceWith('skyjo');
+      const timestamp = Timestamp.fromDate(new Date());
+      const stored = { ...addDoc.calls.mostRecent().args[1], createdAt: timestamp, completedAt: timestamp };
+      spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
+      spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ id: 'skyjo-id', exists: () => true, data: () => stored } as never);
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'skyjo-id', data: () => stored }] });
+      for (const loaded of [await service.game('skyjo-id'), (await service.history())[0]]) {
+        expect('roundScores' in loaded && loaded.roundScores).toEqual(game.roundScores);
+      }
+      await expectAsync(service.saveRoundSheetGame({ ...game, roundScores: [{ scores: [40, 20], ender: 0 }] })).toBeRejected();
+      await expectAsync(service.saveRoundSheetGame({ ...game, roundScores: [{ scores: [60, 20], ender: null }] })).toBeRejected();
+      await expectAsync(service.saveRoundSheetGame({ ...game, playerNames: ['Ada', ' '] })).toBeRejected();
+      await service.saveRoundSheetGame({ ...game, gameSlug: 'scattergories', roundScores: [{ scores: [5, 5], ender: null }] });
+      expect(addDoc.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null }));
+      authUser.set(null);
+      await expectAsync(service.saveRoundSheetGame(game)).toBeRejectedWithError('Sign in before saving a game.');
+    });
+
+    it('ranks the lowest Skyjo totals first', async () => {
+      const completedAt = Timestamp.fromDate(new Date());
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{
+        id: 'game', data: () => ({ playerNames: ['Ada', 'Mia', 'Sam'], totals: [120, 20, 55], completedAt }),
+      }] });
+      const entries = await TestBed.inject(GameRecordsService).leaderboard('skyjo');
+      expect(entries.map(({ score }) => score)).toEqual([20, 55, 120]);
+    });
+
     for (const count of [2, 3, 4, 5]) {
       for (const mode of ['calculated', 'manual'] as const) {
         it(`persists ${mode} Concordia with ${count} players and the tiebreak winner`, async () => {

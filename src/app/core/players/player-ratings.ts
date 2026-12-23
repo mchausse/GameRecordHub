@@ -12,6 +12,8 @@ export interface PlayerRatings {
 function tieBreak(game: SavedGame, left: number, right: number): number {
   switch (game.gameSlug) {
     case 'lost-cities':
+    case 'skyjo':
+    case 'scattergories':
       return 0;
     case 'sea-salt-paper': {
       const last = game.roundScores.at(-1);
@@ -61,7 +63,8 @@ function applyGame(
       if (i === j) continue;
       const opponent = ids[j] ? (ratings.get(ids[j]!) ?? STARTING_RATING) : STARTING_RATING;
       const difference = totals[i] - totals[j];
-      const comparison = difference || tieBreak(game, i, j);
+      const lead = game.gameSlug === 'skyjo' ? -difference : game.gameSlug === 'zenith' ? 0 : difference;
+      const comparison = lead || tieBreak(game, i, j);
       if (!Number.isFinite(comparison)) throw new Error(`Invalid saved game tie-break: ${game.id}`);
       const result = Math.sign(comparison);
       const actual = (result + 1) / 2;

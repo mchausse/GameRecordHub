@@ -41,12 +41,10 @@ export class GamesComponent {
       if (!lastPlayed.has(game.gameSlug)) lastPlayed.set(game.gameSlug, game.completedAt);
     }
     const query = this.query().trim().toLowerCase();
-    const collator = new Intl.Collator(this.i18n.locale(), { sensitivity: 'base' });
     return GAME_SLUGS
       .map((slug) => ({ slug, name: GAMES[slug].name, players: GAMES[slug].players, lastPlayed: lastPlayed.get(slug),
         crowded: this.table.seats().length > maxPlayers(slug) }))
-      .filter(({ name }) => name.toLowerCase().includes(query))
-      .sort((a, b) => (b.lastPlayed?.getTime() ?? 0) - (a.lastPlayed?.getTime() ?? 0) || collator.compare(a.name, b.name));
+      .filter(({ name }) => name.toLowerCase().includes(query));
   });
 
   constructor() {

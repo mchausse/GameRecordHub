@@ -1,3 +1,4 @@
+import { isScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
 import type { SavedGame } from './game-records.service';
 
 type WithoutScores<T> = T extends unknown ? Omit<T, 'scores' | 'roundScores'> : never;
@@ -16,17 +17,11 @@ export function gameTotals(game: GameSummary): number[] {
 }
 
 function isTied(game: GameSummary): boolean {
+  // Newer games record the winner's seat, so a player named "Tie" is not mistaken for one.
+  if ('winnerIndex' in game && game.gameSlug !== 'dominion') return game.winnerIndex === null;
   switch (game.gameSlug) {
-    case 'azul':
-    case 'harmonies':
-    case 'wingspan':
-    case 'clank-catacombs':
-      return game.winnerIndex === null;
     case 'dominion':
       return game.tied;
-    case 'concordia':
-    case 'castles-of-burgundy':
-      return false;
     default:
       // Older games only record a tie in the winner's name.
       return game.winnerName === 'Tie';
@@ -34,6 +29,6 @@ function isTied(game: GameSummary): boolean {
 }
 
 export function gameOutcome(game: GameSummary): GameOutcome {
-  const solo = (game.gameSlug === 'harmonies' || game.gameSlug === 'wingspan') && game.playerNames.length === 1;
+  const solo = isScoreSheetSlug(game.gameSlug) && game.playerNames.length === 1;
   return { key: solo ? 'Solo score' : isTied(game) ? 'Match tied' : '{{name}} won', name: game.winnerName };
 }

@@ -212,3 +212,87 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
     }
   });
 }
+
+describe('score sheets with their own rules', () => {
+  let records: jasmine.SpyObj<GameRecordsService>;
+
+  async function open(slug: ScoreSheetSlug) {
+    records = jasmine.createSpyObj('GameRecordsService', ['saveScoreSheetGame']);
+    records.saveScoreSheetGame.and.resolveTo('game');
+    await TestBed.configureTestingModule({
+      imports: [ScoreSheetsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { game: slug } } } },
+        { provide: AuthService, useValue: { user: signal({ uid: 'user' }), ready: Promise.resolve() } },
+        { provide: PlayersService, useValue: { list: () => Promise.resolve([]) } },
+        { provide: GameRecordsService, useValue: records },
+      ],
+    }).compileComponents();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const fixture = TestBed.createComponent(ScoreSheetsComponent);
+    const update = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await update();
+    return { component: fixture.componentInstance, element: fixture.nativeElement as HTMLElement, update };
+  }
+
+  it('moves Longest Road between players and waits for 10 points', async () => {
+    const { component, element, update } = await open('catan');
+    expect(component.playerCount()).toBe(3);
+    const boxes = () => Array.from(element.querySelectorAll<HTMLInputElement>('.pad tbody tr:nth-child(4) input'));
+    boxes()[0].click();
+    await update();
+    boxes()[1].click();
+    await update();
+    expect(boxes().map((box) => box.checked)).toEqual([false, true, false]);
+    expect(component.totals).toEqual([0, 2, 0]);
+    expect(component.result()).toBe('10 points needed to finish');
+    await component.saveGame();
+    expect(component.error()).toBe('10 points needed to finish');
+    expect(records.saveScoreSheetGame).not.toHaveBeenCalled();
+    component.updateValue(1, 1, 4);
+    expect(component.result()).toBe('Player 2 wins');
+    await component.saveGame();
+    expect(records.saveScoreSheetGame).toHaveBeenCalled();
+  });
+
+  it('highlights the Zenith winner even with fewer discs', async () => {
+    const { component, element, update } = await open('zenith');
+    component.updateValue(1, 0, 2);
+    component.updateValue(1, 1, 2);
+    await update();
+    expect(element.querySelectorAll('.pad .best')).toHaveSize(0);
+    component.updateValue(0, 4, 3);
+    await update();
+    expect(component.result()).toBe('Player 1 wins');
+    expect(element.querySelector('.pad .best')?.textContent).toBe('3');
+  });
+
+  it('clears a zero on focus but keeps other values', async () => {
+    const { component, element, update } = await open('hansa-teutonica');
+    const input = element.querySelector<HTMLInputElement>('.pad tbody input')!;
+    input.dispatchEvent(new Event('focus'));
+    expect(input.value).toBe('');
+    input.value = '12';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    await update();
+    input.dispatchEvent(new Event('focus'));
+    expect(input.value).toBe('12');
+    input.dispatchEvent(new Event('blur'));
+    expect(component.scores()[0].values[0]).toBe(12);
+  });
+
+  it('hides tie-breaks from solo games', async () => {
+    const { component, element, update } = await open('dice-hospital');
+    expect(element.querySelectorAll('.pad tbody tr')).toHaveSize(5);
+    component.updateCount(1);
+    await update();
+    expect(element.querySelectorAll('.pad tbody tr')).toHaveSize(3);
+    expect(component.result()).toBe('Solo score');
+  });
+});

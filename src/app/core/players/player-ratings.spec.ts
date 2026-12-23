@@ -100,6 +100,14 @@ describe('player Elo ratings', () => {
     expect(ratings.get('b')!.overall).toBeGreaterThan(ratings.get('c')!.overall);
   });
 
+  it('rates the lowest Skyjo total and the Zenith victory as wins', () => {
+    const skyjo = calculatePlayerRatings([game({ gameSlug: 'skyjo', totals: [40, 104] })]);
+    expect(skyjo.get('a')!.overall).toBeGreaterThan(1000);
+    const zenith = calculatePlayerRatings([game({ gameSlug: 'zenith', totals: [3, 4], scores: [{ tieBreak: 1 }, { tieBreak: 0 }] })]);
+    expect(zenith.get('a')!.overall).toBeGreaterThan(1000);
+    expect(calculatePlayerRatings([game({ gameSlug: 'scattergories', totals: [9, 9] })]).get('a')!.overall).toBe(1000);
+  });
+
   it('rejects invalid linked game results instead of generating misleading ratings', () => {
     expect(() => calculatePlayerRatings([game({ totals: { player1: 10, player2: NaN } })])).toThrow();
     expect(() => calculatePlayerRatings([game({ playerIds: ['a', 'a'] })])).toThrow();

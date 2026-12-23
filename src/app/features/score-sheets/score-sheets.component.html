@@ -1,6 +1,6 @@
 <app-score-pad [slug]="slug" [rulesUrl]="definition.rulesUrl" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
   [savedPlayers]="savedPlayers()" [counts]="counts" [totals]="totals" [result]="result()" [error]="error()" [saving]="saving()"
-  [canSave]="!!validScores" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
+  [canSave]="canSave" [highlighted]="highlighted" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
   (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
   @if (slug === 'clank-catacombs') {
     <section board class="outcomes">
@@ -19,30 +19,39 @@
   }
   <tbody>
     @for (field of definition.fields; track field.label; let index = $index) {
-      <tr>
-        <th scope="row">{{ field.label | translate }}@if (field.multiplier !== 1) { <small>× {{ field.multiplier }}</small> }</th>
-        @for (name of activeNames; track $index) {
-          <td><input appClearOnFocus type="number" inputmode="numeric" [min]="minimum($index, index)" [max]="field.max" step="1"
-            [ngModel]="scores()[$index].values[index]" (ngModelChange)="updateValue($index, index, $event)"
-            [attr.aria-label]="name + ', ' + (field.label | translate)"></td>
-        }
-      </tr>
+      @if (!field.tieOnly || playerCount() > 1) {
+        <tr>
+          <th scope="row">{{ field.label | translate }}
+            @if (field.tieOnly) { <small>{{ 'Used to break tied scores.' | translate }}</small> }
+            @else if (field.hint) { <small>{{ field.hint | translate }}</small> }
+            @else if (field.multiplier !== 1) { <small>× {{ field.multiplier < 0 ? '−' + -field.multiplier : field.multiplier }}</small> }</th>
+          @for (name of activeNames; track $index) {
+            <td>
+              @if (field.unique) {
+                <label class="holder"><input type="checkbox" [ngModel]="scores()[$index].values[index] === 1"
+                  (ngModelChange)="updateHolder($index, index, $event)" [attr.aria-label]="name + ', ' + (field.label | translate)"></label>
+              } @else {
+                <input appClearOnFocus [clearOnlyZero]="clearOnlyZero" type="number" inputmode="numeric" [min]="minimum($index, index)" [max]="field.max" step="1"
+                  [ngModel]="scores()[$index].values[index]" (ngModelChange)="updateValue($index, index, $event)"
+                  [attr.aria-label]="name + ', ' + (field.label | translate)">
+              }
+            </td>
+          }
+        </tr>
+      }
     }
-    @if (slug !== 'azul' && slug !== 'clank-catacombs' && playerCount() > 1) {
-      <tr>
-        <th scope="row">{{ definition.tieLabel | translate }} <small>{{ 'Used to break tied scores.' | translate }}</small></th>
-        @for (name of activeNames; track $index) {
-          <td><input appClearOnFocus type="number" inputmode="numeric" min="0" max="999" step="1"
-            [ngModel]="scores()[$index].tieBreak" (ngModelChange)="updateTieBreak($index, $event)"
-            [attr.aria-label]="name + ', ' + (definition.tieLabel | translate)"></td>
-        }
-      </tr>
+    @if (definition.tieLabel; as tieLabel) {
+      @if (playerCount() > 1) {
+        <tr>
+          <th scope="row">{{ tieLabel | translate }} <small>{{ 'Used to break tied scores.' | translate }}</small></th>
+          @for (name of activeNames; track $index) {
+            <td><input appClearOnFocus type="number" inputmode="numeric" min="0" max="999" step="1"
+              [ngModel]="scores()[$index].tieBreak" (ngModelChange)="updateTieBreak($index, $event)"
+              [attr.aria-label]="name + ', ' + (tieLabel | translate)"></td>
+          }
+        </tr>
+      }
     }
   </tbody>
-  <p note>
-    @if (slug === 'azul') { {{ 'Enter the track score after all round penalties, before final bonuses.' | translate }} }
-    @if (slug === 'harmonies') { {{ 'Enter the points for each landscape and animal category.' | translate }} }
-    @if (slug === 'wingspan') { {{ 'Enter the points on your score pad. Solo scores do not include an Automa result.' | translate }} }
-    @if (slug === 'clank-catacombs') { {{ 'Escape adds 20 mastery points. Do not include mastery in other token points. A player without an artifact or knocked out in the Depths scores zero.' | translate }} }
-  </p>
+  <p note>{{ definition.note | translate }}</p>
 </app-score-pad>
