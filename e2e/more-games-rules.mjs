@@ -35,7 +35,7 @@ const sheets = [
   { slug: 'hansa-teutonica', min: 2, max: 5, best: [[22, 3, 5, 4, 9, 6, 3, 1], 75, 3018], rest: [[1, 0, 0, 0, 0, 0, 1, 0], 1, 4000], broken: [22, 3, 5, 4, 9, 6, 0, 1] },
   { slug: 'zenith', min: 2, max: 2, best: [[3, 0, 0, 0, 0], 3, 1], rest: [[0, 2, 2, 0, 0], 4, 0], broken: [4, 0, 0, 0, 0] },
   { slug: 'catan-duel', min: 2, max: 2, best: [[2, 2, 1, 1, 0, 1], 8, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [2, 2, 1, 2, 0, 1] },
-  { slug: 'catan', min: 3, max: 4, best: [[2, 2, 1, 1, 1, 1], 11, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [6, 2, 1, 1, 1, 1] },
+  { slug: 'catan', min: 3, max: 6, best: [[2, 2, 1, 1, 1, 1], 11, 1], rest: [[2, 0, 0, 0, 0, 0], 2, 0], broken: [6, 2, 1, 1, 1, 1] },
   { slug: 'mlem', min: 2, max: 5, best: [[12, 20, 14, 2, 3, 3, 4], 73, 0], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [12, 20, 14, 5, 3, 3, 4] },
   { slug: 'dice-hospital', min: 1, max: 4, best: [[60, 4, 3, 2, 7], 58, 1007], rest: [[0, 0, 3, 0, 0], -6, 1200], broken: [60, 4, 3, 13, 7] },
 ];
@@ -92,10 +92,33 @@ try {
         }
       }
     }
-    for (const count of [sheet.min - 1, sheet.max + 1].filter((value) => value > 0 && value < 6)) {
+    if (sheet.slug !== 'zenith') {
+      const { record, scores } = sheetRecord({ ...sheet, rest: sheet.best }, sheet.max, true);
+      const tie = { ...record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null };
+      await save(tie, scores).catch((error) => assert.fail(`${sheet.slug}: full table tied: ${error.message}`));
+      await denied(save(record, scores), `${sheet.slug}: tied winner`);
+    }
+    for (const count of [sheet.min - 1, sheet.max + 1].filter((value) => value > 0)) {
       const { record, scores } = sheetRecord(sheet, count, false);
       await denied(save(record, scores), `${sheet.slug}: ${count} players`);
     }
+  }
+
+  // Everyone level on points at the largest table is the most work for the rules.
+  const played = [[2, 2, 1, 1, 1, 1], 11, 1];
+  const waited = [[2, 2, 1, 1, 1, 0], 11, 0];
+  for (const last of [waited, played]) {
+    const { playerNames, playerIds } = people(6, true);
+    const entries = [played, waited, waited, waited, waited, last];
+    const tied = last === played;
+    const record = {
+      ownerUid: 'owner', gameSlug: 'catan', playerNames, playerIds, totals: entries.map(([, total]) => total),
+      tieBreaks: entries.map(([, , tieBreak]) => tieBreak), leaderIndex: 0, winnerIndex: tied ? null : 0,
+      winnerName: tied ? 'Tie' : playerNames[0], winnerPlayerId: tied ? null : playerIds[0], ...times(),
+    };
+    const scores = entries.map(([values, , tieBreak]) => ({ values, tieBreak }));
+    await save(record, scores).catch((error) => assert.fail(`six players level on points: ${error.message}`));
+    await denied(save({ ...record, leaderIndex: 1 }, scores), 'six players: wrong leader');
   }
 
   for (const [slug, min] of [['catan', 3], ['catan-duel', 2], ['zenith', 2]]) {

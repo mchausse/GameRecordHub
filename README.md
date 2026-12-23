@@ -81,7 +81,7 @@ value breaks tied scores. Do not include mastery in other token points.
 
 Eight more games use the same end-of-game sheet: Targi (2 players), It's a
 Wonderful World (1-5), Hansa Teutonica (2-5), Zenith (2, or two teams), Catan
-Duel (2), Catan (3-4), MLEM: Space Agency (2-5) and Dice Hospital (1-4). Totals
+Duel (2), Catan (3-6), MLEM: Space Agency (2-5) and Dice Hospital (1-4). Totals
 and tie-breaks are calculated from the entries. Catan and Catan Duel can only be
 saved once a player has 10 or 7 points. Zenith is won by meeting a victory
 condition, so the winner can have fewer discs.

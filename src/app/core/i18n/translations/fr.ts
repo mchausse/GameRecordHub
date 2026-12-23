@@ -425,7 +425,7 @@ export const FR: TranslationDictionary = {
   'Catan Duel Score Calculator | GameRecordHub': 'Calculateur de score Catan Duel | GameRecordHub',
   'Calculate Catan Duel victory points and advantages for two players.': 'Calculez les points de victoire et avantages de Catan Duel pour deux joueurs.',
   'Catan Score Calculator | GameRecordHub': 'Calculateur de score Catan | GameRecordHub',
-  'Calculate Catan victory points for three or four players, including Longest Road and Largest Army.': 'Calculez les points de victoire de Catan pour trois ou quatre joueurs, avec la route la plus longue et l’armée la plus puissante.',
+  'Calculate Catan victory points for three to six players, including Longest Road and Largest Army.': 'Calculez les points de victoire de Catan pour trois à six joueurs, avec la route la plus longue et l’armée la plus puissante.',
   'MLEM: Space Agency Score Calculator | GameRecordHub': 'Calculateur de score MLEM: Space Agency | GameRecordHub',
   'Add MLEM: Space Agency moon, planet, deep space and mission points for two to five players.': 'Additionnez les points de lunes, planètes, espace lointain et missions de MLEM: Space Agency pour deux à cinq joueurs.',
   'Dice Hospital Score Calculator | GameRecordHub': 'Calculateur de score Dice Hospital | GameRecordHub',

@@ -426,7 +426,7 @@ export const ENGLISH = {
   'Catan Duel Score Calculator | GameRecordHub': 'Catan Duel Score Calculator | GameRecordHub',
   'Calculate Catan Duel victory points and advantages for two players.': 'Calculate Catan Duel victory points and advantages for two players.',
   'Catan Score Calculator | GameRecordHub': 'Catan Score Calculator | GameRecordHub',
-  'Calculate Catan victory points for three or four players, including Longest Road and Largest Army.': 'Calculate Catan victory points for three or four players, including Longest Road and Largest Army.',
+  'Calculate Catan victory points for three to six players, including Longest Road and Largest Army.': 'Calculate Catan victory points for three to six players, including Longest Road and Largest Army.',
   'MLEM: Space Agency Score Calculator | GameRecordHub': 'MLEM: Space Agency Score Calculator | GameRecordHub',
   'Add MLEM: Space Agency moon, planet, deep space and mission points for two to five players.': 'Add MLEM: Space Agency moon, planet, deep space and mission points for two to five players.',
   'Dice Hospital Score Calculator | GameRecordHub': 'Dice Hospital Score Calculator | GameRecordHub',

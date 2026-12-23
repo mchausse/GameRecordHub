@@ -101,7 +101,7 @@
       "path": "/games/catan",
       "name": "Catan",
       "title": "Catan Score Calculator | GameRecordHub",
-      "description": "Calculate Catan victory points for three or four players, including Longest Road and Largest Army."
+      "description": "Calculate Catan victory points for three to six players, including Longest Road and Largest Army."
     },
     {
       "path": "/games/mlem",

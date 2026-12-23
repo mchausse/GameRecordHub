@@ -13,6 +13,7 @@ import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { selectPlayer } from '../../shared/select-player';
+import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
 import {
   MAX_ROUNDS, ROUND_SHEETS, RoundSheetSlug, SheetRound, isRoundSheetComplete, roundPoints, roundSheetWinner, roundTotals, validRounds,
 } from './round-sheets.models';
@@ -56,14 +57,7 @@ export class RoundSheetsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.auth.ready;
-    if (!this.auth.user()) return;
-    try {
-      this.savedPlayers.set(await this.playersService.list());
-    } catch (error) {
-      console.error('Unable to load saved players.', error);
-      this.error.set(this.i18n.translate('Unable to load saved players. Temporary names are still available.'));
-    }
+    await loadSavedPlayers(this, this.playersService);
   }
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
@@ -163,17 +157,13 @@ export class RoundSheetsComponent implements OnInit {
     const rounds = this.validRounds;
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());
-    const savedIds = playerIds.filter((id): id is string => id !== null);
     if (!rounds || !this.canSave) {
       this.error.set(this.result());
       return;
     }
-    if (names.some((name) => !name || name.length > 50)) {
-      this.error.set(this.i18n.translate('Enter every player name before saving.'));
-      return;
-    }
-    if (new Set(savedIds).size !== savedIds.length) {
-      this.error.set(this.i18n.translate('Select each saved player only once.'));
+    const issue = playersIssue(names, playerIds);
+    if (issue) {
+      this.error.set(this.i18n.translate(issue));
       return;
     }
     this.saving.set(true);

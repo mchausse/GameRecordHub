@@ -1,40 +1,24 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 
 import { adminGuard, authGuard, guestGuard } from './auth.guard';
 import { GamesComponent } from './features/games/games.component';
+import type { RoundSheetSlug } from './features/round-sheets/round-sheets.models';
+import type { ScoreSheetSlug } from './features/score-sheets/score-sheets.models';
+
+const SCORE_SHEET_GAMES: ScoreSheetSlug[] = [
+  'azul', 'clank-catacombs', 'harmonies', 'wingspan', 'targi', 'its-a-wonderful-world', 'hansa-teutonica',
+  'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
+];
+const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo'];
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],
     loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
   { path: 'games', component: GamesComponent },
-  { path: 'games/azul', data: { game: 'azul' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/clank-catacombs', data: { game: 'clank-catacombs' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/harmonies', data: { game: 'harmonies' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/wingspan', data: { game: 'wingspan' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/targi', data: { game: 'targi' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/its-a-wonderful-world', data: { game: 'its-a-wonderful-world' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/hansa-teutonica', data: { game: 'hansa-teutonica' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/zenith', data: { game: 'zenith' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/catan-duel', data: { game: 'catan-duel' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/catan', data: { game: 'catan' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/mlem', data: { game: 'mlem' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/dice-hospital', data: { game: 'dice-hospital' },
-    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) },
-  { path: 'games/scattergories', data: { game: 'scattergories' },
-    loadComponent: () => import('./features/round-sheets/round-sheets.component').then(({ RoundSheetsComponent }) => RoundSheetsComponent) },
-  { path: 'games/skyjo', data: { game: 'skyjo' },
-    loadComponent: () => import('./features/round-sheets/round-sheets.component').then(({ RoundSheetsComponent }) => RoundSheetsComponent) },
+  ...SCORE_SHEET_GAMES.map((game): Route => ({ path: `games/${game}`, data: { game },
+    loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) })),
+  ...ROUND_SHEET_GAMES.map((game): Route => ({ path: `games/${game}`, data: { game },
+    loadComponent: () => import('./features/round-sheets/round-sheets.component').then(({ RoundSheetsComponent }) => RoundSheetsComponent) })),
   { path: 'games/dominion', loadComponent: () => import('./features/dominion/dominion.component')
     .then(({ DominionComponent }) => DominionComponent) },
   {

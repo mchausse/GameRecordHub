@@ -147,7 +147,7 @@ describe('GamesComponent', () => {
     expect(element.querySelector('.crowded .meta')?.textContent).toContain('2 players · Too many players');
     for (const index of [2, 3]) chips()[index].click();
     fixture.detectChanges();
-    expect(crowded()).toHaveSize(13);
+    expect(crowded()).toHaveSize(12);
     expect(chips().every((chip) => !chip.disabled)).toBeTrue();
     chips()[0].click();
     fixture.detectChanges();

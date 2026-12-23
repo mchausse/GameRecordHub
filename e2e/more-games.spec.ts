@@ -29,7 +29,7 @@ const sheets: Sheet[] = [
   { slug: 'catan-duel', name: 'Catan Duel', min: 2, max: 2, totals: ['8', '3'],
     first: { Settlements: 2, Cities: 2, 'Points on other cards': 1, 'Trade advantage': true, 'Played the last turn': true },
     second: { Settlements: 2, 'Strength advantage': true } },
-  { slug: 'catan', name: 'Catan', min: 3, max: 4, totals: ['11', '6'],
+  { slug: 'catan', name: 'Catan', min: 3, max: 6, totals: ['11', '6'],
     first: { Settlements: 2, Cities: 2, 'Victory point cards': 1, 'Longest Road': true, 'Largest Army': true, 'Played the last turn': true },
     second: { Settlements: 4, Cities: 1 } },
   { slug: 'mlem', name: 'MLEM: Space Agency', min: 2, max: 5, totals: ['73', '30'],

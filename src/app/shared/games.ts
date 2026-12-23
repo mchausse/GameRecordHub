@@ -127,7 +127,7 @@ export const GAMES: Record<GameSlug, GameInfo> = {
     },
   },
   catan: {
-    name: 'Catan', players: '3–4',
+    name: 'Catan', players: '3–6',
     icon: {
       tile: '#A63D2F', shape: 'M13 5h22l11 19-11 19H13L2 24z',
       accent: '#A63D2F', accentShape: 'M14 34V23l7-7 7 7h6v11z',

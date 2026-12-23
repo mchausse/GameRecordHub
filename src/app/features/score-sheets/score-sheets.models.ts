@@ -168,7 +168,7 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
     target: 7,
   },
   catan: {
-    name: 'Catan', minPlayers: 3, maxPlayers: 4,
+    name: 'Catan', minPlayers: 3, maxPlayers: 6,
     rulesUrl: 'https://en.doc.boardgamearena.com/Gamehelpcatan',
     fields: [
       { label: 'Settlements', max: 5, multiplier: 1 },

@@ -625,7 +625,7 @@ service cloud.firestore {
     }
     function sheetMaxPlayers(slug) {
       return slug in ['wingspan','its-a-wonderful-world','hansa-teutonica','mlem'] ? 5
-        : slug in ['targi','zenith','catan-duel'] ? 2 : 4;
+        : slug in ['targi','zenith','catan-duel'] ? 2 : slug == 'catan' ? 6 : 4;
     }
     function computedSheetMaximums(slug) {
       return slug == 'targi' ? [99,99,99,3,3,99,99]
@@ -712,33 +712,33 @@ service cloud.firestore {
       return child.total == data.totals[index]
         && child.score.tieBreak == data.tieBreaks[index] && child.createdAt == request.time;
     }
-    // Whether the leader is ahead of another player, or level with them when ties are allowed.
-    // Every check counts towards the limit of 1000 expressions, which five players come close to.
-    function sheetAhead(data, leader, best, tieBreak, other, orLevel) {
-      return other == leader || best > data.totals[other]
-        || (best == data.totals[other] && (tieBreak > data.tieBreaks[other]
-          || (orLevel && tieBreak == data.tieBreaks[other])));
+    // Compares the leader with one player: 1 when ahead, 2 when level and 0 when behind.
+    // Every check counts towards the limit of 1000 expressions, which larger tables come close
+    // to, so the results are multiplied to compare everyone only once. The leader is level with
+    // themself: 2 means they win alone, 4 or more that they share first place and 0 that they trail.
+    function sheetRank(data, best, tieBreak, other) {
+      return best > data.totals[other] ? 1 : best < data.totals[other] ? 0
+        : tieBreak > data.tieBreaks[other] ? 1 : tieBreak == data.tieBreaks[other] ? 2 : 0;
     }
-    function sheetLeads(data, count, orLevel) {
-      let leader = data.leaderIndex;
-      let best = data.totals[leader];
-      let tieBreak = data.tieBreaks[leader];
-      return sheetAhead(data, leader, best, tieBreak, 0, orLevel)
-        && (count < 2 || sheetAhead(data, leader, best, tieBreak, 1, orLevel))
-        && (count < 3 || sheetAhead(data, leader, best, tieBreak, 2, orLevel))
-        && (count < 4 || sheetAhead(data, leader, best, tieBreak, 3, orLevel))
-        && (count < 5 || sheetAhead(data, leader, best, tieBreak, 4, orLevel));
+    function sheetStanding(data, count) {
+      let best = data.totals[data.leaderIndex];
+      let tieBreak = data.tieBreaks[data.leaderIndex];
+      return sheetRank(data, best, tieBreak, 0) * sheetRank(data, best, tieBreak, 1)
+        * (count < 3 ? 1 : sheetRank(data, best, tieBreak, 2))
+        * (count < 4 ? 1 : sheetRank(data, best, tieBreak, 3))
+        * (count < 5 ? 1 : sheetRank(data, best, tieBreak, 4))
+        * (count < 6 ? 1 : sheetRank(data, best, tieBreak, 5));
     }
     function sheetWinner(data, count) {
       let leader = data.leaderIndex;
       return count == 1 ? data.winnerIndex == null && data.winnerName == 'Solo' && data.winnerPlayerId == null
         : data.winnerIndex == null
         ? data.winnerName == 'Tie' && data.winnerPlayerId == null && data.gameSlug != 'zenith'
-          && sheetLeads(data, count, true) && !sheetLeads(data, count, false)
+          && sheetStanding(data, count) >= 4
         : data.winnerIndex == leader && data.winnerName == data.playerNames[leader] && data.winnerPlayerId == data.playerIds[leader]
           && (data.gameSlug == 'zenith'
             ? data.tieBreaks[leader] == 1 && data.tieBreaks[1 - leader] == 0
-            : sheetLeads(data, count, false));
+            : sheetStanding(data, count) == 2);
     }
     // Catan games only end at a number of points.
     function sheetTarget(slug) {
@@ -757,7 +757,7 @@ service cloud.firestore {
         && data.totals is list && data.totals.size() == count
         && sheetPlayer(data, uid, gameId, 0) && (count < 2 || sheetPlayer(data, uid, gameId, 1))
         && (count < 3 || sheetPlayer(data, uid, gameId, 2)) && (count < 4 || sheetPlayer(data, uid, gameId, 3))
-        && (count < 5 || sheetPlayer(data, uid, gameId, 4))
+        && (count < 5 || sheetPlayer(data, uid, gameId, 4)) && (count < 6 || sheetPlayer(data, uid, gameId, 5))
         && data.leaderIndex is int && data.leaderIndex >= 0 && data.leaderIndex < count
         && data.totals[data.leaderIndex] >= sheetTarget(data.gameSlug)
         && sheetWinner(data, count)
@@ -899,7 +899,7 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
             && request.resource.data.createdAt == request.time
             && request.resource.data.index is int
-            && request.resource.data.index >= 0 && request.resource.data.index < 5
+            && request.resource.data.index >= 0 && request.resource.data.index < 6
             && scoreId == string(request.resource.data.index)
             && (request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
               && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])
