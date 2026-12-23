@@ -162,6 +162,27 @@ npx -y firebase-tools@latest deploy --only auth,firestore:rules
 npm run deploy
 ```
 
+### Deploy production from GitHub
+
+The `Production deployment` workflow runs `npm run deploy` from `main`. Start it
+manually in the Actions tab; merging does not deploy. Each run is listed in the
+repository's deployments. Sign-in providers are not deployed by it.
+
+One-time setup:
+
+1. Create a `production` environment in the GitHub repository settings and limit
+   its deployment branches to `main`.
+2. In the `gamerecordhub-ce47c` Google Cloud project, create a service account for
+   deployments. Start with the Firebase Admin, Service Account User and Secret
+   Manager Admin roles; if a deployment is denied, its log names the missing
+   permission.
+3. Add these secrets to the `production` environment:
+   - `FIREBASE_SERVICE_ACCOUNT_GAMERECORDHUB_PROD`: the JSON key of that account
+   - `GA4_PROPERTY_ID`, `GA4_REPORTING_SERVICE_ACCOUNT` and `FEEDBACK_EMAIL`: the
+     values in the ignored `functions/.env.gamerecordhub-ce47c` file
+
+`FEEDBACK_SMTP_PASSWORD` stays in Google Secret Manager and is not needed in GitHub.
+
 ## Admin analytics setup
 
 The admin console counts completed game records across all users, including
