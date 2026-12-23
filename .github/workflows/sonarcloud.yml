@@ -1,4 +1,4 @@
-name: SonarQube Cloud
+name: CI
 
 on:
   push:
@@ -7,12 +7,11 @@ on:
 
 jobs:
   analyze:
-    name: Test, build, and analyze
+    name: Test and build
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
     permissions:
       contents: read
-      id-token: write
 
     steps:
       - name: Check out repository
@@ -34,14 +33,3 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Authenticate with SonarQube Cloud
-        id: sonar-auth
-        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1
-
-      - name: Analyze
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
-        with:
-          args: >
-            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
-            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
