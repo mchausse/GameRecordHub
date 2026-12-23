@@ -3,23 +3,25 @@
 const eventFilter = (eventName) => ({
   filter: { fieldName: 'eventName', stringFilter: { value: eventName } },
 });
+// Tracking went live on this day. Starting earlier makes Analytics report the results as truncated.
+const TRACKING_START = '2026-12-13';
 const range = (startDate) => [{ startDate, endDate: 'today' }];
 
 function reportRequests() {
   return [
-    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'eventName' }],
+    { dateRanges: range(TRACKING_START), dimensions: [{ name: 'eventName' }],
       metrics: [{ name: 'totalUsers' }, { name: 'eventCount' }],
       dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: {
         values: ['site_visit', 'game_started', 'game_saved'],
       } } } },
-    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:game_slug' }],
+    { dateRanges: range(TRACKING_START), dimensions: [{ name: 'customEvent:game_slug' }],
       metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_saved') },
     { dateRanges: range('29daysAgo'), dimensions: [{ name: 'date' }, { name: 'customEvent:game_slug' }],
       metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_saved'),
       orderBys: [{ dimension: { dimensionName: 'date' } }], limit: '10000' },
-    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:app_language' }],
+    { dateRanges: range(TRACKING_START), dimensions: [{ name: 'customEvent:app_language' }],
       metrics: [{ name: 'totalUsers' }], dimensionFilter: eventFilter('language_used') },
-    { dateRanges: range('2020-01-01'), dimensions: [{ name: 'customEvent:game_slug' }],
+    { dateRanges: range(TRACKING_START), dimensions: [{ name: 'customEvent:game_slug' }],
       metrics: [{ name: 'eventCount' }], dimensionFilter: eventFilter('game_started') },
   ];
 }
@@ -59,13 +61,20 @@ function transformRealtimeReport(report) {
 
 function validateReports(reports, count) {
   if (!reports || reports.length !== count) throw new Error('Incomplete Analytics reports.');
-  for (const report of reports) {
-    if (!report || (report.rowCount != null && Number(report.rowCount) > (report.rows?.length ?? 0))
-        || report.metadata?.subjectToThresholding || report.metadata?.dataLossFromOtherRow
-        || report.metadata?.samplingMetadatas?.length || report.metadata?.dataTruncationReasons?.length) {
-      throw new Error('Analytics report is incomplete or restricted.');
+  reports.forEach((report, index) => {
+    const metadata = report?.metadata;
+    const problems = [
+      !report && 'missing',
+      report?.rowCount != null && Number(report.rowCount) > (report.rows?.length ?? 0) && 'missing rows',
+      metadata?.subjectToThresholding && 'thresholding',
+      metadata?.dataLossFromOtherRow && 'data loss from other row',
+      metadata?.samplingMetadatas?.length && 'sampling',
+      metadata?.dataTruncationReasons?.length && `truncation ${JSON.stringify(metadata.dataTruncationReasons)}`,
+    ].filter(Boolean);
+    if (problems.length) {
+      throw new Error(`Analytics report ${index} is incomplete or restricted: ${problems.join(', ')}.`);
     }
-  }
+  });
 }
 
 function transformReports(reports) {
