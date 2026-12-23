@@ -7,13 +7,8 @@
 <form class="create-player" (ngSubmit)="createPlayer()">
   <label>
     {{ 'Player name' | translate }}
-    <input
-      name="newPlayerName"
-      [(ngModel)]="newPlayerName"
-      maxlength="50"
-      autocomplete="off"
-      [placeholder]="'New player' | translate"
-      required>
+    <input name="newPlayerName" [(ngModel)]="newPlayerName" maxlength="50" autocomplete="off"
+      [placeholder]="'New player' | translate" required>
   </label>
   <button type="submit" [disabled]="saving()">{{ '+ Add player' | translate }}</button>
 </form>
@@ -23,7 +18,7 @@
   <p class="state">{{ 'Loading your players…' | translate }}</p>
 } @else if (players().length === 0) {
   <section class="empty">
-    <span>♟</span>
+    <span aria-hidden="true">♟</span>
     <h2>{{ 'No saved players yet' | translate }}</h2>
     <p>{{ 'Create a player above or keep using temporary names in score sheets.' | translate }}</p>
   </section>
@@ -31,43 +26,19 @@
   <section class="player-grid" [attr.aria-label]="'Saved players' | translate">
     @for (player of players(); track player.id) {
       @let playerStats = stats(player.id);
-      <article class="player-card" [class.active]="selectedPlayerId() === player.id">
-        <button class="player-select" type="button" (click)="selectPlayer(player.id)">
-          <span class="avatar">{{ player.name.slice(0, 2).toUpperCase() }}</span>
-          <span><strong>{{ player.name }}</strong><small>{{ '{{count}} games' | translate:{ count: playerStats.gamesPlayed } }}</small></span>
-        </button>
+      <a class="player-card" [routerLink]="['/players', player.id]">
+        <div class="card-heading">
+          <span class="avatar" aria-hidden="true">{{ player.name.slice(0, 2).toUpperCase() }}</span>
+          <span class="identity"><strong>{{ player.name }}</strong><small>{{ '{{count}} games' | translate:{ count: playerStats.gamesPlayed } }}</small></span>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </div>
         <div class="stats">
+          <span><b>{{ overallRating(player.id) }}</b>{{ 'Overall Elo' | translate }}</span>
           <span><b>{{ playerStats.gamesWon }}</b>{{ 'Wins' | translate }}</span>
           <span><b>{{ playerStats.winRate }}%</b>{{ 'Win rate' | translate }}</span>
         </div>
-        <form class="rename-player" (ngSubmit)="renamePlayer(player.id)">
-          <input
-            [attr.aria-label]="'New name for {{name}}' | translate:{ name: player.name }"
-            [ngModel]="draftNames()[player.id]"
-            (ngModelChange)="updateDraft(player.id, $event)"
-            [name]="'name-' + player.id"
-            maxlength="50">
-          <button type="submit" [disabled]="saving()">{{ 'Rename' | translate }}</button>
-        </form>
-      </article>
-    }
-  </section>
-
-  <section class="player-history">
-    <h2>{{ 'Games for {{name}}' | translate:{ name: selectedPlayerName() } }}</h2>
-    @if (selectedGames().length === 0) {
-      <p class="state">{{ 'This player has not appeared in a saved game yet.' | translate }}</p>
-    } @else {
-      @for (game of selectedGames(); track game.id) {
-        <article>
-          <span class="result">{{ gameResult(game, selectedPlayerId()!) }}</span>
-          <div>
-            <strong>{{ game.gameSlug === 'lost-cities' ? 'Lost Cities' : game.gameSlug === 'castle-combo' ? 'Castle Combo' : game.gameSlug === 'clank-catacombs' ? 'Clank! Catacombs' : game.gameSlug === 'concordia' ? 'Concordia' : game.gameSlug === 'castles-of-burgundy' ? 'The Castles of Burgundy' : game.gameSlug === 'azul' ? 'Azul' : game.gameSlug === 'harmonies' ? 'Harmonies' : game.gameSlug === 'wingspan' ? 'Wingspan' : 'Sea Salt & Paper' }}</strong>
-            <p>{{ game.playerNames.join(' vs ') }}</p>
-          </div>
-          <time [attr.datetime]="game.completedAt.toISOString()">{{ i18n.formatDate(game.completedAt) }}</time>
-        </article>
-      }
+        <span class="view-profile">{{ 'View profile' | translate }} <span aria-hidden="true">→</span></span>
+      </a>
     }
   </section>
 }

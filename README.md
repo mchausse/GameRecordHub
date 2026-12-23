@@ -59,6 +59,19 @@ cards; unused food breaks ties. Solo Harmonies and Wingspan games record only
 the player's score, not an opponent or Wingspan Automa result, and are excluded
 from competitive win rates.
 
+Player profiles show an overall Elo and separate ratings for each game, derived
+from the account's saved history. Ratings start at 1000 and are recalculated
+chronologically (using game IDs to break timestamp ties). Each multiplayer game
+compares every pair simultaneously, averaging changes across opponents with
+K=32. A score margin multiplies each change by 1 plus the absolute score
+difference divided by the greater absolute score (at least 1), capped at 2.
+Equal scores use the game's tie-break rules; a remaining tie counts as a draw.
+Solo games do not affect ratings. Unlinked opponents are always treated as
+1000-rated guests; older records without linked profiles cannot update a profile.
+Editing or deleting history can change subsequent ratings.
+Select a player on the Players page to open their profile, see their scores and
+game history, or rename them. Select a game to open that player's score sheet.
+
 Clank! Catacombs supports 2-4 players. Enter artifact, gold, other token and
 card points and each player's outcome. Escaping adds 20 mastery points;
 players without an artifact or knocked out in the Depths score zero. Artifact

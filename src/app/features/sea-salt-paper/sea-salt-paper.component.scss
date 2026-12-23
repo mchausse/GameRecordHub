@@ -255,6 +255,15 @@
   font-weight: 700;
 }
 
+.selected-player-name,
+.complete-bar strong {
+  overflow-wrap: anywhere;
+}
+
+.complete-bar > div {
+  min-width: 0;
+}
+
 @media (max-width: 650px) {
   .heading {
     align-items: flex-start;

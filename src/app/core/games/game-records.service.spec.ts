@@ -10,6 +10,7 @@ import { emptyConcordiaManualScore, emptyConcordiaScore } from '../../features/c
 import { emptyRound } from '../../features/lost-cities/lost-cities.models';
 import { DominionScore } from '../../features/dominion/dominion.models';
 import { SCORE_SHEETS, ScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
+import { calculatePlayerRatings } from '../players/player-ratings';
 
 describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
@@ -642,10 +643,10 @@ describe('GameRecordsService', () => {
     (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
       docs: [
         { id: 'new', ref: {}, data: () => ({
-          gameSlug: 'castle-combo', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
+          gameSlug: 'castle-combo', playerNames: ['A', 'B'], playerIds: ['a', null], totals: [20, 20], completedAt: now, createdAt: now,
         }) },
         { id: 'legacy', data: () => ({
-          gameSlug: 'castle-combo', playerNames: ['A'], scores: [scores[0]], completedAt: now, createdAt: now,
+          gameSlug: 'castle-combo', playerNames: ['A', 'B'], playerIds: ['a', null], totals: [20, 20], scores, completedAt: now, createdAt: now,
         }) },
       ],
     });
@@ -656,8 +657,11 @@ describe('GameRecordsService', () => {
 
     const games = await TestBed.inject(GameRecordsService).history();
     expect(games[0].gameSlug === 'castle-combo' && games[0].scores).toEqual(scores);
-    expect(games[1].gameSlug === 'castle-combo' && games[1].scores).toEqual([scores[0]]);
+    expect(games[1].gameSlug === 'castle-combo' && games[1].scores).toEqual(scores);
     expect(firebaseFirestoreApi.getDoc).toHaveBeenCalledTimes(2);
+    for (const game of games) {
+      expect(calculatePlayerRatings([game]).get('a')!.overall).toBe(1016);
+    }
   });
 
   it('reports a missing Castle Combo score instead of returning incomplete history', async () => {

@@ -6,3 +6,10 @@
 .rules-note { margin:18px 0; padding:15px 18px; border-left:4px solid #c37b35; background:#f3eadb; color:#6a706b; line-height:1.5; }.complete-bar { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:24px; padding:22px 24px; border-radius:16px; background:#573566; color:#fff; }.complete-bar span { display:block; color:#ddcfe2; font-size:.67rem; font-weight:800; text-transform:uppercase; }.complete-bar strong { display:block; margin-top:5px; font:500 1.35rem Georgia,serif; }.complete-bar button,.sign-in-to-save { padding:14px 18px; border:0; border-radius:11px; background:#f0cb7d; color:#40254a; cursor:pointer; font-weight:850; text-align:center; text-decoration:none; }.error { color:#a3392d; font-weight:700; }
 @media (max-width:650px) { .heading { align-items:flex-start; flex-direction:column; }.heading h1 { font-size:3.2rem; }.setup,.complete-bar { align-items:stretch; flex-direction:column; }.castle-grid { gap:8px; padding:14px; }.castle-grid label { padding:7px; }.extras { grid-template-columns:1fr 1fr; gap:10px; padding:0 14px 14px; }.complete-bar button,.sign-in-to-save { width:100%; box-sizing:border-box; } }
 @media (max-width:380px) { .extras { grid-template-columns:1fr; }.castle-grid label span { min-height:2.4em; } }
+.selected-player-name,.player-tabs span,.score-panel h2,.complete-bar strong { overflow-wrap:anywhere; }
+.score-panel header > div,.complete-bar > div,.castle-grid label,.extras label { min-width:0; }
+.extras select { display:block; width:100%; max-width:100%; margin-top:7px; padding:12px; border:1px solid #d7cbdc; border-radius:10px; background:#fff; color:#4d2861; font:inherit; }
+@media (max-width:650px) {
+  .player-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; }
+  .player-tabs button { min-width:0; overflow-wrap:anywhere; }
+}

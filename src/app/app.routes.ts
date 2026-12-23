@@ -54,6 +54,12 @@ export const routes: Routes = [
       .then(({ PlayersComponent }) => PlayersComponent),
     canActivate: [authGuard],
   },
+  {
+    path: 'players/:playerId',
+    loadComponent: () => import('./features/players/player-detail.component')
+      .then(({ PlayerDetailComponent }) => PlayerDetailComponent),
+    canActivate: [authGuard],
+  },
   { path: '', pathMatch: 'full', redirectTo: 'games' },
   { path: '**', redirectTo: 'games' },
 ];

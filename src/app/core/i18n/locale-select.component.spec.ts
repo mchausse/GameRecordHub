@@ -24,4 +24,15 @@ describe('LocaleSelectComponent', () => {
     expect(localStorage.getItem('game-record-hub-locale')).toBe('de');
     expect(select.getAttribute('aria-label')).toBe('Sprache');
   });
+
+  for (const locale of ['en-US', 'fr-CA', 'de']) {
+    it(`initially shows the active locale ${locale}`, () => {
+      localStorage.setItem('game-record-hub-locale', locale);
+      const fixture = TestBed.createComponent(LocaleSelectComponent);
+      fixture.detectChanges();
+      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+
+      expect(select.value).toBe(locale);
+    });
+  }
 });

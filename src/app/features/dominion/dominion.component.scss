@@ -32,6 +32,8 @@
 .complete-bar strong { display:block; margin-top:5px; font:500 1.35rem Georgia,serif; }
 .complete-bar button,.sign-in-to-save { padding:14px 18px; border:0; border-radius:11px; background:#f0cb7d; color:#40254a; cursor:pointer; font-weight:850; text-align:center; text-decoration:none; }
 .error { color:#a3392d; font-weight:700; }
+.selected-player-name,.score-panel h2,.complete-bar strong { overflow-wrap:anywhere; }
+.score-panel header > div,.complete-bar > div { min-width:0; }
 @media (max-width:650px) {
   .heading { align-items:flex-start; flex-direction:column; }
   .heading h1 { font-size:3.2rem; }

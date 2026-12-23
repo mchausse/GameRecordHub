@@ -122,6 +122,45 @@ describe('AppComponent', () => {
     expect(authMock.signOut).toHaveBeenCalled();
   });
 
+  it('opens the mobile menu and closes it with Escape, restoring focus', () => {
+    authMock.user.set({ displayName: 'Test Player' });
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const toggle = root.querySelector<HTMLButtonElement>('.menu-toggle')!;
+    const menu = root.querySelector<HTMLElement>('#header-menu')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-label')).toBe('Open menu');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classList).toContain('open');
+    expect(menu.querySelector('.account button')?.textContent).toContain('Sign out');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList).not.toContain('open');
+  });
+
+  it('closes the mobile menu on outside click and after signing out', () => {
+    authMock.user.set({ displayName: 'Test Player' });
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const toggle = root.querySelector<HTMLButtonElement>('.menu-toggle')!;
+    toggle.click();
+    fixture.detectChanges();
+    root.querySelector('main')!.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.account button')!.click();
+    fixture.detectChanges();
+    expect(authMock.signOut).toHaveBeenCalled();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('only shows admin navigation when the admin claim is present', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
