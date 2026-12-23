@@ -3,7 +3,7 @@
   @if (gameName(); as name) {
     <p class="eyebrow">{{ 'Your private leaderboard' | translate }}</p>
     <h1><app-game-icon [slug]="slug()" [size]="56" />{{ name }}</h1>
-    <p>{{ 'All player scores from your saved games, highest first.' | translate }}</p>
+    <p>{{ (slug() === 'skyjo' ? 'All player scores from your saved games, lowest first.' : 'All player scores from your saved games, highest first.') | translate }}</p>
     @if (!auth.user()) {
       <p class="state">{{ 'Sign in to see your leaderboard.' | translate }}</p>
     } @else if (loading()) {

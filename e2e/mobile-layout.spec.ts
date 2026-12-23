@@ -44,6 +44,8 @@ for (const path of [
   '/games/azul', '/games/clank-catacombs', '/games/harmonies', '/games/wingspan',
   '/games/dominion', '/games/castle-combo', '/games/lost-cities',
   '/games/sea-salt-paper', '/games/castles-of-burgundy', '/games/concordia',
+  '/games/targi', '/games/its-a-wonderful-world', '/games/hansa-teutonica', '/games/zenith', '/games/catan-duel',
+  '/games/catan', '/games/mlem', '/games/dice-hospital', '/games/skyjo', '/games/scattergories',
 ]) {
   test(`fits ${path} with maximum players and long names`, async ({ page }) => {
     await page.goto(path);

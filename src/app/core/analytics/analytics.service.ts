@@ -5,9 +5,9 @@ import { filter } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { firebaseApp } from '../firebase/firebase';
+import { GAMES, isGameSlug } from '../../shared/games';
 import { I18nService } from '../i18n/i18n.service';
 
-export type GameSlug = 'azul' | 'castle-combo' | 'castles-of-burgundy' | 'clank-catacombs' | 'concordia' | 'dominion' | 'harmonies' | 'lost-cities' | 'sea-salt-paper' | 'wingspan';
 type AnalyticsSdk = Pick<typeof import('firebase/analytics'), 'isSupported' | 'getAnalytics' | 'logEvent'>;
 type AnalyticsClient = { instance: Analytics; logEvent: AnalyticsSdk['logEvent'] };
 
@@ -32,16 +32,12 @@ export class AnalyticsService {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
       const path = (event as NavigationEnd).urlAfterRedirects.split(/[?#]/)[0];
       const slug = path.startsWith('/games/') ? path.slice('/games/'.length) : '';
-      if (this.isGameSlug(slug)) this.send('game_started', { game_slug: slug });
+      if (isGameSlug(slug)) this.send('game_started', { game_slug: slug });
     });
   }
 
-  saved(game: GameSlug): void {
+  saved(game: keyof typeof GAMES): void {
     this.send('game_saved', { game_slug: game });
-  }
-
-  private isGameSlug(value: string): value is GameSlug {
-    return ['azul', 'castle-combo', 'castles-of-burgundy', 'clank-catacombs', 'concordia', 'dominion', 'harmonies', 'lost-cities', 'sea-salt-paper', 'wingspan'].includes(value);
   }
 
   private async initialize(): Promise<AnalyticsClient | null> {

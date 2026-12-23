@@ -7,7 +7,7 @@ import { PlayersService } from './players.service';
 /** The seat of someone without a saved player. */
 export const GUEST = 'guest';
 /** No supported game seats more. */
-export const MAX_SEATS = 5;
+export const MAX_SEATS = 8;
 
 export interface SeatedSheet {
   savedPlayers: WritableSignal<SavedPlayer[]>;

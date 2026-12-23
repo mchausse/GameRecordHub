@@ -1,4 +1,4 @@
-import { Directive, ElementRef, HostListener, forwardRef, inject } from '@angular/core';
+import { Directive, ElementRef, HostListener, booleanAttribute, forwardRef, inject, input } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Directive({
@@ -7,8 +7,15 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 export class ClearOnFocusDirective {
   private readonly input = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
 
+  /** Keeps other values, selected so that typing replaces them. */
+  readonly clearOnlyZero = input(false, { transform: booleanAttribute });
+
   @HostListener('focus')
   clear(): void {
+    if (this.clearOnlyZero() && this.input.value !== '' && Number(this.input.value) !== 0) {
+      this.input.select();
+      return;
+    }
     this.input.value = '';
     this.input.dispatchEvent(new Event('input', { bubbles: true }));
   }

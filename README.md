@@ -77,6 +77,18 @@ card points and each player's outcome. Escaping adds 20 mastery points;
 players without an artifact or knocked out in the Depths score zero. Artifact
 value breaks tied scores. Do not include mastery in other token points.
 
+Eight more games use the same end-of-game sheet: Targi (2 players), It's a
+Wonderful World (1-5), Hansa Teutonica (2-5), Zenith (2, or two teams), Catan
+Duel (2), Catan (3-4), MLEM: Space Agency (2-5) and Dice Hospital (1-4). Totals
+and tie-breaks are calculated from the entries. Catan and Catan Duel can only be
+saved once a player has 10 or 7 points. Zenith is won by meeting a victory
+condition, so the winner can have fewer discs.
+
+Skyjo (2-8) and Scattergories (2-6) are entered round by round. In Skyjo, enter
+the points on the cards and choose who ended each round: their points double
+when they are positive and not the only lowest score. The lowest total wins once
+a player reaches 100 points, and its leaderboard lists the lowest scores first.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`
@@ -110,6 +122,7 @@ locally without accessing a production project:
 
 ```bash
 firebase emulators:exec --project demo-score-sheets --only firestore 'node e2e/score-sheets-rules.mjs'
+firebase emulators:exec --project demo-more-games --only firestore 'node e2e/more-games-rules.mjs'
 firebase emulators:exec --project demo-clank-catacombs --only firestore 'node e2e/clank-catacombs-rules.mjs'
 ```
 

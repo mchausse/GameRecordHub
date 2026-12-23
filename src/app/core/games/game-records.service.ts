@@ -13,7 +13,8 @@ import { SavedCastleComboGame, determineCastleComboWinner } from '../../features
 import { ConcordiaPlayerScore, SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 import { SavedBurgundyGame } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
 import { SavedDominionGame, determineDominionWinner, dominionTotal, isValidDominionScore } from '../../features/dominion/dominion.models';
-import { SCORE_SHEETS, SavedScoreSheetGame, scoreSheetLeaderIndex, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from '../../features/score-sheets/score-sheets.models';
+import { SavedRoundSheetGame, StoredRounds, ROUND_SHEETS, fromStoredRounds, isRoundSheetComplete, isRoundSheetSlug, roundSheetWinner, roundTotals, toStoredRounds, validRounds } from '../../features/round-sheets/round-sheets.models';
+import { SCORE_SHEETS, SavedScoreSheetGame, isScoreSheetSlug, scoreSheetIssue, scoreSheetLeaderIndex, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from '../../features/score-sheets/score-sheets.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
   expeditionCount: LostCitiesExpeditionCount;
@@ -23,7 +24,8 @@ export type NewCastleComboGame = Omit<SavedCastleComboGame, 'id' | 'completedAt'
 export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'ownerUid'>;
 export type NewDominionGame = Omit<SavedDominionGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'tied' | 'turns' | 'ownerUid'>;
 export type NewScoreSheetGame = Pick<SavedScoreSheetGame, 'gameSlug' | 'playerNames' | 'playerIds' | 'scores'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame | SavedScoreSheetGame;
+export type NewRoundSheetGame = Pick<SavedRoundSheetGame, 'gameSlug' | 'playerNames' | 'playerIds' | 'roundScores'>;
+export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame | SavedScoreSheetGame | SavedRoundSheetGame;
 export type GameSlug = SavedGame['gameSlug'];
 export interface LeaderboardEntry {
   gameId: string;
@@ -48,7 +50,8 @@ export class GameRecordsService {
       || game.playerIds.length !== count || game.scores.length !== count
       || game.playerNames.some((name) => !name.trim() || name.length > 50)
       || new Set(ids).size !== ids.length
-      || !game.scores.every((score) => validScoreSheetScore(game.gameSlug, score))) {
+      || !game.scores.every((score) => validScoreSheetScore(game.gameSlug, score))
+      || scoreSheetIssue(game.gameSlug, game.scores)) {
       throw new Error('Correct the invalid score fields.');
     }
     const winnerIndex = scoreSheetWinner(game.gameSlug, game.scores);
@@ -68,6 +71,32 @@ export class GameRecordsService {
       score, index, total: totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
     }));
     await batch.commit();
+    this.analytics.saved(game.gameSlug);
+    return reference.id;
+  }
+
+  /** Up to eight players: one document, so the security rules stay within their limit of document reads. */
+  async saveRoundSheetGame(game: NewRoundSheetGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+    const count = game.playerNames.length;
+    const { minPlayers, maxPlayers } = ROUND_SHEETS[game.gameSlug];
+    const ids = game.playerIds.filter((id): id is string => id !== null);
+    if (count < minPlayers || count > maxPlayers || game.playerIds.length !== count
+      || game.playerNames.some((name) => !name.trim() || name.length > 50)
+      || new Set(ids).size !== ids.length || !validRounds(game.gameSlug, game.roundScores, count)) {
+      throw new Error('Correct the invalid score fields.');
+    }
+    const totals = roundTotals(game.gameSlug, game.roundScores);
+    if (!isRoundSheetComplete(game.gameSlug, totals)) throw new Error('Correct the invalid score fields.');
+    const winnerIndex = roundSheetWinner(game.gameSlug, totals);
+    const reference = await firebaseFirestoreApi.addDoc(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
+        ...game, ...toStoredRounds(game.roundScores), ownerUid: user.uid, totals, winnerIndex,
+        winnerName: winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex],
+        winnerPlayerId: winnerIndex === null ? null : game.playerIds[winnerIndex],
+        createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),
+      });
     this.analytics.saved(game.gameSlug);
     return reference.id;
   }
@@ -243,7 +272,7 @@ export class GameRecordsService {
         const data = snapshot.data();
         const roundScores = data['roundScores'] as StoredSeaSaltRound[];
         const usesScoreDocuments = data['gameSlug'] === 'concordia' || data['gameSlug'] === 'castles-of-burgundy' || data['gameSlug'] === 'dominion'
-          || data['gameSlug'] === 'azul' || data['gameSlug'] === 'harmonies' || data['gameSlug'] === 'wingspan' || data['gameSlug'] === 'clank-catacombs'
+          || isScoreSheetSlug(data['gameSlug'])
           || (data['gameSlug'] === 'castle-combo' && !('scores' in data));
         const playerScores = usesScoreDocuments
           ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
@@ -251,8 +280,7 @@ export class GameRecordsService {
             if (!score.exists()) {
               const label = data['gameSlug'] === 'dominion' ? 'Dominion' : data['gameSlug'] === 'concordia' ? 'Concordia'
                 : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy'
-                  : data['gameSlug'] === 'azul' ? 'Azul' : data['gameSlug'] === 'harmonies' ? 'Harmonies'
-                    : data['gameSlug'] === 'wingspan' ? 'Wingspan' : data['gameSlug'] === 'clank-catacombs' ? 'Clank! Catacombs' : 'Castle Combo';
+                  : isScoreSheetSlug(data['gameSlug']) ? SCORE_SHEETS[data['gameSlug']].name : 'Castle Combo';
               throw new Error(`A ${label} score is missing.`);
             }
 
@@ -264,6 +292,8 @@ export class GameRecordsService {
           ...(data['gameSlug'] === 'sea-salt-paper'
             ? { roundScores: fromStoredSeaSaltRounds(roundScores) }
             : {}),
+          ...(isRoundSheetSlug(data['gameSlug'])
+            ? { roundScores: fromStoredRounds(data as StoredRounds, data['playerNames'].length) } : {}),
           ...(playerScores ? { scores: playerScores } : {}),
           id: snapshot.id,
           completedAt: (data['completedAt'] as Timestamp).toDate(),
@@ -301,7 +331,7 @@ export class GameRecordsService {
     const data = snapshot.data();
     const gameSlug = data['gameSlug'];
     const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy' || gameSlug === 'dominion'
-      || gameSlug === 'azul' || gameSlug === 'harmonies' || gameSlug === 'wingspan' || gameSlug === 'clank-catacombs'
+      || isScoreSheetSlug(gameSlug)
       || (gameSlug === 'castle-combo' && !('scores' in data));
     const scoreData = scoreDocuments
       ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
@@ -336,6 +366,7 @@ export class GameRecordsService {
       ...data,
       ...(gameSlug === 'sea-salt-paper'
         ? { roundScores: fromStoredSeaSaltRounds(data['roundScores'] as StoredSeaSaltRound[]) } : {}),
+      ...(isRoundSheetSlug(gameSlug) ? { roundScores: fromStoredRounds(data as StoredRounds, data['playerNames'].length) } : {}),
       ...(scoreData ? { scores: scoreData.map((score) => score['score']) } : {}),
       ...(rounds ? { rounds } : {}),
       ...(calculatedScores ? { calculatedScores } : {}),
@@ -377,6 +408,6 @@ export class GameRecordsService {
         score: scores[playerIndex],
         completedAt: completedAt.toDate(),
       }));
-    }).sort((a, b) => b.score - a.score || b.completedAt.getTime() - a.completedAt.getTime());
+    }).sort((a, b) => (isRoundSheetSlug(gameSlug) && ROUND_SHEETS[gameSlug].lowestWins ? a.score - b.score : b.score - a.score) || b.completedAt.getTime() - a.completedAt.getTime());
   }
 }

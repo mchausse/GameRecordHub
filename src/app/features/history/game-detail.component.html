@@ -32,23 +32,6 @@
           <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
         }
       }
-      @case ('azul') {
-        @for (field of scoreSheets.azul.fields; track field.label; let index = $index) {
-          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
-        }
-      }
-      @case ('harmonies') {
-        @for (field of scoreSheets.harmonies.fields; track field.label; let index = $index) {
-          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
-        }
-        <div class="detail-row"><strong>{{ scoreSheets.harmonies.tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
-      }
-      @case ('wingspan') {
-        @for (field of scoreSheets.wingspan.fields; track field.label; let index = $index) {
-          <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ game.scores[player()].values[index] }}</b></div>
-        }
-        <div class="detail-row"><strong>{{ scoreSheets.wingspan.tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
-      }
       @case ('lost-cities') {
         <p>{{ '{{count}} expeditions' | translate:{ count: game.expeditionCount ?? 5 } }}</p>
         <nav class="round-tabs" [attr.aria-label]="'Rounds' | translate">
@@ -128,6 +111,35 @@
         <h3>{{ 'Tie-break details' | translate }}</h3>
         <div class="detail-row"><strong>{{ 'Empty estate spaces' | translate }}</strong><b>{{ score.emptySpaces }}</b></div>
         <div class="detail-row"><strong>{{ 'Final turn order (1 = first)' | translate }}</strong><b>{{ score.finalTurnOrder }}</b></div>
+      }
+      @case ('skyjo') {
+        @for (round of game.roundScores; track $index) {
+          @let points = roundPoints(game.gameSlug, round, player());
+          <div class="detail-row">
+            <strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong>
+            @if (round.ender === player()) {
+              <span>{{ 'Ended the round' | translate }}@if (points !== round.scores[player()]) { · {{ round.scores[player()] }} × 2}</span>
+            }
+            <b>{{ points }}</b>
+          </div>
+        }
+      }
+      @case ('scattergories') {
+        @for (round of game.roundScores; track $index) {
+          <div class="detail-row"><strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong><b>{{ round.scores[player()] }}</b></div>
+        }
+      }
+      @default {
+        @let definition = scoreSheets[game.gameSlug];
+        @let values = game.scores[player()].values;
+        @for (field of definition.fields; track field.label; let index = $index) {
+          @if (!field.tieOnly || game.playerNames.length > 1) {
+            <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ field.unique ? ((values[index] ? 'Yes' : 'No') | translate) : values[index] }}</b></div>
+          }
+        }
+        @if (definition.tieLabel; as tieLabel) {
+          <div class="detail-row"><strong>{{ tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
+        }
       }
     }
   </section>
