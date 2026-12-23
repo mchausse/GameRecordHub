@@ -109,6 +109,34 @@ try {
     batch.set(doc(ref, 'inputs', String(index)), { index, input: input() });
   });
   await batch.commit();
+  // Every player tied is the most expensive game for the rules' 1000-expression limit.
+  const tied = {
+    ownerUid: 'owner', gameSlug: 'concordia', playerNames: names, playerIds: ids,
+    scoringMode: 'calculated', hasInputs: true, totals: names.map(() => 11),
+    concordiaHolder: 0, praefectusHolder: 2, winnerIndex: 2, winnerName: 'C', winnerPlayerId: ids[2],
+    createdAt: serverTimestamp(), completedAt: serverTimestamp(),
+  };
+  const saveTied = (id, changes = {}, coins = 110) => {
+    const target = doc(db, 'users', 'owner', 'games', id);
+    const tiedBatch = writeBatch(db);
+    tiedBatch.set(target, { ...tied, ...changes });
+    names.forEach((_, index) => {
+      const vesta = index === 0 ? 4 : 11;
+      tiedBatch.set(doc(target, 'scores', String(index)), {
+        index, score: { ...manual(), vesta }, baseTotal: vesta, createdAt: serverTimestamp(),
+      });
+      tiedBatch.set(doc(target, 'inputs', String(index)), { index, input: index === 0 ? input()
+        : { ...input(), coins: index === 4 ? coins : 110, cards: { ...input().cards, vesta: 1 } } });
+    });
+    return tiedBatch.commit();
+  };
+  await saveTied('five-tied');
+  for (const winnerIndex of [0, 1, 3, 4]) {
+    await denied(saveTied(`wrong-tie-${winnerIndex}`,
+      { winnerIndex, winnerName: names[winnerIndex], winnerPlayerId: ids[winnerIndex] }));
+  }
+  await denied(saveTied('wrong-total', { totals: [11, 11, 11, 11, 10] }));
+  await denied(saveTied('wrong-input', {}, 120));
   console.log('Game details rules: both Lost Cities editions, 2–5 Concordia players and denial checks passed.');
 } finally {
   await deleteApp(app);

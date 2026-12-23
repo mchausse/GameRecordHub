@@ -377,27 +377,31 @@ service cloud.firestore {
     }
     function concordiaPlayer(data, uid, gameId, index) {
       let name = data.playerNames[index];
+      let total = data.totals[index];
+      // Read once: rebuilding this path per check exceeds the 1000-expression limit with five players.
+      let score = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data;
       return name is string && name.size() >= 1 && name.size() <= 50
-        && data.totals[index] is int && data.totals[index] >= 0 && data.totals[index] <= 393127
-        && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.baseTotal
-          + (data.concordiaHolder == index ? 7 : 0) == data.totals[index]
-        && getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.createdAt == request.time;
+        && total is int && total >= 0 && total <= 393127
+        && score.baseTotal + (data.concordiaHolder == index ? 7 : 0) == total
+        && score.createdAt == request.time;
     }
-    function concordiaBeats(data, winningScore, distance, other, count) {
-      return winningScore > data.totals[other]
-        || (winningScore == data.totals[other]
-          && distance <= (data.praefectusHolder - other + count) % count);
+    function concordiaBeats(total, winningScore, distance, otherDistance, count) {
+      return winningScore > total || (winningScore == total && distance <= otherDistance % count);
     }
     function concordiaWinner(data) {
-      let n = data.playerNames.size();
+      let totals = data.totals;
+      let n = totals.size();
       let index = data.winnerIndex;
-      let winningScore = data.totals[index];
-      let distance = (data.praefectusHolder - index + n) % n;
+      let winningScore = totals[index];
+      // Offset by n so that seat - other is never negative.
+      let seat = data.praefectusHolder + n;
+      let distance = (seat - index) % n;
       return data.winnerName == data.playerNames[index] && data.winnerPlayerId == data.playerIds[index]
-        && concordiaBeats(data, winningScore, distance, 0, n) && concordiaBeats(data, winningScore, distance, 1, n)
-        && (n < 3 || concordiaBeats(data, winningScore, distance, 2, n))
-        && (n < 4 || concordiaBeats(data, winningScore, distance, 3, n))
-        && (n < 5 || concordiaBeats(data, winningScore, distance, 4, n));
+        && concordiaBeats(totals[0], winningScore, distance, seat, n)
+        && concordiaBeats(totals[1], winningScore, distance, seat - 1, n)
+        && (n < 3 || concordiaBeats(totals[2], winningScore, distance, seat - 2, n))
+        && (n < 4 || concordiaBeats(totals[3], winningScore, distance, seat - 3, n))
+        && (n < 5 || concordiaBeats(totals[4], winningScore, distance, seat - 4, n));
     }
     function isValidConcordiaGame(data, uid, gameId) {
       let count = data.playerNames.size();
