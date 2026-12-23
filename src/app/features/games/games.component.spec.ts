@@ -46,6 +46,14 @@ describe('GamesComponent', () => {
     expect(entries[6].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('View Lost Cities leaderboard');
   });
 
+  it('describes the score calculator in English and French', () => {
+    const title = () => fixture.nativeElement.querySelector('.page-head h1').textContent.trim();
+    expect(title()).toBe('Score your favorite games.');
+    TestBed.inject(I18nService).setLocale('fr-CA');
+    fixture.detectChanges();
+    expect(title()).toBe('Calculez les scores de vos jeux favoris.');
+  });
+
   it('switches the actual card and link order between ascending and descending', () => {
     const element = fixture.nativeElement as HTMLElement;
     const select = element.querySelector<HTMLSelectElement>('.sort-control select')!;

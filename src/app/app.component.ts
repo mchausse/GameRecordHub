@@ -1,5 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 
 import { AuthService } from './core/auth/auth.service';
 import { AdminAccessService } from './core/analytics/admin-access.service';
@@ -20,6 +22,33 @@ export class AppComponent {
   readonly auth = inject(AuthService);
   readonly admin = inject(AdminAccessService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly element = inject(ElementRef<HTMLElement>);
+  @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
+  readonly menuOpen = signal(false);
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.menuOpen()) return;
+    this.closeMenu();
+    this.menuButton?.nativeElement.focus();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.menuOpen() && event.target instanceof Node
+      && !this.element.nativeElement.querySelector('.app-bar')?.contains(event.target)) {
+      this.closeMenu();
+    }
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (window.innerWidth > 650) this.closeMenu();
+  }
 
   isLoginPage(): boolean {
     return this.router.url === '/login';
@@ -27,5 +56,7 @@ export class AppComponent {
 
   constructor() {
     inject(SeoService);
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.closeMenu());
   }
 }

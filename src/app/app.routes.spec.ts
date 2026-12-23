@@ -5,6 +5,8 @@ import { ConcordiaComponent } from './features/concordia/concordia.component';
 import { LostCitiesComponent } from './features/lost-cities/lost-cities.component';
 import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
 import { ScoreSheetsComponent } from './features/score-sheets/score-sheets.component';
+import { authGuard } from './auth.guard';
+import { PlayerDetailComponent } from './features/players/player-detail.component';
 
 describe('game routes', () => {
   [
@@ -22,6 +24,12 @@ describe('game routes', () => {
       expect(route?.loadComponent).toBeDefined();
       const loaded = await TestBed.runInInjectionContext(() => route!.loadComponent!());
       expect(loaded).toBe(component);
+    });
+
+    it('protects and loads the player profile route', async () => {
+      const route = routes.find((candidate) => candidate.path === 'players/:playerId');
+      expect(route?.canActivate).toContain(authGuard);
+      expect(await TestBed.runInInjectionContext(() => route!.loadComponent!())).toBe(PlayerDetailComponent);
     });
   });
 });

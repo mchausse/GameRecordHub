@@ -1,0 +1,79 @@
+<a class="back" routerLink="/players"><span aria-hidden="true">←</span> {{ 'Back to players' | translate }}</a>
+
+@if (loading()) {
+  <p class="state">{{ 'Loading your players…' | translate }}</p>
+} @else {
+ @if (player(); as player) {
+  <header class="profile-header">
+    <span class="avatar" aria-hidden="true">{{ player.name.slice(0, 2).toUpperCase() }}</span>
+    <div>
+      <p class="eyebrow">{{ 'Player profile' | translate }}</p>
+      <h1>{{ player.name }}</h1>
+      <p>{{ '{{count}} games' | translate:{ count: stats().gamesPlayed } }}</p>
+    </div>
+  </header>
+
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  <section class="summary" [attr.aria-label]="'Player statistics' | translate">
+    <div class="summary-item featured"><span>{{ 'Overall Elo' | translate }}</span><strong>{{ overallRating() }}</strong></div>
+    <div class="summary-item"><span>{{ 'Games played' | translate }}</span><strong>{{ stats().gamesPlayed }}</strong></div>
+    <div class="summary-item"><span>{{ 'Wins' | translate }}</span><strong>{{ stats().gamesWon }}</strong></div>
+    <div class="summary-item"><span>{{ 'Win rate' | translate }}</span><strong>{{ stats().winRate }}%</strong></div>
+  </section>
+
+  <div class="profile-layout">
+    <section class="history panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">{{ 'Your archive' | translate }}</p><h2>{{ 'Game history' | translate }}</h2></div>
+        <span class="count">{{ stats().gamesPlayed }}</span>
+      </div>
+      @if (playerGames().length === 0) {
+        <p class="empty">{{ 'This player has not appeared in a saved game yet.' | translate }}</p>
+      } @else {
+        <div class="game-list">
+          @for (game of playerGames(); track game.id) {
+            <a class="game" [routerLink]="['/history', game.id]" [queryParams]="{ player: playerIndex(game) }">
+              <span class="game-icon" aria-hidden="true">{{ gameName(game).slice(0, 2).toUpperCase() }}</span>
+              <span class="game-info">
+                <strong>{{ gameName(game) }}</strong>
+                <small>{{ game.playerNames.join(' vs ') }}</small>
+                <time [attr.datetime]="game.completedAt.toISOString()">{{ i18n.formatDate(game.completedAt) }}</time>
+              </span>
+              <span class="score"><strong>{{ playerScore(game) }}</strong><small>{{ 'points' | translate }}</small></span>
+              <span class="game-arrow" aria-hidden="true">→</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="profile-sidebar">
+      <section class="panel ratings">
+        <p class="eyebrow">{{ 'Your ratings' | translate }}</p>
+        <h2>{{ 'Elo by game' | translate }}</h2>
+        <p class="description">{{ 'Ratings start at 1000 and are calculated from your saved games. Solo games are excluded; unlinked opponents start at 1000.' | translate }}</p>
+        @if (gameRatings().length === 0) {
+          <p class="empty">{{ 'No competitive games yet.' | translate }}</p>
+        } @else {
+          <ul>
+            @for (rating of gameRatings(); track rating.slug) {
+              <li><span>{{ rating.name }}</span><strong>{{ rating.rating }}</strong></li>
+            }
+          </ul>
+        }
+      </section>
+      <section class="panel edit-profile">
+        <h2>{{ 'Edit player' | translate }}</h2>
+        <form (ngSubmit)="renamePlayer()">
+          <label for="player-name">{{ 'Player name' | translate }}</label>
+          <input id="player-name" name="playerName" [(ngModel)]="draftName" maxlength="50" required>
+          <button type="submit" [disabled]="saving()">{{ 'Rename' | translate }}</button>
+        </form>
+      </section>
+    </aside>
+  </div>
+ } @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+ }
+}

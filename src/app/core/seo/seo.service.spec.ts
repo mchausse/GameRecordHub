@@ -63,7 +63,7 @@ describe('SeoService', () => {
       .toBe('https://gamerecordhub.party/games/lost-cities');
   });
 
-  for (const path of ['/history', '/history/private-id', '/leaderboards/lost-cities', '/players', '/admin', '/login', '/unknown']) {
+  for (const path of ['/history', '/history/private-id', '/leaderboards/lost-cities', '/players', '/players/private-id', '/admin', '/login', '/unknown']) {
     it(`keeps ${path} out of search indexes without exposing route data`, () => {
       navigate(path);
       expect(page.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
