@@ -44,7 +44,7 @@ const sheets = [
   { slug: 'ark-nova', min: 1, max: 4, best: [[79, 18, 3], 9, 3], rest: [[72, 16, 5], -4, 5], broken: [79, 100, 3] },
   { slug: 'dune-imperium-uprising', min: 1, max: 4, best: [[10, 1, 2, 3, 4, 1], 10, 2040609], rest: [[9, 99, 99, 99, 99, 0], 9, 199999998], broken: [10, 1, 2, 3, 4, 2] },
   { slug: 'everdell', min: 1, max: 4, best: [[30, 5, 8, 4, 9, 3, 2], 56, 3002], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [30, 5, 8, 100, 9, 3, 2] },
-  { slug: '7-wonders', min: 3, max: 7, best: [[9, 2, 8, 10, 12, 4, 6, 3, 1, 2], 62, 8], rest: [[0, 6, 2, 0, 0, 0, 0, 0, 0, 0], -6, 2], broken: [9, 2, 8, 10, 12, 4, 6, 21, 1, 2] },
+  { slug: '7-wonders', min: 3, max: 7, best: [[9, 2, 8, 10, 12, 4, 6, 9, 8, 3], 216, 8], rest: [[0, 6, 2, 0, 0, 0, 0, 0, 0, 0], -6, 2], broken: [9, 2, 8, 10, 12, 4, 6, 21, 8, 3] },
   { slug: '7-wonders-duel', min: 2, max: 2, best: [[12, 6, 4, 5, 9, 7, 5, 10, 0], 51, 12], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0], 1, 1], broken: [12, 6, 4, 5, 9, 7, 3, 10, 0] },
 ];
 
@@ -116,6 +116,12 @@ try {
       await denied(save(record, scores), `${sheet.slug}: ${count} players`);
     }
   }
+
+  // Full 7 Wonders sheets with saved players once exceeded the limit of 1000 expressions.
+  const wonders = [[[1, 6, 8, 3, 0, 3, 9, 3, 8, 9], 187, 8], [[2, 9, 4, 6, 4, 7, 5, 6, 0, 4], 68, 4], [[3, 4, 6, 8, 4, 8, 4, 7, 5, 4], 143, 6]];
+  const reported = sheetRecord({ slug: '7-wonders', best: wonders[0], rest: wonders[1] }, 3, true);
+  await save({ ...reported.record, totals: wonders.map(([, total]) => total), tieBreaks: wonders.map(([, , tie]) => tie) },
+    wonders.map(([values, , tieBreak]) => ({ values, tieBreak })));
 
   // A 7 Wonders Duel supremacy wins with fewer points, and never ends in a tie.
   const duel = sheets.find(({ slug }) => slug === '7-wonders-duel');

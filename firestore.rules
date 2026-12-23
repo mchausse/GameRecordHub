@@ -616,9 +616,6 @@ service cloud.firestore {
         && data.total == parent.totals[data.index];
     }
 
-    function isSheetSlug(slug) {
-      return slug in ['azul','harmonies','wingspan','clank-catacombs'] || isComputedSheet(slug);
-    }
     // Sheets whose tie-break is computed from their values.
     function isComputedSheet(slug) {
       return slug in ['targi','its-a-wonderful-world','hansa-teutonica','zenith','catan-duel','catan','mlem','dice-hospital',
@@ -632,8 +629,12 @@ service cloud.firestore {
       return slug in ['wingspan','its-a-wonderful-world','hansa-teutonica','mlem','ticket-to-ride','carcassonne','terraforming-mars'] ? 5
         : slug in ['targi','zenith','catan-duel','7-wonders-duel'] ? 2 : slug == 'catan' ? 6 : slug == '7-wonders' ? 7 : 4;
     }
+    // Each lookup below runs through its list in order, and counts towards the limit of 1000
+    // expressions. The sheets with the most fields come first, or they could not be saved.
     function computedSheetMaximums(slug) {
-      return slug == 'targi' ? [99,99,99,3,3,99,99]
+      return slug == '7-wonders' ? [99,99,999,99,99,99,99,20,20,20]
+        : slug == '7-wonders-duel' ? [99,99,99,99,99,99,10,999,1]
+        : slug == 'targi' ? [99,99,99,3,3,99,99]
         : slug == 'its-a-wonderful-world' ? [999,999,99,99,99,99,999]
         : slug == 'hansa-teutonica' ? [999,4,99,99,35,99,4,4]
         : slug == 'zenith' ? [3,3,3,3,3]
@@ -646,8 +647,6 @@ service cloud.firestore {
         : slug == 'ark-nova' ? [999,99,99]
         : slug == 'dune-imperium-uprising' ? [99,99,99,99,99,1]
         : slug == 'everdell' ? [999,999,999,99,999,99,999]
-        : slug == '7-wonders' ? [99,99,999,99,99,99,99,20,20,20]
-        : slug == '7-wonders-duel' ? [99,99,99,99,99,99,10,999,1]
         : [999,99,99,12,72];
     }
     function computedSheetValues(v, max) {
@@ -669,7 +668,9 @@ service cloud.firestore {
       return count >= 10 ? 21 : count >= 8 ? 15 : count >= 6 ? 10 : count >= 4 ? 6 : count >= 2 ? 3 : count;
     }
     function computedSheetTotal(slug, v) {
-      return slug == 'targi' ? v[0] + v[1] + v[2] + 4 * v[3] + 2 * v[4]
+      return slug == '7-wonders' ? v[0] - v[1] + v[2] / 3 + v[3] + v[4] + v[5] + v[6] + sciencePoints(v[7], v[8], v[9])
+        : slug == '7-wonders-duel' ? v[0] + v[1] + v[2] + v[3] + v[4] + v[5] + v[6] + v[7] / 3
+        : slug == 'targi' ? v[0] + v[1] + v[2] + 4 * v[3] + 2 * v[4]
         : slug == 'its-a-wonderful-world' ? v[0] + v[1] + v[2] * (1 + v[3]) + v[4] * (1 + v[5])
         : slug == 'hansa-teutonica' ? v[0] + 4 * v[1] + hansaMarkers(v[2]) + 2 * v[3] + v[4] + v[5] * v[6]
         : slug == 'zenith' ? v[0] + v[1] + v[2] + v[3] + v[4]
@@ -682,15 +683,15 @@ service cloud.firestore {
         : slug == 'ark-nova' ? v[0] + 2 * v[1] + (v[1] > 10 ? v[1] - 10 : 0) - 114
         : slug == 'dune-imperium-uprising' ? v[0]
         : slug == 'everdell' ? v[0] + v[1] + v[2] + v[3] + v[4]
-        : slug == '7-wonders' ? v[0] - v[1] + v[2] / 3 + v[3] + v[4] + v[5] + v[6] + sciencePoints(v[7], v[8], v[9])
-        : slug == '7-wonders-duel' ? v[0] + v[1] + v[2] + v[3] + v[4] + v[5] + v[6] + v[7] / 3
         : v[0] + v[1] - 2 * v[2];
     }
     function zenithVictory(v) {
       return 3 in v || v.removeAll([0]).size() >= 4 || v[0] + v[1] + v[2] + v[3] + v[4] >= 5;
     }
     function computedSheetTieBreak(slug, v) {
-      return slug == 'targi' ? v[5] * 100 + v[6]
+      return slug == '7-wonders' ? v[2]
+        : slug == '7-wonders-duel' ? v[8] * 1000 + v[0]
+        : slug == 'targi' ? v[5] * 100 + v[6]
         : slug == 'its-a-wonderful-world' ? v[6] * 1000 + v[2] + v[4]
         : slug == 'hansa-teutonica' ? (4 - v[7]) * 1000 + v[5] * v[6]
         : slug == 'zenith' ? (zenithVictory(v) ? 1 : 0)
@@ -698,10 +699,9 @@ service cloud.firestore {
         : slug in ['mlem','carcassonne'] ? 0
         : slug == 'ticket-to-ride' ? 2 * v[4] + v[3]
         : slug == 'terraforming-mars' ? v[6]
-        : slug in ['ark-nova','7-wonders'] ? v[2]
+        : slug == 'ark-nova' ? v[2]
         : slug == 'dune-imperium-uprising' ? (((v[1] * 100 + v[2]) * 100 + v[3]) * 100 + v[4]) * 2 + v[5]
         : slug == 'everdell' ? v[5] * 1000 + v[6]
-        : slug == '7-wonders-duel' ? v[8] * 1000 + v[0]
         : (12 - v[3]) * 100 + v[4];
     }
     function computedSheetScore(slug, score, total) {
@@ -809,14 +809,14 @@ service cloud.firestore {
     }
     function sheetScoreMatchesParent(uid, gameId, data) {
       let parent = getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)).data;
-      return isSheetSlug(parent.gameSlug) && data.index < parent.playerNames.size()
+      return data.index < parent.playerNames.size()
         && sheetName(parent.playerNames, data.index)
         && isValidPlayerReference(uid, parent.playerIds, data.index)
         && data.score.tieBreak == parent.tieBreaks[data.index]
         && data.total == parent.totals[data.index]
-        && (isComputedSheet(parent.gameSlug)
-          ? computedSheetScore(parent.gameSlug, data.score, data.total)
-          : sheetScore(parent.gameSlug, data.score, data.total));
+        && (parent.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
+          ? sheetScore(parent.gameSlug, data.score, data.total)
+          : isComputedSheet(parent.gameSlug) && computedSheetScore(parent.gameSlug, data.score, data.total));
     }
 
     // Rounds are stored one after another in a flat list, checked as text: rules have no

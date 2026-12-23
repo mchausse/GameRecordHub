@@ -54,8 +54,8 @@ const sheets: Sheet[] = [
   { slug: 'everdell', name: 'Everdell', min: 1, max: 4, totals: ['56', '56'],
     first: { 'Points printed on cards': 30, 'Point tokens': 5, 'Purple card bonuses': 8, 'Journey points': 4, 'Event points': 9, 'Events achieved': 3 },
     second: { 'Points printed on cards': 56, 'Events achieved': 2, 'Resources left': 9 } },
-  { slug: '7-wonders', name: '7 Wonders', min: 3, max: 7, totals: ['62', '-6'],
-    first: { 'Military victory points': 9, 'Defeat tokens': 2, 'Coins left': 8, 'Wonder points': 10, 'Civilian card points': 12, 'Commercial card points': 4, 'Guild card points': 6, 'Compass symbols': 3, 'Gear symbols': 1, 'Tablet symbols': 2 },
+  { slug: '7-wonders', name: '7 Wonders', min: 3, max: 7, totals: ['216', '-6'],
+    first: { 'Military victory points': 9, 'Defeat tokens': 2, 'Coins left': 8, 'Wonder points': 10, 'Civilian card points': 12, 'Commercial card points': 4, 'Guild card points': 6, 'Compass symbols': 9, 'Gear symbols': 8, 'Tablet symbols': 3 },
     second: { 'Defeat tokens': 6 } },
   { slug: '7-wonders-duel', name: '7 Wonders Duel', min: 2, max: 2, totals: ['12', '20'],
     first: { 'Civilian card points': 12, 'Military or scientific supremacy': true }, second: { 'Civilian card points': 17, 'Coins left': 10 } },
@@ -91,6 +91,28 @@ async function signIn(page: Page) {
   await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
   await page.getByRole('button', { name: 'Sign in to QA' }).click();
   await expect(page).toHaveURL(/\/games$/);
+}
+
+/** Adds players to the account until it has enough to fill the table. */
+async function ensureSavedPlayers(page: Page, count: number) {
+  await page.goto('/players');
+  const cards = page.locator('.player-card');
+  await expect(cards.or(page.getByText('No saved players yet')).first()).toBeVisible();
+  for (let existing = await cards.count(); existing < count; existing++) {
+    await page.getByLabel('New player').fill(`QA Player ${existing + 1}`);
+    await page.getByRole('button', { name: '+ Add player' }).click();
+    await expect(cards).toHaveCount(existing + 1);
+  }
+}
+
+/** Seats a different saved player everywhere. Enter scores first: field labels use the player names. */
+async function seatSavedPlayers(page: Page, count: number) {
+  for (let seat = 1; seat <= count; seat++) {
+    const select = page.getByLabel(`Saved player for seat ${seat}`, { exact: true });
+    // Option 0 is the temporary player.
+    await select.selectOption({ index: seat });
+    await expect(select).not.toHaveValue('');
+  }
 }
 
 async function saveAndOpen(page: Page, name: string, outcome: string) {
@@ -174,20 +196,20 @@ for (let count = 2; count <= 8; count++) {
   });
 }
 
-for (let count = 3; count <= 8; count++) {
-  const enterFlip7 = async (page: Page) => {
-    await open(page, 'flip-7', count);
-    for (const player of [1, 2]) await cell(page, player, 'Round 1').fill('100');
-    await expect(page.locator('.complete-bar')).toContainText('200 points needed to finish');
-    await page.getByRole('button', { name: '+ Add round' }).click();
-    for (const player of [1, 2]) await cell(page, player, 'Round 2').fill('100');
-    await expect(page.locator('.complete-bar')).toContainText('Play another round to break the tie.');
-    await page.getByRole('button', { name: '+ Add round' }).click();
-    await cell(page, 1, 'Round 3').fill('12');
-  };
+async function enterFlip7(page: Page, count: number) {
+  await open(page, 'flip-7', count);
+  for (const player of [1, 2]) await cell(page, player, 'Round 1').fill('100');
+  await expect(page.locator('.complete-bar')).toContainText('200 points needed to finish');
+  await page.getByRole('button', { name: '+ Add round' }).click();
+  for (const player of [1, 2]) await cell(page, player, 'Round 2').fill('100');
+  await expect(page.locator('.complete-bar')).toContainText('Play another round to break the tie.');
+  await page.getByRole('button', { name: '+ Add round' }).click();
+  await cell(page, 1, 'Round 3').fill('12');
+}
 
+for (let count = 3; count <= 8; count++) {
   test(`Flip 7: plays off ties at 200 with ${count} players`, async ({ page }) => {
-    await enterFlip7(page);
+    await enterFlip7(page, count);
     await expect(total(page, 1)).toHaveText('212');
     await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
   });
@@ -195,7 +217,7 @@ for (let count = 3; count <= 8; count++) {
   test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page }) => {
     await signIn(page);
     const name = `QA flip-7 ${count} ${Date.now()}`;
-    await enterFlip7(page);
+    await enterFlip7(page, count);
     await page.getByLabel('Player 1', { exact: true }).fill(name);
     await saveAndOpen(page, name, `${name} won`);
     await expect(page.locator('.sheet .detail-row b')).toHaveText(['100', '100', '12']);
@@ -251,6 +273,39 @@ for (const [slug, label] of [
     await input.fill('');
     await input.blur();
     await expect(input).toHaveValue('0');
+  });
+}
+
+// Rules look up every saved player, so a full table is the most expensive game to save.
+const fullTables = [
+  ...sheets.map((sheet) => ({
+    name: sheet.name, count: sheet.max,
+    enter: async (page: Page) => {
+      await open(page, sheet.slug, sheet.max);
+      await enter(page, sheet, sheet.max);
+      // Larger scores can cost the rules more, so the other seats get them too. Checkboxes stay with the first player.
+      for (let player = 3; player <= sheet.max; player++) {
+        for (const [label, value] of Object.entries(sheet.first)) {
+          if (value !== true) await cell(page, player, label).fill(String(value));
+        }
+      }
+    },
+  })),
+  { name: 'Skyjo', count: 8, enter: async (page: Page) => { await open(page, 'skyjo', 8); await enterSkyjo(page, 8); } },
+  { name: 'Flip 7', count: 8, enter: (page: Page) => enterFlip7(page, 8) },
+  { name: 'Scattergories', count: 6, enter: async (page: Page) => {
+    await open(page, 'scattergories', 6);
+    await cell(page, 1, 'Round 1').fill('8');
+  } },
+];
+for (const table of fullTables) {
+  test(`${table.name}: saves a full table of ${table.count} saved players in QA`, async ({ page }) => {
+    await signIn(page);
+    await ensureSavedPlayers(page, table.count);
+    await table.enter(page);
+    await seatSavedPlayers(page, table.count);
+    await page.getByRole('button', { name: 'Complete & save game' }).click();
+    await expect(page).toHaveURL(/\/history$/);
   });
 }
 
