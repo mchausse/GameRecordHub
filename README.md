@@ -37,7 +37,7 @@ QA test user whose credentials are stored in the GitHub `QA_E2E_EMAIL` and
 
 Production never renders the QA credential form.
 
-Angular 19 application for recording board game sessions, backed by Firebase Authentication and Cloud Firestore.
+Angular 22 application for recording board game sessions, backed by Firebase Authentication and Cloud Firestore.
 
 Open a completed game from your private history or a leaderboard entry to view
 its score sheet without editing it. New Lost Cities and calculated Concordia

@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -15,6 +15,7 @@ import { SCORE_SHEETS } from '../score-sheets/score-sheets.models';
   selector: 'app-game-detail',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './game-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './game-detail.component.scss',
 })
 export class GameDetailComponent implements OnInit {

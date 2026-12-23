@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -32,6 +32,7 @@ const GAMES = [
   selector: 'app-games',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './games.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './games.component.scss',
 })
 export class GamesComponent {

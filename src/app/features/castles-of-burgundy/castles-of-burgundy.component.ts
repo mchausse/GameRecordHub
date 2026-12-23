@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -18,6 +18,7 @@ import { CastlesOfBurgundyService } from './castles-of-burgundy.service';
   selector: 'app-castles-of-burgundy',
   imports: [FormsModule, RouterLink, TranslatePipe],
   templateUrl: './castles-of-burgundy.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './castles-of-burgundy.component.scss',
 })
 export class CastlesOfBurgundyComponent implements OnInit {

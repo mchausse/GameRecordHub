@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -20,6 +20,7 @@ const GAME_NAMES: Record<GameSlug, string> = {
   selector: 'app-player-detail',
   imports: [FormsModule, RouterLink, TranslatePipe],
   templateUrl: './player-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-detail.component.scss',
 })
 export class PlayerDetailComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { catchError, EMPTY, exhaustMap, from, tap, timer } from 'rxjs';
@@ -69,6 +69,7 @@ export const adminApi = {
   selector: 'app-admin',
   imports: [TranslatePipe, DailyTrendComponent],
   templateUrl: './admin.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent implements OnInit {
