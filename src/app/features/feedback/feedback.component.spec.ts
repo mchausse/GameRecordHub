@@ -62,6 +62,20 @@ describe('FeedbackComponent', () => {
     expect(element.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('');
   });
 
+  it('labels every field and keeps the bot trap away from people', async () => {
+    await create();
+    for (const field of Array.from(element.querySelectorAll('input, select, textarea'))) {
+      expect(element.querySelector(`label[for="${field.id}"]`)).withContext(field.id).not.toBeNull();
+    }
+    const trap = element.querySelector<HTMLInputElement>('[name="website"]')!;
+    expect(trap.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(trap.tabIndex).toBe(-1);
+    type('website', 'https://spam.example');
+    type('message', 'Hello');
+    await submit();
+    expect(send.calls.mostRecent().args[0].website).toBe('https://spam.example');
+  });
+
   it('offers the address of a signed-in user, who can remove it', async () => {
     user.set({ email: 'ada@example.com' });
     await create();

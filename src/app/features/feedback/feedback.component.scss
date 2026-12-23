@@ -7,7 +7,7 @@ select, textarea, input { width: 100%; min-height: 48px; box-sizing: border-box;
 textarea { resize: vertical; }
 #feedback-email { margin-bottom: 6px; }
 small { color: var(--muted); font-size: .8125rem; }
-.website { position: absolute; left: -9999px; width: 1px; }
+.website { position: absolute; left: -9999px; width: 1px; overflow: hidden; }
 .sent { color: var(--ink); font-size: 1.125rem; font-weight: 600; }
 .qa { padding: 12px 16px; border-radius: 12px; background: var(--gold); color: var(--ink); }
 .error { color: var(--danger); font-weight: 650; }

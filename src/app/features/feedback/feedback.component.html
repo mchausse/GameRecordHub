@@ -22,7 +22,11 @@
       <input id="feedback-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="feedback-email-hint"
         pattern="[^\s@]+@[^\s@]+\.[^\s@]+" [(ngModel)]="email">
       <small id="feedback-email-hint">{{ 'Only used to reply to you.' | translate }}</small>
-      <input class="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" [(ngModel)]="website">
+      <!-- Hidden from people: only a bot fills this in. -->
+      <div class="website" aria-hidden="true">
+        <label for="feedback-website">Website</label>
+        <input id="feedback-website" name="website" tabindex="-1" autocomplete="off" [(ngModel)]="website">
+      </div>
       @if (error(); as text) { <p class="error" role="alert">{{ text | translate }}</p> }
       <div class="actions">
         <button class="primary" type="submit" [disabled]="sending()">{{ (sending() ? 'Sending…' : 'Send message') | translate }}</button>
