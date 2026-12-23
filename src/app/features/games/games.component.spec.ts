@@ -6,6 +6,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { GameSummary } from '../../core/games/game-outcome';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { SavedPlayer } from '../../core/players/player.models';
+import { PlayersService } from '../../core/players/players.service';
 import { GamesComponent } from './games.component';
 
 const summary = (id: string, gameSlug: string, day: number, extra = {}) => ({
@@ -16,6 +18,7 @@ const summary = (id: string, gameSlug: string, day: number, extra = {}) => ({
 describe('GamesComponent', () => {
   const user = signal<{ uid: string } | null>(null);
   let records: jasmine.SpyObj<GameRecordsService>;
+  let players: jasmine.SpyObj<PlayersService>;
   let fixture: ComponentFixture<GamesComponent>;
   let element: HTMLElement;
 
@@ -24,12 +27,15 @@ describe('GamesComponent', () => {
     user.set(null);
     records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['recentGames']);
     records.recentGames.and.resolveTo([]);
+    players = jasmine.createSpyObj<PlayersService>('PlayersService', ['list']);
+    players.list.and.resolveTo([]);
     TestBed.configureTestingModule({
       imports: [GamesComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { user } },
         { provide: GameRecordsService, useValue: records },
+        { provide: PlayersService, useValue: players },
       ],
     });
   });
@@ -102,6 +108,46 @@ describe('GamesComponent', () => {
     expect(recent[0].textContent).toContain('Ada won');
     expect(recent[1].textContent).toContain('Match tied');
     expect(recent[3].querySelector('.score')?.textContent).toBe('5–-3');
+  });
+
+  const saved = (...ids: string[]) => ids.map((id) => ({ id, name: id })) as SavedPlayer[];
+  const chips = () => Array.from(element.querySelectorAll<HTMLButtonElement>('.table button'));
+
+  it('picks who is at the table and flags games that are too small', async () => {
+    user.set({ uid: 'owner' });
+    players.list.and.resolveTo(saved('Ada', 'Grace', 'Mia', 'Sam', 'Zoe'));
+    await create();
+    expect(chips().map((chip) => chip.textContent)).toEqual(['Ada', 'Grace', 'Mia', 'Sam', 'Zoe', 'Guest']);
+    expect(element.querySelector('#table-label')?.textContent).toBe('At the table');
+    const crowded = () => Array.from(element.querySelectorAll('.crowded h2'), (title) => title.textContent);
+    for (const index of [0, 5, 1]) chips()[index].click();
+    fixture.detectChanges();
+    expect(element.querySelector('#table-label')?.textContent).toBe('At the table · 3');
+    expect(chips().map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false', 'true']);
+    expect(crowded()).toEqual(['Lost Cities']);
+    expect(element.querySelector('.crowded .meta')?.textContent).toContain('2 players · Too many players');
+    for (const index of [2, 3]) chips()[index].click();
+    fixture.detectChanges();
+    expect(crowded()).toHaveSize(8);
+    expect(chips().map((chip) => chip.disabled)).toEqual([false, false, false, false, true, false]);
+    chips()[0].click();
+    fixture.detectChanges();
+    expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
+    expect(chips()[4].disabled).toBeFalse();
+  });
+
+  it('shows no table without saved players, and an error when they fail to load', async () => {
+    await create();
+    expect(players.list).not.toHaveBeenCalled();
+    user.set({ uid: 'owner' });
+    await update();
+    expect(element.querySelector('.table')).toBeNull();
+    spyOn(console, 'error');
+    players.list.and.rejectWith(new Error('failed'));
+    user.set({ uid: 'another' });
+    await update();
+    expect(element.querySelector('.table[role="alert"]')?.textContent).toContain('Unable to load your saved players');
+    expect(names()).toHaveSize(10);
   });
 
   it('filters by name and says when nothing matches', async () => {

@@ -4,6 +4,12 @@
 .page-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
 h1 { margin: 0; font: 750 clamp(2rem, 5vw, 2.75rem)/1.05 var(--display); letter-spacing: -.025em; }
 input { flex: 0 1 260px; min-width: 0; height: 48px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+.table { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; }
+.table span { flex: 1 0 100%; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.table button { max-width: 100%; min-height: 44px; overflow: hidden; padding: 0 18px; border: 1.5px solid var(--line-strong); border-radius: 22px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: .9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.table button[aria-pressed='true'] { border-color: var(--green); background: var(--green); color: #fff; }
+.table button:disabled { cursor: default; opacity: .5; }
+.crowded app-game-icon { opacity: .5; }
 .library { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: 32px; }
 .game-entry { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
 .game-card { display: flex; flex: 1; align-items: center; gap: 16px; min-width: 0; min-height: 88px; color: inherit; text-decoration: none; }
@@ -19,4 +25,5 @@ input { flex: 0 1 260px; min-width: 0; height: 48px; padding: 0 16px; border: 1.
 .score { max-width: 40%; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .all { display: inline-block; padding: 13px 0; color: var(--green); font-weight: 600; text-underline-offset: 3px; }
 .state { color: var(--muted); }
+@media (min-width: 521px) { .table { order: 1; } }
 @media (max-width: 520px) { input { flex-basis: 100%; } .game-card { min-height: 76px; } }

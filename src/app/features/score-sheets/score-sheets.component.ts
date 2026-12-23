@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
@@ -27,6 +28,7 @@ export class ScoreSheetsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly slug = this.route.snapshot.data['game'] as ScoreSheetSlug;
@@ -47,9 +49,10 @@ export class ScoreSheetsComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn(`/games/${this.slug}`, {
+    const restored = keepThroughSignIn(`/games/${this.slug}`, {
       playerCount: this.playerCount, names: this.names, scores: this.scores,
     });
+    if (!restored) this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -104,7 +107,6 @@ export class ScoreSheetsComponent implements OnInit {
     const player = this.savedPlayers().find((item) => item.id === id);
     this.updateName(index, player?.name ?? `Player ${index + 1}`);
   }
-
 
   updateValue(player: number, field: number, value: number | null): void {
     this.scores.update((scores) => scores.map((score, index) => {

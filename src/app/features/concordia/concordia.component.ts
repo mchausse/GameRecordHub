@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import {
@@ -27,6 +28,7 @@ import {
 export class ConcordiaComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -56,10 +58,11 @@ export class ConcordiaComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/concordia', {
+    const restored = keepThroughSignIn('/games/concordia', {
       playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
       manualScores: this.manualScores, scoringMode: this.scoringMode, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
     });
+    if (!restored) this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {

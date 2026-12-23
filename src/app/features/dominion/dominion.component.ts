@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, emptyDominionScore, isValidDominionScore } from './dominion.models';
 
@@ -21,6 +22,7 @@ import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, e
 export class DominionComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -47,9 +49,10 @@ export class DominionComponent implements OnInit {
   ];
 
   constructor() {
-    keepThroughSignIn('/games/dominion', {
+    const restored = keepThroughSignIn('/games/dominion', {
       playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
     });
+    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.loaded.set(false);
@@ -102,7 +105,6 @@ export class DominionComponent implements OnInit {
     this.playerIds.update((ids) => ids.map((id, i) => i === index ? playerId || null : id));
     this.updateName(index, this.savedPlayers().find((player) => player.id === playerId)?.name ?? `Player ${index + 1}`);
   }
-
 
   updateScore(index: number, field: keyof DominionScore, value: number | null, badInput = false): void {
     this.scores.update((scores) => scores.map((score, i) => i === index ? { ...score, [field]: value } : score));

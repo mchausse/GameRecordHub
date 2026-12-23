@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.models';
@@ -23,6 +24,7 @@ import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.mod
 export class SeaSaltPaperComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -36,9 +38,10 @@ export class SeaSaltPaperComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/sea-salt-paper', {
+    const restored = keepThroughSignIn('/games/sea-salt-paper', {
       playerCount: this.playerCount, playerNames: this.playerNames, rounds: this.rounds,
     });
+    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -74,7 +77,6 @@ export class SeaSaltPaperComponent implements OnInit {
     const player = this.savedPlayers().find((saved) => saved.id === playerId);
     this.updateName(index, player?.name ?? `Player ${index + 1}`);
   }
-
 
   updateScore(roundIndex: number, playerIndex: number, value: number): void {
     const rounds = structuredClone(this.rounds());

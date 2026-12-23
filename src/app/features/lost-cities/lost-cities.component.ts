@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import {
   CARD_VALUES,
@@ -30,6 +31,7 @@ import {
 export class LostCitiesComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -48,10 +50,11 @@ export class LostCitiesComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    keepThroughSignIn('/games/lost-cities', {
+    const restored = keepThroughSignIn('/games/lost-cities', {
       expeditionCount: this.expeditionCount, rounds: this.rounds, currentRound: this.currentRound,
       playerNames: this.playerNames,
     });
+    if (!restored) this.table.seat(this, 2, 2);
   }
 
   async ngOnInit(): Promise<void> {
@@ -72,7 +75,6 @@ export class LostCitiesComponent implements OnInit {
     this.playerIds.update((ids) => ids.map((id, seat) => seat === index ? playerId || null : id));
     this.updateName(index, this.savedPlayers().find((saved) => saved.id === playerId)?.name ?? `Player ${index + 1}`);
   }
-
 
   score(player: 'player1' | 'player2', expedition: ExpeditionId): number {
     return scoreExpedition(this.rounds()[this.currentRound()][player][expedition]);

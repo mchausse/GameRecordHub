@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
+import { TableService } from '../../core/players/table.service';
 import {
   BurgundyFinalScore, BurgundyPlayer, BurgundyPlayerCount,
   burgundyFinalPoints, burgundyResults, burgundyTotal,
@@ -29,6 +30,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly records = inject(CastlesOfBurgundyService);
   private readonly playersService = inject(PlayersService);
+  private readonly table = inject(TableService);
   private readonly router = inject(Router);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
@@ -110,6 +112,11 @@ export class CastlesOfBurgundyComponent implements OnInit {
         this.dirty.set(false);
         this.message.set(this.i18n.translate('Saved game restored.'));
       }
+      if (!draft && !this.restored) {
+        this.table.seat(this, 2, 4, (count) => this.setPlayerCount(count));
+        // Nothing has been scored yet, so leaving needs no warning.
+        this.dirty.set(false);
+      }
       this.savedPlayers.set(savedPlayers);
       this.loaded.set(true);
     } catch (error) {
@@ -143,7 +150,6 @@ export class CastlesOfBurgundyComponent implements OnInit {
     if (id && (!saved || this.players().some((player, i) => i !== index && player.playerId === id))) return;
     this.updatePlayer(index, { playerId: saved?.id ?? null, name: saved?.name ?? `Player ${index + 1}` });
   }
-
 
   setField(index: number, field: BurgundyField, value: number | null): void {
     const blank = value === null || value === undefined;

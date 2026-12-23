@@ -2,17 +2,32 @@
   <section class="play">
     <div class="page-head">
       <h1>{{ 'What are you playing?' | translate }}</h1>
+      @if (playersError()) {
+        <p class="table state" role="alert">{{ 'Unable to load your saved players. Please try again.' | translate }}</p>
+      } @else if (table.players().length) {
+        <div class="table" role="group" aria-labelledby="table-label">
+          <span id="table-label">{{ 'At the table' | translate }}@if (table.seats().length; as count) { · {{ count }}}</span>
+          @for (player of table.players(); track player.id) {
+            @let seated = table.seats().includes(player.id);
+            <button type="button" [attr.aria-pressed]="seated" [disabled]="!seated && table.seats().length >= maxSeats"
+              (click)="table.toggle(player.id)">{{ player.name }}</button>
+          }
+          @let guestSeated = table.seats().includes(guest);
+          <button type="button" [attr.aria-pressed]="guestSeated" [disabled]="!guestSeated && table.seats().length >= maxSeats"
+            (click)="table.toggle(guest)">{{ 'Guest' | translate }}</button>
+        </div>
+      }
       <input type="search" [value]="query()" (input)="query.set(search.value)" #search autocomplete="off"
         [placeholder]="'Find a game' | translate" [attr.aria-label]="'Find a game' | translate">
     </div>
     <div class="library" role="group" [attr.aria-label]="'Supported games' | translate">
       @for (game of games(); track game.slug) {
         <div class="game-entry">
-          <a class="game-card" [routerLink]="['/games', game.slug]">
+          <a class="game-card" [class.crowded]="game.crowded" [routerLink]="['/games', game.slug]">
             <app-game-icon [slug]="game.slug" [size]="60" />
             <div>
               <h2>{{ game.name }}</h2>
-              <span class="meta">{{ '{{count}} players' | translate:{ count: game.players } }}@if (game.lastPlayed; as date) { · {{ 'Played {{date}}' | translate:{ date: i18n.formatDate(date) } }}}</span>
+              <span class="meta">{{ '{{count}} players' | translate:{ count: game.players } }}@if (game.lastPlayed; as date) { · {{ 'Played {{date}}' | translate:{ date: i18n.formatDate(date) } }}}@if (game.crowded) { · <b>{{ 'Too many players' | translate }}</b>}</span>
             </div>
           </a>
           <a class="leaderboard-link" [routerLink]="['/leaderboards', game.slug]"

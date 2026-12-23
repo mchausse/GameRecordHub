@@ -321,5 +321,8 @@ export const ENGLISH = {
   'This domain is not authorized for Google Sign-in.': 'This domain is not authorized for Google Sign-in.',
   'Unable to sign in right now. Please try again.': 'Unable to sign in right now. Please try again.',
   'Something went wrong. Please try again.': 'Something went wrong. Please try again.',
+  'At the table': 'At the table',
+  'Guest': 'Guest',
+  'Too many players': 'Too many players',
   'Saved player for seat {{number}}': 'Saved player for seat {{number}}',
 } as const;

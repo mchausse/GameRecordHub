@@ -314,5 +314,8 @@ export const DE: TranslationDictionary = {
   'This domain is not authorized for Google Sign-in.': 'Diese Domain ist für die Google-Anmeldung nicht autorisiert.',
   'Unable to sign in right now. Please try again.': 'Anmeldung derzeit nicht möglich. Versuche es erneut.',
   'Something went wrong. Please try again.': 'Etwas ist schiefgelaufen. Versuche es erneut.',
+  'At the table': 'Am Tisch',
+  'Guest': 'Gast',
+  'Too many players': 'Zu viele Spieler',
   'Saved player for seat {{number}}': 'Gespeicherter Spieler für Platz {{number}}',
 };

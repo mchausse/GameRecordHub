@@ -81,6 +81,11 @@ export const GAMES: Record<GameSlug, GameInfo> = {
 
 export const GAME_SLUGS = Object.keys(GAMES) as GameSlug[];
 
+/** The end of a range such as 2–4, or the only number. */
+export function maxPlayers(slug: GameSlug): number {
+  return Number(GAMES[slug].players.split('–').at(-1));
+}
+
 export function isGameSlug(value: string | null): value is GameSlug {
   return value !== null && Object.hasOwn(GAMES, value);
 }
