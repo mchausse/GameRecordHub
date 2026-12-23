@@ -37,7 +37,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:site_name', content: 'GameRecordHub' });
     this.meta.updateTag({ property: 'og:title', content: title });
     this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ name: 'twitter:card', content: 'summary' });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: title });
     this.meta.updateTag({ name: 'twitter:description', content: description });
     const canonical = this.document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');

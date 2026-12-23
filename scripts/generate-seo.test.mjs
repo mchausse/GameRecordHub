@@ -33,10 +33,21 @@ for (const qa of [false, true]) {
         if (qa) {
           assert.doesNotMatch(html, /rel="canonical"/);
           assert.doesNotMatch(html, /property="og:url"/);
+          assert.doesNotMatch(html, /application\/ld\+json/);
         } else {
           assert.ok(html.includes(`<link rel="canonical" href="${config.origin + page.path}">`));
           assert.ok(html.includes(`<meta property="og:url" content="${config.origin + page.path}">`));
+          const data = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)[1]);
+          if (page.path === '/games') {
+            assert.equal(data['@type'], 'WebSite');
+            assert.equal(data.url, config.origin + page.path);
+          } else {
+            assert.equal(data['@type'], 'BreadcrumbList');
+            assert.equal(data.itemListElement[1].name, page.name);
+            assert.equal(data.itemListElement[1].item, config.origin + page.path);
+          }
         }
+        assert.ok(html.includes(`<meta property="og:image" content="${config.origin}/social-card.png">`));
         assert.ok(html.includes('<base href="/">'));
         assert.ok(html.includes('<a href="/games/lost-cities">'));
         assert.match(html, /<style>[\s\S]*\.seo-fallback\{/);

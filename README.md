@@ -147,6 +147,10 @@ language dictionaries. The build generates crawlable HTML for those paths,
 plus `robots.txt` and a sitemap. The Angular app updates metadata as visitors
 navigate or change languages. Private pages are marked noindex.
 
+Production pages also include structured data: the site name on the games page
+and breadcrumbs on each calculator. Shared links use `public/social-card.png`
+(1200 × 630) as their preview image.
+
 The QA build generates noindex pages, blocks crawling in `robots.txt`, and
 does not publish a sitemap. Run `npm run test:seo` to test the generator.
 

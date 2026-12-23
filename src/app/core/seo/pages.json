@@ -5,7 +5,7 @@
       "path": "/games",
       "name": "Board game score calculators",
       "title": "Board Game Score Calculators | GameRecordHub",
-      "description": "Calculate board game scores, record results, and revisit your private game history with GameRecordHub."
+      "description": "Score Catan, Wingspan, 7 Wonders, Ticket to Ride and more. Add up points, save your results, and follow players, best scores and game history."
     },
     {
       "path": "/games/clank-catacombs",
@@ -17,19 +17,19 @@
       "path": "/games/azul",
       "name": "Azul",
       "title": "Azul Score Calculator | GameRecordHub",
-      "description": "Calculate Azul final bonuses and scores for two to four players."
+      "description": "Calculate Azul final scores with bonuses for completed rows, columns and color sets, for two to four players."
     },
     {
       "path": "/games/harmonies",
       "name": "Harmonies",
       "title": "Harmonies Score Calculator | GameRecordHub",
-      "description": "Add Harmonies landscape and animal points for one to four players."
+      "description": "Add up Harmonies points for mountains, trees, fields, buildings, water and animals, for one to four players."
     },
     {
       "path": "/games/wingspan",
       "name": "Wingspan",
       "title": "Wingspan Score Calculator | GameRecordHub",
-      "description": "Calculate Wingspan score sheet totals for one to five players."
+      "description": "Calculate Wingspan scores from birds, bonus cards, end-of-round goals, eggs, cached food and tucked cards, for one to five players."
     },
     {
       "path": "/games/lost-cities",
@@ -89,13 +89,13 @@
       "path": "/games/zenith",
       "name": "Zenith",
       "title": "Zenith Score Calculator | GameRecordHub",
-      "description": "Record Zenith planet discs and find who met a victory condition."
+      "description": "Record Zenith planet discs and see who won with three of one planet, four different planets or five discs in total."
     },
     {
       "path": "/games/catan-duel",
       "name": "Catan Duel",
       "title": "Catan Duel Score Calculator | GameRecordHub",
-      "description": "Calculate Catan Duel victory points and advantages for two players."
+      "description": "Calculate Catan Duel victory points from settlements, cities, cards, and the trade and strength advantages, for two players."
     },
     {
       "path": "/games/catan",
@@ -119,7 +119,7 @@
       "path": "/games/scattergories",
       "name": "Scattergories",
       "title": "Scattergories Score Calculator | GameRecordHub",
-      "description": "Track Scattergories round scores and totals for two to six players."
+      "description": "Add up Scattergories points round by round and keep running totals for two to six players."
     },
     {
       "path": "/games/skyjo",
