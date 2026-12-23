@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -17,7 +18,7 @@ import {
 
 @Component({
   selector: 'app-concordia',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective, ClearOnFocusNumberAccessor],
   templateUrl: './concordia.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concordia.component.scss',
@@ -43,6 +44,14 @@ export class ConcordiaComponent implements OnInit {
   readonly praefectusHolder = signal<number | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    keepThroughSignIn('/games/concordia', {
+      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
+      manualScores: this.manualScores, scoringMode: this.scoringMode, currentPlayer: this.currentPlayer,
+      concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;

@@ -1,8 +1,9 @@
 import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -13,7 +14,7 @@ import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, e
 
 @Component({
   selector: 'app-dominion',
-  imports: [FormsModule, TranslatePipe, ClearOnFocusDirective],
+  imports: [FormsModule, RouterLink, TranslatePipe, ClearOnFocusDirective],
   templateUrl: './dominion.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dominion.component.scss',
@@ -48,6 +49,9 @@ export class DominionComponent implements OnInit {
   ];
 
   constructor() {
+    keepThroughSignIn('/games/dominion', {
+      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores, currentPlayer: this.currentPlayer,
+    });
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.loaded.set(false);

@@ -86,7 +86,7 @@
   @if (auth.user()) {
     <button type="button" (click)="saveGame()" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
   } @else {
-    <a class="sign-in-to-save" href="/login">{{ 'Sign in to save this game' | translate }}</a>
+    <a class="sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
   }
 </section>
 @if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }

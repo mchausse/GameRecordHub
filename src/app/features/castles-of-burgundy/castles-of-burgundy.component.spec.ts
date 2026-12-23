@@ -364,6 +364,42 @@ describe('CastlesOfBurgundyComponent', () => {
       expect(component.canLeave()).toBeTrue();
     });
 
+    describe('with scores entered before signing in', () => {
+      const entered = [{ ...emptyBurgundyPlayer(0), running: 42 }, emptyBurgundyPlayer(1)];
+      const unfinished = [{ ...emptyBurgundyPlayer(0), running: 7 }, emptyBurgundyPlayer(1)];
+
+      beforeEach(() => sessionStorage.setItem('game-record-hub-sign-in-draft', JSON.stringify({
+        url: '/games/castles-of-burgundy', state: { players: entered, currentPlayer: 0 },
+      })));
+      afterEach(() => sessionStorage.removeItem('game-record-hub-sign-in-draft'));
+
+      it('marks them as unsaved when the account has no unfinished game', async () => {
+        const ask = spyOn(window, 'confirm');
+        const component = await create();
+        expect(component.players()[0].running).toBe(42);
+        expect(component.dirty()).toBeTrue();
+        expect(ask).not.toHaveBeenCalled();
+      });
+
+      it('replaces the unfinished game only after confirmation', async () => {
+        records.loadDraft.and.resolveTo({ players: unfinished, revision: 3 });
+        spyOn(window, 'confirm').and.returnValue(true);
+        const component = await create();
+        expect(component.players()[0].running).toBe(42);
+        await component.saveDraft();
+        expect(records.saveDraft).toHaveBeenCalledWith(component.players(), 3);
+      });
+
+      it('opens the unfinished game when replacing it is declined', async () => {
+        records.loadDraft.and.resolveTo({ players: unfinished, revision: 3 });
+        spyOn(window, 'confirm').and.returnValue(false);
+        const component = await create();
+        expect(component.players()[0].running).toBe(7);
+        expect(component.revision()).toBe(3);
+        expect(component.dirty()).toBeFalse();
+      });
+    });
+
     it('confirms before removing players and clears turn orders that no longer exist', async () => {
       const component = await create();
       const ask = spyOn(window, 'confirm').and.returnValue(false);

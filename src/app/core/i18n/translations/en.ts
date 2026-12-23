@@ -125,6 +125,7 @@ export const ENGLISH = {
   'Save progress': 'Save progress', 'You have unsaved changes.': 'You have unsaved changes.',
   'No unsaved changes.': 'No unsaved changes.', 'Discard unfinished game': 'Discard unfinished game',
   'Saved game restored.': 'Saved game restored.', 'Your account changed. Reload this page.': 'Your account changed. Reload this page.',
+  'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.': 'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.',
   'Unable to load your saved game. Reload to try again.': 'Unable to load your saved game. Reload to try again.',
   'Removing players also removes their scores. Continue?': 'Removing players also removes their scores. Continue?',
   'Progress saved to your account.': 'Progress saved to your account.',

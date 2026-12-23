@@ -39,6 +39,27 @@ describe('AdminComponent', () => {
     fixture.destroy();
   }));
 
+  it('draws bars in proportion to their counts, whatever the width of the count', fakeAsync(() => {
+    spyOn(adminApi, 'load').and.resolveTo({
+      funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
+    });
+    spyOn(adminApi, 'loadRealtime').and.resolveTo({ activeUsers: 0 });
+    (adminApi.loadSavedGames as jasmine.Spy).and.resolveTo({
+      totalSaved: 148000, endDate: '2026-12-13', daily: [], dailyByGame: [],
+      byGame: [{ game: 'castle-combo', count: 80000 }, { game: 'sea-salt-paper', count: 60000 }, { game: 'dominion', count: 8000 }],
+    });
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    tick(0);
+    fixture.detectChanges();
+    const widths = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.bar'))
+      .slice(0, 3).map((bar) => bar.getBoundingClientRect().width);
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1] / widths[0]).toBeCloseTo(6 / 8, 3);
+    expect(widths[2] / widths[0]).toBeCloseTo(1 / 10, 3);
+    fixture.destroy();
+  }));
+
   it('plots 30 UTC days on a horizontal timeline, including days with no saves', fakeAsync(() => {
     spyOn(adminApi, 'load').and.resolveTo({
       funnel: { site_visit: 0, game_started: 0, game_saved: 0 }, languages: [], openings: [],
