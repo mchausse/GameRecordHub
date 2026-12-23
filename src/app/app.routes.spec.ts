@@ -5,7 +5,15 @@ import { ConcordiaComponent } from './features/concordia/concordia.component';
 import { LostCitiesComponent } from './features/lost-cities/lost-cities.component';
 import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
 import { ScoreSheetsComponent } from './features/score-sheets/score-sheets.component';
-import { authGuard } from './auth.guard';
+import { adminGuard, authGuard, guestGuard } from './auth.guard';
+import { AdminComponent } from './features/admin/admin.component';
+import { CastlesOfBurgundyComponent } from './features/castles-of-burgundy/castles-of-burgundy.component';
+import { DominionComponent } from './features/dominion/dominion.component';
+import { GameDetailComponent } from './features/history/game-detail.component';
+import { HistoryComponent } from './features/history/history.component';
+import { LeaderboardComponent } from './features/leaderboard/leaderboard.component';
+import { LoginComponent } from './features/login/login.component';
+import { PlayersComponent } from './features/players/players.component';
 import { PlayerDetailComponent } from './features/players/player-detail.component';
 
 describe('game routes', () => {
@@ -25,11 +33,35 @@ describe('game routes', () => {
       const loaded = await TestBed.runInInjectionContext(() => route!.loadComponent!());
       expect(loaded).toBe(component);
     });
+  });
 
-    it('protects and loads the player profile route', async () => {
-      const route = routes.find((candidate) => candidate.path === 'players/:playerId');
-      expect(route?.canActivate).toContain(authGuard);
-      expect(await TestBed.runInInjectionContext(() => route!.loadComponent!())).toBe(PlayerDetailComponent);
+  [
+    { path: 'games/castles-of-burgundy', component: CastlesOfBurgundyComponent },
+    { path: 'games/dominion', component: DominionComponent },
+    { path: 'login', component: LoginComponent, guard: guestGuard },
+    { path: 'history', component: HistoryComponent, guard: authGuard },
+    { path: 'players', component: PlayersComponent, guard: authGuard },
+    { path: 'players/:playerId', component: PlayerDetailComponent, guard: authGuard },
+    { path: 'admin', component: AdminComponent, guard: adminGuard },
+  ].forEach(({ path, component, guard }) => {
+    it(`loads ${path}${guard ? ' behind its guard' : ''}`, async () => {
+      const route = routes.find((candidate) => candidate.path === path);
+      if (guard) expect(route?.canActivate).toContain(guard);
+      expect(await TestBed.runInInjectionContext(() => route!.loadComponent!())).toBe(component);
     });
+  });
+
+  it('loads the game detail and leaderboard pages', async () => {
+    for (const [prefix, component] of [['history/', GameDetailComponent], ['leaderboards/', LeaderboardComponent]] as const) {
+      const route = routes.find((candidate) => candidate.path?.startsWith(prefix));
+      expect(await TestBed.runInInjectionContext(() => route!.loadComponent!())).toBe(component);
+    }
+  });
+
+  it('asks the Castles of Burgundy page before leaving it', () => {
+    const route = routes.find((candidate) => candidate.path === 'games/castles-of-burgundy');
+    const canDeactivate = route!.canDeactivate![0] as (component: { canLeave(): boolean }) => boolean;
+    expect(canDeactivate({ canLeave: () => false })).toBeFalse();
+    expect(canDeactivate({ canLeave: () => true })).toBeTrue();
   });
 });

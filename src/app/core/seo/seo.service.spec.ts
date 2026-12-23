@@ -75,4 +75,14 @@ describe('SeoService', () => {
         .toBe('https://gamerecordhub.party/games/concordia');
     });
   }
+
+  it('ignores trailing slashes', () => {
+    for (const url of ['/games/lost-cities/', '/games/lost-cities///?source=test']) {
+      navigate('/');
+      navigate(url);
+      expect(page.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${seo.origin}/games/lost-cities`);
+    }
+    navigate('//');
+    expect(page.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${seo.origin}/games`);
+  });
 });

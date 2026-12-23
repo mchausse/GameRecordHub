@@ -131,4 +131,19 @@ describe('HistoryComponent', () => {
     expect(cards[0].textContent).toContain('Tie won');
     expect(cards[1].textContent).toContain('Solo score');
   });
+
+  for (const [gameSlug, label] of [
+    ['dominion', 'Dominion'], ['azul', 'Azul'], ['clank-catacombs', 'Clank! Catacombs'],
+    ['harmonies', 'Harmonies'], ['wingspan', 'Wingspan'], ['sea-salt-paper', 'Sea Salt & Paper'],
+  ]) {
+    it(`labels ${label} games`, () => {
+      const component = TestBed.createComponent(HistoryComponent).componentInstance;
+      expect(component.gameLabel({ gameSlug } as SavedGame)).toBe(label);
+    });
+  }
+
+  it('labels older Lost Cities games saved without an expedition count', () => {
+    const component = TestBed.createComponent(HistoryComponent).componentInstance;
+    expect(component.gameLabel({ gameSlug: 'lost-cities' } as SavedGame)).toBe('Lost Cities · 5 expeditions');
+  });
 });

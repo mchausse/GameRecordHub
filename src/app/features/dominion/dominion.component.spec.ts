@@ -119,4 +119,77 @@ describe('DominionComponent', () => {
     expect(records.saveDominionGame).not.toHaveBeenCalled();
     expect(component.error()).toContain('account changed');
   });
+
+  async function recreate() {
+    fixture = TestBed.createComponent(DominionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  it('lets guests use temporary names without loading saved players', async () => {
+    user.set(null);
+    players.list.calls.reset();
+    await recreate();
+    expect(component.loaded()).toBeTrue();
+    expect(players.list).not.toHaveBeenCalled();
+  });
+
+  it('keeps temporary names available when saved players cannot be loaded', async () => {
+    players.list.and.rejectWith(new Error('offline'));
+    await recreate();
+    expect(component.error()).toContain('Unable to load saved players');
+    expect(component.loaded()).toBeTrue();
+  });
+
+  it('ignores saved players from an account that changed while loading', async () => {
+    players.list.and.callFake(async () => {
+      user.set({ uid: 'another-owner' });
+      return [{ id: 'private', ownerUid: 'owner', name: 'Private', createdAt: new Date(), updatedAt: new Date() }];
+    });
+    await recreate();
+    expect(component.savedPlayers()).toEqual([]);
+    expect(component.accountChanged()).toBeTrue();
+  });
+
+  it('names the winner and hides totals for invalid scores', () => {
+    component.updateScore(1, 'provinces', 1);
+    expect(component.result()).toBe('Player 2 wins');
+    expect(component.playerTotal(1)).toBe(6);
+    component.updateScore(1, 'provinces', null, true);
+    expect(component.playerTotal(1)).toBeNull();
+    expect(component.result()).toContain('invalid');
+  });
+
+  it('flags a deck smaller than its counted cards only when Gardens are scored', () => {
+    component.updateScore(0, 'deckSize', 0);
+    expect(component.deckTooSmall(0)).toBeFalse();
+    component.updateScore(0, 'gardens', 1);
+    expect(component.deckTooSmall(0)).toBeTrue();
+    component.updateScore(0, 'deckSize', 40);
+    expect(component.deckTooSmall(0)).toBeFalse();
+    for (const field of ['curses', 'provinces', 'duchies', 'estates', 'deckSize', 'gardens'] as const) {
+      component.updateScore(0, field, null);
+      expect(component.deckTooSmall(0)).withContext(field).toBeFalse();
+    }
+  });
+
+  it('prevents selecting a saved player twice and restores a temporary name', () => {
+    component.selectSavedPlayer(0, 'ada');
+    expect(component.selectedByAnotherPlayer(1, 'ada')).toBeTrue();
+    expect(component.selectedByAnotherPlayer(0, 'ada')).toBeFalse();
+    component.selectSavedPlayer(0, '');
+    expect(component.playerIds()[0]).toBeNull();
+    expect(component.playerNames()[0]).toBe('Player 1');
+  });
+
+  it('reports a failed save without leaving the page', async () => {
+    spyOn(console, 'error');
+    records.saveDominionGame.and.rejectWith(new Error('offline'));
+    component.updateScore(0, 'provinces', 1);
+    await component.saveGame();
+    expect(component.error()).toContain('Unable to save this game');
+    expect(component.saving()).toBeFalse();
+    expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+  });
 });

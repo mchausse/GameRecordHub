@@ -23,7 +23,8 @@ export class SeoService {
   }
 
   private update(url: string): void {
-    const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    let path = url.split(/[?#]/)[0] || '/';
+    while (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
     const page = seo.pages.find((entry) => entry.path === (path === '/' ? '/games' : path));
     const content = page ?? seo.pages[0];
     const title = this.i18n.translate(content.title);
