@@ -11,6 +11,7 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, emptyDominionScore, isValidDominionScore } from './dominion.models';
 
 @Component({
@@ -102,8 +103,7 @@ export class DominionComponent implements OnInit {
   }
 
   selectSavedPlayer(index: number, playerId: string): void {
-    this.playerIds.update((ids) => ids.map((id, i) => i === index ? playerId || null : id));
-    this.updateName(index, this.savedPlayers().find((player) => player.id === playerId)?.name ?? `Player ${index + 1}`);
+    selectPlayer(this, this.playerNames, index, playerId);
   }
 
   updateScore(index: number, field: keyof DominionScore, value: number | null, badInput = false): void {

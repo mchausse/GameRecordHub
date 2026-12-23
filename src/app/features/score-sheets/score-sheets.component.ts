@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import { ClankOutcome, SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
 
 type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
@@ -101,11 +102,14 @@ export class ScoreSheetsComponent implements OnInit {
     this.names.update((names) => names.map((value, i) => i === index ? name : value));
   }
 
-  selectSavedPlayer(index: number, id: string): void {
-    this.playerIds.update((ids) => ids.map((value, i) =>
-      i === index ? id || null : id && i >= this.playerCount() && value === id ? null : value));
-    const player = this.savedPlayers().find((item) => item.id === id);
-    this.updateName(index, player?.name ?? `Player ${index + 1}`);
+  selectSavedPlayer(index: number, playerId: string): void {
+    selectPlayer(this, this.names, index, playerId);
+  }
+
+  /** In Clank!, getting out with an artifact means having artifact points. */
+  minimum(player: number, field: number): number {
+    const outcome = this.scores()[player].outcome;
+    return field === 0 && (outcome === 'escaped' || outcome === 'rescued') ? 1 : 0;
   }
 
   updateValue(player: number, field: number, value: number | null): void {

@@ -72,6 +72,13 @@ describe('ScorePadComponent', () => {
     input.dispatchEvent(new Event('blur'));
     expect(fixture.componentInstance.names()).toEqual(['Ada', 'Grace']);
     input.dispatchEvent(new Event('focus'));
+    for (const text of ['M', '']) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    }
+    input.dispatchEvent(new Event('blur'));
+    expect(fixture.componentInstance.names()).withContext('after erasing a replacement').toEqual(['Ada', 'Grace']);
+    input.dispatchEvent(new Event('focus'));
     input.value = 'Mia';
     input.dispatchEvent(new Event('input'));
     input.dispatchEvent(new Event('blur'));

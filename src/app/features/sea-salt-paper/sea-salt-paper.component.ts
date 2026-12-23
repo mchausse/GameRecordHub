@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.models';
 
 @Component({
@@ -71,11 +72,7 @@ export class SeaSaltPaperComponent implements OnInit {
   }
 
   selectSavedPlayer(index: number, playerId: string): void {
-    const ids = [...this.playerIds()];
-    ids[index] = playerId || null;
-    this.playerIds.set(ids);
-    const player = this.savedPlayers().find((saved) => saved.id === playerId);
-    this.updateName(index, player?.name ?? `Player ${index + 1}`);
+    selectPlayer(this, this.playerNames, index, playerId);
   }
 
   updateScore(roundIndex: number, playerIndex: number, value: number): void {

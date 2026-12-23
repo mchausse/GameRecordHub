@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { selectPlayer } from '../../shared/select-player';
 import {
   ConcordiaCategory, ConcordiaManualScore, ConcordiaMode, God, Good, GOODS,
   concordiaBreakdown, concordiaManualTotal, concordiaTotal, determineConcordiaWinner,
@@ -94,9 +95,8 @@ export class ConcordiaComponent implements OnInit {
   updateName(index: number, name: string): void {
     this.playerNames.update((names) => names.map((value, i) => i === index ? name : value));
   }
-  selectSavedPlayer(index: number, id: string): void {
-    this.playerIds.update((ids) => ids.map((value, i) => i === index ? id || null : value));
-    this.updateName(index, this.savedPlayers().find((player) => player.id === id)?.name ?? `Player ${index + 1}`);
+  selectSavedPlayer(index: number, playerId: string): void {
+    selectPlayer(this, this.playerNames, index, playerId);
   }
   updateField(player: number, field: 'coins' | 'provinces' | 'colonists', value: number): void {
     const limits = { coins: 9999, provinces: 12, colonists: 6 };

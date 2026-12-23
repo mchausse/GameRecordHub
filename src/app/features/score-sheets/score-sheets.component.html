@@ -22,7 +22,7 @@
       <tr>
         <th scope="row">{{ field.label | translate }}@if (field.multiplier !== 1) { <small>× {{ field.multiplier }}</small> }</th>
         @for (name of activeNames; track $index) {
-          <td><input appClearOnFocus type="number" inputmode="numeric" min="0" [max]="field.max" step="1"
+          <td><input appClearOnFocus type="number" inputmode="numeric" [min]="minimum($index, index)" [max]="field.max" step="1"
             [ngModel]="scores()[$index].values[index]" (ngModelChange)="updateValue($index, index, $event)"
             [attr.aria-label]="name + ', ' + (field.label | translate)"></td>
         }

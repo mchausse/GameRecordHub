@@ -64,7 +64,7 @@ export class ScorePadComponent {
 
   rename(index: number, name: string): void {
     const previous = this.names()[index];
-    if (!name && previous.trim()) this.clearedNames.set(index, previous);
+    if (!name && previous.trim() && !this.clearedNames.has(index)) this.clearedNames.set(index, previous);
     this.nameChange.emit({ index, name });
   }
 

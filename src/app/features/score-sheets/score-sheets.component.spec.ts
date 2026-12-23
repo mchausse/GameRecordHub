@@ -184,6 +184,27 @@ for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as Score
     }
 
     if (slug === 'clank-catacombs') {
+      for (const outcome of ['escaped', 'rescued'] as const) {
+        it(`marks missing artifact points for a player who ${outcome}`, async () => {
+          const fixture = TestBed.createComponent(ScoreSheetsComponent);
+          const component = fixture.componentInstance;
+          const artifacts = () => Array.from((fixture.nativeElement as HTMLElement)
+            .querySelectorAll<HTMLInputElement>('.pad tbody tr:first-child input'), (input) => input.matches(':invalid'));
+          component.updateOutcome(0, outcome);
+          component.updateOutcome(1, 'lost');
+          fixture.detectChanges();
+          await fixture.whenStable();
+          fixture.detectChanges();
+          expect(artifacts()).toEqual([true, false]);
+          expect(component.total(0)).toBeNull();
+          component.updateValue(0, 0, 5);
+          fixture.detectChanges();
+          await fixture.whenStable();
+          expect(artifacts()).toEqual([false, false]);
+          expect(component.total(0)).not.toBeNull();
+        });
+      }
+
       it('rejects an unknown outcome', () => {
         const component = TestBed.createComponent(ScoreSheetsComponent).componentInstance;
         expect(() => component.updateOutcome(0, 'vanished' as never)).toThrowError('Invalid outcome.');
