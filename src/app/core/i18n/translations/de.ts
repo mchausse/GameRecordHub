@@ -1084,4 +1084,5 @@ export const DE: TranslationDictionary = {
   'The database has reached its limit for now. Please try again tomorrow.': 'Die Datenbank hat ihr Limit vorerst erreicht. Bitte versuche es morgen erneut.',
   'Too many requests were made. Please wait a few minutes and try again.': 'Es wurden zu viele Anfragen gesendet. Warte ein paar Minuten und versuche es erneut.',
   'You can prepare your data 3 times per hour. Please try again later.': 'Du kannst deine Daten 3-mal pro Stunde vorbereiten. Bitte versuche es später erneut.',
+  'A new version is available.': 'Eine neue Version ist verfügbar.',
 };

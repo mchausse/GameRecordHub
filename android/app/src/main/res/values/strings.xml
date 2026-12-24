@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name" translatable="false">GameRecordHub</string>
+    <string name="host" translatable="false">gamerecordhub.party</string>
+    <string name="launch_url" translatable="false">https://gamerecordhub.party/games</string>
+    <!-- Half of the proof that the app and the site have the same owner. The other half is
+         /.well-known/assetlinks.json on the site. Without both, a browser bar is shown. -->
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"web\",
+                \"site\": \"https://gamerecordhub.party\"
+            }
+        }]
+    </string>
+</resources>

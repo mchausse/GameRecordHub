@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'party.gamerecordhub.app'
+    compileSdk = 37
+
+    defaultConfig {
+        // Can never change once the app is on Google Play.
+        applicationId = 'party.gamerecordhub.app'
+        minSdk = 24
+        targetSdk = 36
+        // Every upload to Google Play needs a higher versionCode.
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

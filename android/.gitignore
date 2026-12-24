@@ -1,0 +1,13 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+release/
+local.properties
+*.apk
+*.aab
+
+# The signing key proves updates come from you. Never commit it.
+*.jks
+*.keystore
+keystore.properties

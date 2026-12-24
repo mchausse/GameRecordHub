@@ -8,6 +8,7 @@ import { appConfig } from './app.config';
 import { AuthService } from './core/auth/auth.service';
 import { ConsentService } from './core/consent/consent.service';
 import { I18nService } from './core/i18n/i18n.service';
+import { UpdateService } from './core/updates/update.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -56,6 +57,27 @@ describe('AppComponent', () => {
     banner()!.querySelector('button')!.click();
     fixture.detectChanges();
     expect(banner()).toBeNull();
+  });
+
+  it('offers a new version, but never over a score sheet or the cookie question', () => {
+    const consent = TestBed.inject(ConsentService);
+    spyOn(localStorage, 'setItem');
+    consent.choose('denied');
+    const fixture = TestBed.createComponent(AppComponent);
+    const banner = () => (fixture.nativeElement as HTMLElement).querySelector('app-update-banner');
+    fixture.detectChanges();
+    expect(banner()).toBeNull();
+    TestBed.inject(UpdateService).available.set(true);
+    fixture.detectChanges();
+    expect(banner()).not.toBeNull();
+    const url = spyOnProperty(TestBed.inject(Router), 'url').and.returnValue('/games/azul');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(banner()).toBeNull();
+    url.and.returnValue('/games');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(banner()).not.toBeNull();
   });
 
   it('should create the app', () => {
