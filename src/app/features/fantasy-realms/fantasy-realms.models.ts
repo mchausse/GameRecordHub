@@ -279,9 +279,9 @@ const cardTotal = (scores: CardScore[]) => scores.reduce((sum, { strength, bonus
 export function scoreHand(hand: RealmHand): CardScore[] {
   const cards = playedCards(hand);
   const island = cards.some((card) => card.bonus && card.name === 'Island');
-  const targets = [null, ...(island ? cards.filter(isSuit('Flood', 'Flame')) : [])];
+  const targets = island ? cards.filter(isSuit('Flood', 'Flame')) : [];
   return targets.map((target) => scorePlayed(cards, target))
-    .reduce((best, scores) => cardTotal(scores) > cardTotal(best) ? scores : best);
+    .reduce((best, scores) => cardTotal(scores) > cardTotal(best) ? scores : best, scorePlayed(cards, null));
 }
 
 export const FANTASY_REALMS_CALCULATOR: SheetCalculator = {
