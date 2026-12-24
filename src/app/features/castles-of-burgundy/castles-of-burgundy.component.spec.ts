@@ -246,7 +246,7 @@ describe('CastlesOfBurgundyComponent', () => {
       ['de', 'Punktestand auf der Leiste vor der Schlusswertung'],
     ].forEach(([locale, label]) => {
       it(`shows end-game instructions in ${locale}`, async () => {
-        TestBed.inject(I18nService).setLocale(locale);
+        await TestBed.inject(I18nService).setLocale(locale);
         const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
         fixture.detectChanges();
         await fixture.whenStable();

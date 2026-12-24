@@ -24,3 +24,13 @@ test('replaces the fallback with the interactive app after startup', async ({ pa
   await expect(page.locator('.library')).toBeVisible();
   await expect(page.locator('.seo-fallback')).toHaveCount(0);
 });
+
+test('switches language and keeps it after a reload', async ({ page }) => {
+  await page.goto('/games');
+  await expect(page.locator('h1')).toHaveText('What are you playing?');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('app-locale-select select:visible').selectOption('fr-CA');
+  await expect(page.locator('h1')).toHaveText('À quoi jouez-vous ?');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('À quoi jouez-vous ?');
+});

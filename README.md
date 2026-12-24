@@ -325,7 +325,8 @@ dependencies currently have moderate transitive npm audit findings; review
 
 Localization is centralized in `src/app/core/i18n/`: the service owns locale
 selection and formatting, while each language dictionary is maintained in its
-own typed file. The selected locale is persisted in local storage and regional
+own typed file. English is part of the startup bundle; the other languages are
+downloaded when first used, before the app starts if one was saved. The selected locale is persisted in local storage and regional
 date formatting uses the matching `Intl` locale. `en-UK` is accepted as an alias
 for the standard `en-GB` identifier.
 
