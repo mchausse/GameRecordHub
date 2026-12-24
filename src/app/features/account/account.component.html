@@ -1,0 +1,47 @@
+<div class="account-page">
+  <h1>{{ 'Account' | translate }}</h1>
+  @if (deleted()) {
+    <p class="done" role="status">{{ 'Your account and saved data were deleted.' | translate }}</p>
+    <div class="actions"><a routerLink="/games">{{ 'Back to games' | translate }}</a></div>
+  } @else {
+    @if (auth.user(); as user) {
+      <p>{{ 'Signed in as {{name}}' | translate: { name: user.email || user.displayName || 'Player' } }}</p>
+    }
+    <section aria-labelledby="export-title">
+      <h2 id="export-title">{{ 'Download your data' | translate }}</h2>
+      <p>{{ 'Get a copy of your profile, saved players, game history with scores, and unfinished games, as a JSON file.' | translate }}</p>
+      @if (auth.user()) {
+        @if (file(); as ready) {
+          <p class="saved" role="status">{{ 'Your file is ready. Check your downloads.' | translate }}
+            <a [href]="ready.url" [download]="ready.name">{{ 'Save the file again' | translate }}</a></p>
+        }
+        @if (exportError(); as text) { <p class="error" role="alert">{{ text | translate }}</p> }
+        <div class="actions">
+          <button type="button" (click)="export()" [disabled]="exporting() || deleting()">{{ (exporting() ? 'Preparing…' : 'Download my data') | translate }}@if (exporting() && data.progress(); as progress) { {{ progress.done }}/{{ progress.total }} }</button>
+        </div>
+      } @else {
+        <p>{{ 'Sign in, then come back to this page.' | translate }}</p>
+        <div class="actions"><a routerLink="/login">{{ 'Sign in' | translate }}</a></div>
+      }
+    </section>
+    <section aria-labelledby="delete-title">
+      <h2 id="delete-title">{{ 'Delete your account' | translate }}</h2>
+      <p>{{ 'This deletes your profile, saved players, game history and unfinished games. It cannot be undone.' | translate }}</p>
+      @if (qa) { <p class="qa">This is the QA site. Accounts can only be deleted on the live site.</p> }
+      @if (!auth.user()) {
+        <p>{{ 'Sign in with the account you want to delete, then come back to this page.' | translate }}</p>
+        <div class="actions"><a routerLink="/login">{{ 'Sign in' | translate }}</a></div>
+      } @else if (confirming()) {
+        <p class="warning" role="alert">{{ 'Delete everything permanently?' | translate }}</p>
+        @if (error()) { <p class="error" role="alert">{{ 'Unable to delete your account. Please try again.' | translate }}</p> }
+        <div class="actions">
+          <button class="danger" type="button" (click)="delete()" [disabled]="deleting() || exporting()">{{ (deleting() ? 'Deleting…' : 'Delete permanently') | translate }}</button>
+          <button type="button" (click)="confirming.set(false); error.set(false)" [disabled]="deleting()">{{ 'Keep my account' | translate }}</button>
+        </div>
+      } @else {
+        <div class="actions"><button class="danger-outline" type="button" (click)="confirming.set(true)">{{ 'Delete account' | translate }}</button></div>
+      }
+    </section>
+    <p><a routerLink="/privacy">{{ 'Privacy policy' | translate }}</a></p>
+  }
+</div>

@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { gameOutcome, gameTotals } from '../../core/games/game-outcome';
-import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
+import { GameSummary, gameOutcome, gameTotals } from '../../core/games/game-outcome';
+import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { GameIconComponent } from '../../shared/game-icon.component';
@@ -19,7 +19,7 @@ import { PlayerInitialComponent } from '../../shared/player-initial.component';
 export class HistoryComponent implements OnInit {
   private readonly records = inject(GameRecordsService);
   readonly i18n = inject(I18nService);
-  readonly games = signal<SavedGame[]>([]);
+  readonly games = signal<GameSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly gameOutcome = gameOutcome;
@@ -38,7 +38,7 @@ export class HistoryComponent implements OnInit {
   readonly days = computed(() => {
     const id = this.playerId();
     const format = new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'full' });
-    const days = new Map<string, SavedGame[]>();
+    const days = new Map<string, GameSummary[]>();
     for (const game of this.games()) {
       if (id && !game.playerIds?.includes(id)) continue;
       const date = format.format(game.completedAt);
@@ -47,7 +47,7 @@ export class HistoryComponent implements OnInit {
     return Array.from(days, ([date, games]) => ({ date, games }));
   });
 
-  gameLabel(game: SavedGame): string {
+  gameLabel(game: GameSummary): string {
     if (game.gameSlug === 'lost-cities') {
       return this.i18n.translate('Lost Cities · {{count}} expeditions', {
         count: game.expeditionCount ?? 5,
@@ -58,9 +58,9 @@ export class HistoryComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.games.set(await this.records.history());
-    } catch {
-      this.error.set(this.i18n.translate('Unable to load your game history. Please try again.'));
+      this.games.set(await this.records.summaries());
+    } catch (error) {
+      this.error.set(this.i18n.errorMessage(error, 'Unable to load your game history. Please try again.'));
     } finally {
       this.loading.set(false);
     }

@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { declinedCookies } from './e2e/consent';
+
+const baseURL = process.env['QA_BASE_URL'] ?? 'https://gamerecordhub-qa.web.app';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -7,7 +11,8 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
   reporter: process.env['CI'] ? [['github'], ['html']] : 'list',
   use: {
-    baseURL: process.env['QA_BASE_URL'] ?? 'https://gamerecordhub-qa.web.app',
+    baseURL,
+    storageState: declinedCookies(baseURL),
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

@@ -222,6 +222,12 @@
       "name": "Wizard",
       "title": "Wizard Score Calculator | GameRecordHub",
       "description": "Track Wizard bids and tricks and calculate every round, for three to six players."
+    },
+    {
+      "path": "/privacy",
+      "name": "Privacy policy",
+      "title": "Privacy Policy | GameRecordHub",
+      "description": "What GameRecordHub saves, why, who processes it, and how to delete your account and data."
     }
   ]
 }

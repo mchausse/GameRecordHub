@@ -6,6 +6,7 @@ import { AdminAccessService } from './core/analytics/admin-access.service';
 import { AppComponent } from './app.component';
 import { appConfig } from './app.config';
 import { AuthService } from './core/auth/auth.service';
+import { ConsentService } from './core/consent/consent.service';
 import { I18nService } from './core/i18n/i18n.service';
 
 @Component({
@@ -38,6 +39,23 @@ describe('AppComponent', () => {
         { provide: AdminAccessService, useValue: { isAdmin } },
       ],
     }).compileComponents();
+  });
+
+  it('asks about cookies on every page until answered, and again from the footer', () => {
+    const consent = TestBed.inject(ConsentService);
+    spyOn(localStorage, 'setItem');
+    const fixture = TestBed.createComponent(AppComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = () => root.querySelector('app-consent-banner');
+    consent.choose('denied');
+    fixture.detectChanges();
+    expect(banner()).toBeNull();
+    root.querySelector<HTMLButtonElement>('#cookie-settings')!.click();
+    fixture.detectChanges();
+    expect(root.firstElementChild).toBe(banner());
+    banner()!.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(banner()).toBeNull();
   });
 
   it('should create the app', () => {
@@ -84,6 +102,7 @@ describe('AppComponent', () => {
     expect(footer.textContent).not.toContain('in beta');
     expect(footer.textContent).toContain(`© ${new Date().getFullYear()} GameRecordHub`);
     expect(link.getAttribute('href')).toBe('/feedback');
+    expect(footer.querySelector('a[href="/privacy"]')).not.toBeNull();
     expect(footer.innerHTML).not.toMatch(/mailto:|@/);
   });
 
@@ -114,11 +133,12 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const signOut = compiled.querySelector<HTMLButtonElement>('.account button');
+    const signOut = compiled.querySelector<HTMLButtonElement>('.account .sign-out');
 
     expect(compiled.querySelectorAll('.app-bar nav a').length).toBe(3);
     expect(compiled.querySelector('.app-bar')?.classList).toContain('authenticated');
     expect(signOut?.textContent).toContain('Sign out');
+    expect(compiled.querySelector('.account a[href="/account"]')?.textContent).toContain('Manage account');
     signOut?.click();
     expect(authMock.signOut).toHaveBeenCalled();
   });
@@ -136,7 +156,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(menu.classList).toContain('open');
-    expect(menu.querySelector('.account button')?.textContent).toContain('Sign out');
+    expect(menu.querySelector('.account .sign-out')?.textContent).toContain('Sign out');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -156,7 +176,7 @@ describe('AppComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     fixture.detectChanges();
-    root.querySelector<HTMLButtonElement>('.account button')!.click();
+    root.querySelector<HTMLButtonElement>('.account .sign-out')!.click();
     fixture.detectChanges();
     expect(authMock.signOut).toHaveBeenCalled();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

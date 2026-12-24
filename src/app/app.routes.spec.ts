@@ -7,6 +7,8 @@ import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.
 import { RoundSheetsComponent } from './features/round-sheets/round-sheets.component';
 import { ScoreSheetsComponent } from './features/score-sheets/score-sheets.component';
 import { adminGuard, authGuard, guestGuard } from './auth.guard';
+import { AccountComponent } from './features/account/account.component';
+import { PrivacyComponent } from './features/privacy/privacy.component';
 import { AdminComponent } from './features/admin/admin.component';
 import { CastlesOfBurgundyComponent } from './features/castles-of-burgundy/castles-of-burgundy.component';
 import { DominionComponent } from './features/dominion/dominion.component';
@@ -50,6 +52,8 @@ describe('game routes', () => {
   [
     { path: 'games/castles-of-burgundy', component: CastlesOfBurgundyComponent },
     { path: 'games/dominion', component: DominionComponent },
+    { path: 'account', component: AccountComponent },
+    { path: 'privacy', component: PrivacyComponent },
     { path: 'login', component: LoginComponent, guard: guestGuard },
     { path: 'history', component: HistoryComponent, guard: authGuard },
     { path: 'players', component: PlayersComponent, guard: authGuard },
