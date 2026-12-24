@@ -10,6 +10,7 @@ import { adminGuard, authGuard, guestGuard } from './auth.guard';
 import { AdminComponent } from './features/admin/admin.component';
 import { CastlesOfBurgundyComponent } from './features/castles-of-burgundy/castles-of-burgundy.component';
 import { DominionComponent } from './features/dominion/dominion.component';
+import { FantasyRealmsComponent } from './features/fantasy-realms/fantasy-realms.component';
 import { GameDetailComponent } from './features/history/game-detail.component';
 import { HistoryComponent } from './features/history/history.component';
 import { LeaderboardComponent } from './features/leaderboard/leaderboard.component';
@@ -24,11 +25,15 @@ describe('game routes', () => {
     { path: 'games/harmonies', component: ScoreSheetsComponent },
     { path: 'games/wingspan', component: ScoreSheetsComponent },
     ...['targi', 'its-a-wonderful-world', 'hansa-teutonica', 'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
-      'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova', 'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel']
+      'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova', 'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel',
+      'agricola', 'scythe', 'cascadia', 'sushi-go']
       .map((slug) => ({ path: `games/${slug}`, component: ScoreSheetsComponent })),
     { path: 'games/skyjo', component: RoundSheetsComponent },
     { path: 'games/scattergories', component: RoundSheetsComponent },
     { path: 'games/flip-7', component: RoundSheetsComponent },
+    { path: 'games/skull-king', component: RoundSheetsComponent },
+    { path: 'games/wizard', component: RoundSheetsComponent },
+    { path: 'games/fantasy-realms', component: FantasyRealmsComponent },
     { path: 'games/castle-combo', component: CastleComboComponent },
     { path: 'games/concordia', component: ConcordiaComponent },
     { path: 'games/lost-cities', component: LostCitiesComponent },

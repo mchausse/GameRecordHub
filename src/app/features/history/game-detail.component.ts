@@ -13,7 +13,8 @@ import { GOODS, God, ConcordiaCategory } from '../concordia/concordia.models';
 import { expeditionsForCount, scoreExpedition } from '../lost-cities/lost-cities.models';
 import { DominionScore } from '../dominion/dominion.models';
 import { roundPoints } from '../round-sheets/round-sheets.models';
-import { SCORE_SHEETS } from '../score-sheets/score-sheets.models';
+import { CHANGE_SUITS, REALM_CARDS, fromHandInputs, scoreHand } from '../fantasy-realms/fantasy-realms.models';
+import { SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug } from '../score-sheets/score-sheets.models';
 
 @Component({
   selector: 'app-game-detail',
@@ -60,6 +61,33 @@ export class GameDetailComponent implements OnInit {
     { key: 'knowledge25SoldTiles', label: 'Tile 25: sold goods tiles' },
     { key: 'knowledge26Bonuses', label: 'Tile 26: colour bonus tiles' },
   ];
+
+  /** The choices behind a calculated score, such as the board side. */
+  calculatorChoices(slug: ScoreSheetSlug, { inputs }: ScoreSheetScore): Array<{ label: string; option: string }> {
+    return inputs ? SCORE_SHEETS[slug].calculator!.choices.flatMap(({ label, options, visible }, index) =>
+      visible?.(inputs) ?? true ? [{ label, option: options[inputs[index]] }] : []) : [];
+  }
+
+  /** What the points of a field were calculated from, without the empty rows. */
+  calculatorRows(slug: ScoreSheetSlug, { inputs }: ScoreSheetScore, field: number) {
+    const calculator = SCORE_SHEETS[slug].calculator;
+    const group = calculator?.fields.indexOf(field) ?? -1;
+    return inputs && calculator && group >= 0
+      ? (calculator.groups(inputs)[group] ?? []).map((row) => ({ ...row, value: inputs[row.index] })).filter(({ value }) => value > 0) : [];
+  }
+
+  /** The cards of a Fantasy Realms hand, with what each one copied, became and scored. */
+  realmCards({ inputs = [] }: ScoreSheetScore) {
+    const hand = fromHandInputs(inputs);
+    const copies: Record<string, number> = { Shapeshifter: hand.shapeshifter, Mirage: hand.mirage, Doppelgänger: hand.doppelganger };
+    return scoreHand(hand).map(({ id, blanked, strength, bonus, penalty }) => {
+      const { name } = REALM_CARDS[id - 1];
+      return {
+        id, name, blanked, points: strength + bonus - penalty,
+        copied: copies[name] ? REALM_CARDS[copies[name] - 1].name : null, suit: hand.bookCard === id ? CHANGE_SUITS[hand.bookSuit] : null,
+      };
+    });
+  }
 
   constructor() {
     effect(() => {

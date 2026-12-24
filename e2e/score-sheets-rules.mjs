@@ -3,15 +3,16 @@ import { deleteApp, initializeApp } from 'firebase/app';
 import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, setLogLevel, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
 
 setLogLevel('silent');
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 const app = initializeApp({ projectId: 'demo-score-sheets', apiKey: 'demo' }, 'owner');
 const db = getFirestore(app);
-connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: { sub: 'owner', user_id: 'owner' } });
+connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: 'owner', user_id: 'owner' } });
 const otherApp = initializeApp({ projectId: 'demo-score-sheets', apiKey: 'demo' }, 'other');
 const other = getFirestore(otherApp);
-connectFirestoreEmulator(other, '127.0.0.1', 8080, { mockUserToken: { sub: 'other', user_id: 'other' } });
+connectFirestoreEmulator(other, host, Number(port), { mockUserToken: { sub: 'other', user_id: 'other' } });
 const guestApp = initializeApp({ projectId: 'demo-score-sheets', apiKey: 'demo' }, 'guest');
 const guest = getFirestore(guestApp);
-connectFirestoreEmulator(guest, '127.0.0.1', 8080);
+connectFirestoreEmulator(guest, host, Number(port));
 const denied = (promise) => assert.rejects(promise, (error) => error.code === 'permission-denied');
 const ref = (id) => doc(db, 'users', 'owner', 'games', id);
 const save = (id, record, scores) => {
@@ -51,6 +52,10 @@ try {
         const id = `${slug}-${count}-${format}`;
         await save(id, record, scores);
         assert.deepEqual((await getDoc(doc(ref(id), 'scores', '0'))).data().score, scores[0]);
+        // Harmonies can keep what its landscape points were calculated from.
+        const calculated = scores.map((score) => ({ ...score, inputs: Array(16).fill(1) }));
+        await (slug === 'harmonies' ? save(`${id}-calculated`, record, calculated) : denied(save(`${id}-calculated`, record, calculated)));
+        await denied(save(`${id}-inputs`, record, scores.map((score) => ({ ...score, inputs: ['x', ...Array(15).fill(1)] }))));
         await denied(getDoc(doc(other, ref(id).path)));
         await denied(updateDoc(ref(id), { winnerName: 'tampered' }));
         await denied(save(`${id}-extra`, { ...record, extra: true }, scores));

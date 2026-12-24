@@ -16,6 +16,8 @@ function tieBreak(game: SavedGame, left: number, right: number): number {
     case 'skyjo':
     case 'scattergories':
     case 'flip-7':
+    case 'skull-king':
+    case 'wizard':
       return 0;
     case 'sea-salt-paper': {
       const last = game.roundScores.at(-1);

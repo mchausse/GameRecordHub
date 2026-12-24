@@ -7,6 +7,7 @@ import { GameRecordsService, SavedGame } from '../../core/games/game-records.ser
 import { emptyCastleComboScore } from '../castle-combo/castle-combo.models';
 import { emptyBurgundyPlayer } from '../castles-of-burgundy/castles-of-burgundy.models';
 import { emptyConcordiaManualScore, emptyConcordiaScore } from '../concordia/concordia.models';
+import { RealmName, emptyHand, realmId, toHandInputs } from '../fantasy-realms/fantasy-realms.models';
 import { emptyRound } from '../lost-cities/lost-cities.models';
 import { GameDetailComponent } from './game-detail.component';
 import { DominionScore } from '../dominion/dominion.models';
@@ -79,6 +80,27 @@ describe('GameDetailComponent', () => {
     expect(skyjo.nativeElement.querySelector('.detail-row b').textContent).toBe('120');
     const scattergories = await render({ ...base, ...names, gameSlug: 'scattergories', totals: [9, 5], roundScores: [{ scores: [9, 5], ender: null }] });
     expect(scattergories.nativeElement.querySelector('.detail-row').textContent).toContain('9');
+  });
+
+  it('shows what calculated scores were worked out from', async () => {
+    const names = { playerNames: ['A', 'B'], playerIds: [null, null], leaderIndex: 0, winnerIndex: 0, winnerPlayerId: null };
+    const text = (fixture: { nativeElement: HTMLElement }) => fixture.nativeElement.querySelector('.sheet')!.textContent!.replace(/\s+/g, ' ');
+    const inputs = [1, 0, 0, 2, ...Array(12).fill(0)];
+    const harmonies = text(await render({ ...base, ...names, gameSlug: 'harmonies', totals: [14, 0],
+      scores: [{ values: [14, 0, 0, 0, 0, 0], tieBreak: 0, inputs }, { values: [0, 0, 0, 0, 0, 0], tieBreak: 0, inputs }] }));
+    expect(harmonies).toContain('Board sideSide B: islands');
+    expect(harmonies).toContain('Mountains 3 high2');
+    expect(harmonies).not.toContain('Mountains 1 high');
+    const hand = toHandInputs({ ...emptyHand(), cards: ['Smoke', 'Shapeshifter', 'Book of Changes', 'Knights'].map((name) => realmId(name as RealmName)),
+      shapeshifter: realmId('King'), bookCard: realmId('Knights'), bookSuit: 1 });
+    const realms = text(await render({ ...base, ...names, gameSlug: 'fantasy-realms', totals: [23, 0],
+      scores: [{ values: [23, 0, 0], tieBreak: 0, inputs: hand }, { values: [0, 0, 0], tieBreak: 0, inputs: hand }] }));
+    expect(realms).toMatch(/Smoke ?Blanked ?0/);
+    expect(realms).toMatch(/Shapeshifter ?= King ?0/);
+    expect(realms).toMatch(/Knights ?→ Flood ?20/);
+    const skull = text(await render({ ...base, ...names, gameSlug: 'skull-king', totals: [50, -10],
+      roundScores: [{ scores: [50, -10], ender: null, entries: [{ bid: 1, tricks: 1, bonus: 30 }, { bid: 0, tricks: 0, bonus: 0 }] }] }));
+    expect(skull).toContain('Bid: 1 · Tricks won: 1 · Bonus points: 30');
   });
 
   it('distinguishes winner names from solo and tie results', async () => {

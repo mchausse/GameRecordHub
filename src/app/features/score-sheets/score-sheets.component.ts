@@ -14,9 +14,13 @@ import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { selectPlayer } from '../../shared/select-player';
 import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
-import { ClankOutcome, SCORE_SHEETS, SUPREMACY, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
+import {
+  ClankOutcome, SCORE_SHEETS, SUPREMACY, ScoreSheetScore, ScoreSheetSlug, completeScores, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner,
+  startingValue, validScoreSheetScore,
+} from './score-sheets.models';
+import { CalculatorRow } from './sheet-calculators';
 
-type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null };
+type EditableScore = { values: Array<number | null>; tieBreak: number | null; outcome?: ClankOutcome | null; inputs?: Array<number | null> };
 
 @Component({
   selector: 'app-score-sheets',
@@ -45,17 +49,22 @@ export class ScoreSheetsComponent implements OnInit {
   readonly names = signal(Array.from({ length: this.definition.maxPlayers }, (_, index) => `Player ${index + 1}`));
   readonly playerIds = signal<Array<string | null>>(Array(this.definition.maxPlayers).fill(null));
   readonly scores = signal<EditableScore[]>(Array.from({ length: this.definition.maxPlayers }, () => ({
-    values: this.definition.fields.map(({ min }) => min ?? 0),
-    tieBreak: this.definition.tieBreak?.(this.definition.fields.map(({ min }) => min ?? 0)) ?? 0,
+    values: this.definition.fields.map(startingValue),
+    tieBreak: this.definition.tieBreak?.(this.definition.fields.map(startingValue)) ?? 0,
     ...(this.slug === 'clank-catacombs' ? { outcome: null } : {}),
+    ...(this.definition.calculator ? { inputs: Array(this.definition.calculator.size).fill(0) } : {}),
   })));
+  /** Whether the calculator fills in its fields. Optional ones start off, as most players know their points. */
+  readonly calculating = signal(!!this.definition.calculator && !this.definition.calculator.optional);
+  /** The group of rows in view, for the calculators that show one at a time. */
+  readonly tab = signal(0);
   readonly savedPlayers = signal<SavedPlayer[]>([]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
     const restored = keepThroughSignIn(`/games/${this.slug}`, {
-      playerCount: this.playerCount, names: this.names, scores: this.scores,
+      playerCount: this.playerCount, names: this.names, scores: this.scores, calculating: this.calculating,
     });
     if (!restored) this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
   }
@@ -69,16 +78,54 @@ export class ScoreSheetsComponent implements OnInit {
   get totals(): Array<number | null> { return this.activeNames.map((_, index) => this.total(index)); }
 
   get validScores(): ScoreSheetScore[] | null {
+    const scores = this.completed;
+    return scores.every((score): score is ScoreSheetScore => score !== null) ? scores : null;
+  }
+
+  /** The entries of the players at the table with everything the sheet works out, or null while someone's are not valid. */
+  get completed(): Array<ScoreSheetScore | null> {
     const active = this.scores().slice(0, this.playerCount());
-    const result: ScoreSheetScore[] = [];
-    for (const score of active) {
-      if (score.values.some((value) => value === null) || score.tieBreak === null) return null;
-      const values = score.values.filter((value): value is number => value !== null);
-      const entry = { values, tieBreak: score.tieBreak, ...(score.outcome ? { outcome: score.outcome } : {}) };
-      if (!validScoreSheetScore(this.slug, entry)) return null;
-      result.push(entry);
-    }
-    return result;
+    // Players are scored together, so an empty entry counts as 0 for the others.
+    const entries = active.map(({ values, tieBreak, outcome, inputs }): ScoreSheetScore => ({
+      values: values.map((value) => value ?? 0), tieBreak: tieBreak ?? 0, ...(outcome ? { outcome } : {}),
+      ...(this.calculating() && inputs ? { inputs: this.visibleInputs(inputs) } : {}),
+    }));
+    return completeScores(this.slug, entries).map((score, player) => {
+      const { values, tieBreak, inputs } = active[player];
+      const calculated = this.calculating() ? this.definition.calculator!.fields : [];
+      const complete = tieBreak !== null && values.every((value, field) => value !== null || calculated.includes(field))
+        && (!score.inputs || inputs!.every((value, index) => value !== null || !this.inputMaximums.has(index)));
+      const allowed = !score.inputs || this.definition.calculator!.valid([score.inputs]);
+      return complete && allowed && validScoreSheetScore(this.slug, score) ? score : null;
+    });
+  }
+
+  /** The choices that shape the calculator, such as the board side. */
+  get choices() {
+    const inputs = this.choiceInputs;
+    return this.calculating() ? this.definition.calculator!.choices.map((choice, index) => ({ ...choice, index, value: inputs[index] }))
+      .filter(({ visible }) => visible?.(inputs) ?? true) : [];
+  }
+
+  /** The rows of the calculator that stand in for a field, or null when its points are typed in. */
+  calculatorRows(field: number): CalculatorRow[] | null {
+    const { calculator } = this.definition;
+    const group = this.calculating() ? calculator!.fields.indexOf(field) : -1;
+    return group < 0 ? null : calculator!.tabs && group !== this.tab() ? [] : calculator!.groups(this.choiceInputs)[group];
+  }
+
+  private get choiceInputs(): number[] { return (this.scores()[0].inputs ?? []).map((value) => value ?? 0); }
+
+  /** The highest value of each input in use with the current choices. */
+  private get inputMaximums(): Map<number, number> {
+    return new Map(this.definition.calculator!.groups(this.choiceInputs).flat().map(({ index, max }) => [index, max]));
+  }
+
+  /** Inputs that the choices hide keep what was typed, but do not count. */
+  private visibleInputs(inputs: ReadonlyArray<number | null>): number[] {
+    const shown = this.inputMaximums;
+    this.choices.forEach(({ index }) => shown.set(index, 0));
+    return inputs.map((value, index) => shown.has(index) ? value ?? 0 : 0);
   }
 
   get canSave(): boolean {
@@ -96,11 +143,21 @@ export class ScoreSheetsComponent implements OnInit {
   }
 
   total(index: number): number | null {
-    const score = this.scores()[index];
-    if (score.tieBreak === null || score.values.some((value) => value === null)) return null;
-    const entry = { values: score.values.filter((value): value is number => value !== null), tieBreak: score.tieBreak,
-      ...(score.outcome ? { outcome: score.outcome } : {}) };
-    return validScoreSheetScore(this.slug, entry) ? scoreSheetTotal(this.slug, entry) : null;
+    const score = this.completed[index];
+    return score && scoreSheetTotal(this.slug, score);
+  }
+
+  updateCalculating(calculating: boolean): void {
+    this.calculating.set(calculating);
+  }
+
+  updateChoice(index: number, value: number): void {
+    this.scores().forEach((_, player) => this.updateInput(player, index, value));
+  }
+
+  updateInput(player: number, input: number, value: number | null): void {
+    this.scores.update((scores) => scores.map((score, index) => index === player
+      ? { ...score, inputs: score.inputs?.map((entry, i) => i === input ? value : entry) } : score));
   }
 
   updateCount(value: number): void {

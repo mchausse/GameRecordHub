@@ -2,3 +2,6 @@
 .doubled { display: block; margin-top: -8px; padding-bottom: 6px; color: var(--danger); font-size: .75rem; font-weight: 650; }
 .ender :is(th, td) { background: var(--green-soft); }
 .ender th { color: var(--muted); }
+.toggle { width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font-weight: inherit; text-align: left; }
+.toggle::before { content: '▸ '; }
+.toggle[aria-expanded='true']::before { content: '▾ '; }

@@ -156,4 +156,71 @@ describe('RoundSheetsComponent', () => {
     await component.ngOnInit();
     expect(list).not.toHaveBeenCalled();
   });
+
+  const trickGames: Array<['skull-king' | 'wizard', number, number]> = [
+    ...[2, 3, 4, 5, 6, 7, 8].map((count): ['skull-king', number, number] => ['skull-king', count, 10]),
+    ['wizard', 3, 20], ['wizard', 4, 15], ['wizard', 5, 12], ['wizard', 6, 10],
+  ];
+  for (const [slug, count, rounds] of trickGames) {
+    it(`plays all ${rounds} rounds of ${slug} with ${count} players`, async () => {
+      const { component, element, update } = await open(slug);
+      component.updateCount(count);
+      expect(component.maxRounds).toBe(rounds);
+      expect(component.result()).toBe('Enter the bids and tricks of round 1.');
+      expect(component.totals).toEqual(Array(count).fill(null));
+      for (let round = 0; round < rounds; round++) {
+        if (round) component.addRound();
+        const cards = component.tricksIn(round);
+        for (let player = 0; player < count; player++) {
+          component.updateEntry(round, player, 'bid', player === 0 ? cards : 0);
+          component.updateEntry(round, player, 'tricks', player === 0 ? cards : 0);
+        }
+        expect(component.canSave).toBe(round === rounds - 1);
+      }
+      component.addRound();
+      expect(component.rounds()).toHaveSize(rounds);
+      await update();
+      expect(element.querySelectorAll('.pad tbody input')).toHaveSize(count * component.entryRows.length);
+      expect(component.result()).toBe('Player 1 wins');
+      await component.saveGame();
+      const { roundScores } = records.saveRoundSheetGame.calls.mostRecent().args[0];
+      expect(roundScores).toHaveSize(rounds);
+      expect(roundScores[0].entries![0]).toEqual({ bid: 1, tricks: 1, bonus: 0 });
+    });
+  }
+
+  it('explains what is wrong with a trick-taking round', async () => {
+    const { component, element, update } = await open('wizard');
+    component.updateEntry(0, 0, 'bid', 1);
+    for (const player of [0, 1, 2]) component.updateEntry(0, player, 'tricks', 0);
+    for (const player of [1, 2]) component.updateEntry(0, player, 'bid', 0);
+    expect(component.result()).toBe('The tricks of round 1 must add up to 1.');
+    component.updateEntry(0, 0, 'tricks', 1);
+    expect(component.result()).toBe('Round 1 of 20 played');
+    expect(component.totals).toEqual([30, 20, 20]);
+    component.updateEntry(0, 0, 'bid', 2);
+    await update();
+    expect(component.result()).toBe('Correct the invalid score fields.');
+    expect(element.querySelector('[aria-invalid="true"]')?.getAttribute('aria-label')).toBe('Player 1, Round 1, Bid');
+    component.updateEntry(0, 0, 'bid', 1);
+    component.addRound();
+    expect(component.openRound()).toBe(1);
+    expect(component.totals).toEqual([30, 20, 20]);
+    component.removeRound();
+    component.removeRound();
+    expect(component.openRound()).toBe(0);
+    expect(component.rounds()).toHaveSize(1);
+  });
+
+  it('limits Skull King tricks and drops rounds a larger table does not play', async () => {
+    const skull = (await open('skull-king')).component;
+    for (const player of [0, 1]) for (const key of ['bid', 'tricks'] as const) skull.updateEntry(0, player, key, 1);
+    expect(skull.result()).toBe('Players can win at most 1 tricks in round 1.');
+    TestBed.resetTestingModule();
+    const wizard = (await open('wizard')).component;
+    for (let round = 0; round < 19; round++) wizard.addRound();
+    wizard.updateCount(6);
+    expect(wizard.rounds()).toHaveSize(10);
+    expect(wizard.openRound()).toBe(9);
+  });
 });

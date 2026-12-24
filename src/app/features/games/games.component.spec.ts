@@ -73,9 +73,11 @@ describe('GamesComponent', () => {
     ])).toEqual([
       ['7 Wonders', '/games/7-wonders', '/leaderboards/7-wonders'],
       ['7 Wonders Duel', '/games/7-wonders-duel', '/leaderboards/7-wonders-duel'],
+      ['Agricola', '/games/agricola', '/leaderboards/agricola'],
       ['Ark Nova', '/games/ark-nova', '/leaderboards/ark-nova'],
       ['Azul', '/games/azul', '/leaderboards/azul'],
       ['Carcassonne', '/games/carcassonne', '/leaderboards/carcassonne'],
+      ['Cascadia', '/games/cascadia', '/leaderboards/cascadia'],
       ['Castle Combo', '/games/castle-combo', '/leaderboards/castle-combo'],
       ['Catan', '/games/catan', '/leaderboards/catan'],
       ['Catan Duel', '/games/catan-duel', '/leaderboards/catan-duel'],
@@ -85,6 +87,7 @@ describe('GamesComponent', () => {
       ['Dominion', '/games/dominion', '/leaderboards/dominion'],
       ['Dune: Imperium – Uprising', '/games/dune-imperium-uprising', '/leaderboards/dune-imperium-uprising'],
       ['Everdell', '/games/everdell', '/leaderboards/everdell'],
+      ['Fantasy Realms', '/games/fantasy-realms', '/leaderboards/fantasy-realms'],
       ['Flip 7', '/games/flip-7', '/leaderboards/flip-7'],
       ['Hansa Teutonica', '/games/hansa-teutonica', '/leaderboards/hansa-teutonica'],
       ['Harmonies', '/games/harmonies', '/leaderboards/harmonies'],
@@ -92,16 +95,20 @@ describe('GamesComponent', () => {
       ['Lost Cities', '/games/lost-cities', '/leaderboards/lost-cities'],
       ['MLEM: Space Agency', '/games/mlem', '/leaderboards/mlem'],
       ['Scattergories', '/games/scattergories', '/leaderboards/scattergories'],
+      ['Scythe', '/games/scythe', '/leaderboards/scythe'],
       ['Sea Salt & Paper', '/games/sea-salt-paper', '/leaderboards/sea-salt-paper'],
+      ['Skull King', '/games/skull-king', '/leaderboards/skull-king'],
       ['Skyjo', '/games/skyjo', '/leaderboards/skyjo'],
+      ['Sushi Go!', '/games/sushi-go', '/leaderboards/sushi-go'],
       ['Targi', '/games/targi', '/leaderboards/targi'],
       ['Terraforming Mars', '/games/terraforming-mars', '/leaderboards/terraforming-mars'],
       ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
       ['Ticket to Ride', '/games/ticket-to-ride', '/leaderboards/ticket-to-ride'],
       ['Wingspan', '/games/wingspan', '/leaderboards/wingspan'],
+      ['Wizard', '/games/wizard', '/leaderboards/wizard'],
       ['Zenith', '/games/zenith', '/leaderboards/zenith'],
     ]);
-    expect(entries[18].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
+    expect(entries[21].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
     expect(entries.every((entry) => entry.querySelector('app-game-icon svg'))).toBeTrue();
   });
 
@@ -120,7 +127,7 @@ describe('GamesComponent', () => {
     ]);
     await create();
 
-    expect(names()).toHaveSize(29);
+    expect(names()).toHaveSize(36);
     expect(names()).toEqual([...names()].sort((a, b) => a!.localeCompare(b!, 'en')));
     expect(element.querySelector('.game-card[href="/games/wingspan"] .meta')?.textContent)
       .toContain('1–5 players · Played Jan 9, 2026');
@@ -158,7 +165,7 @@ describe('GamesComponent', () => {
     expect(element.querySelector('.crowded .meta')?.textContent).toContain('2 players · Too many players');
     for (const index of [2, 3]) chips()[index].click();
     fixture.detectChanges();
-    expect(crowded()).toHaveSize(16);
+    expect(crowded()).toHaveSize(18);
     expect(chips().every((chip) => !chip.disabled)).toBeTrue();
     chips()[0].click();
     fixture.detectChanges();
@@ -177,7 +184,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'another' });
     await update();
     expect(element.querySelector('.table[role="alert"]')?.textContent).toContain('Unable to load your saved players');
-    expect(names()).toHaveSize(29);
+    expect(names()).toHaveSize(36);
   });
 
   it('filters by name and says when nothing matches', async () => {
@@ -188,7 +195,7 @@ describe('GamesComponent', () => {
     expect(names()).toEqual([]);
     expect(element.querySelector('.library')?.textContent).toContain('No game matches your search.');
     search('');
-    expect(names()).toHaveSize(29);
+    expect(names()).toHaveSize(36);
   });
 
   it('keeps the games usable when recent games fail to load', async () => {
@@ -196,7 +203,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.rejectWith(new Error('failed'));
     await create();
-    expect(names()).toHaveSize(29);
+    expect(names()).toHaveSize(36);
     expect(element.querySelector('.recent [role="alert"]')?.textContent).toContain('Unable to load');
   });
 

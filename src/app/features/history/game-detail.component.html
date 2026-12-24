@@ -130,16 +130,44 @@
           <div class="detail-row"><strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong><b>{{ round.scores[player()] }}</b></div>
         }
       }
+      @case ('skull-king')
+      @case ('wizard') {
+        @for (round of game.roundScores; track $index) {
+          @let entry = round.entries?.[player()];
+          <div class="detail-row">
+            <strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong>
+            <span>{{ 'Bid' | translate }}: {{ entry?.bid }} · {{ 'Tricks won' | translate }}: {{ entry?.tricks }}@if (entry?.bonus) { · {{ 'Bonus points' | translate }}: {{ entry?.bonus }}}</span>
+            <b>{{ round.scores[player()] }}</b>
+          </div>
+        }
+      }
       @default {
         @let definition = scoreSheets[game.gameSlug];
-        @let values = game.scores[player()].values;
+        @let score = game.scores[player()];
+        @let values = score.values;
+        @if (game.gameSlug === 'fantasy-realms') {
+          @for (card of realmCards(score); track card.id) {
+            <div class="detail-row">
+              <strong>{{ card.name | translate }}</strong>
+              <span>@if (card.copied) { = {{ card.copied | translate }} }@if (card.suit) { → {{ card.suit | translate }} }@if (card.blanked) { {{ 'Blanked' | translate }} }</span>
+              <b>{{ card.points }}</b>
+            </div>
+          }
+          <h3>{{ 'Total' | translate }}</h3>
+        }
+        @for (choice of calculatorChoices(game.gameSlug, score); track choice.label) {
+          <div class="detail-row"><strong>{{ choice.label | translate }}</strong><b>{{ choice.option | translate }}</b></div>
+        }
         @for (field of definition.fields; track field.label; let index = $index) {
           @if (!field.tieOnly || game.playerNames.length > 1) {
             <div class="detail-row"><strong>{{ field.label | translate }}</strong><b>{{ field.unique || field.shared ? ((values[index] ? 'Yes' : 'No') | translate) : values[index] }}</b></div>
+            @for (row of calculatorRows(game.gameSlug, score, index); track row.index) {
+              <div class="detail-row input"><span>{{ row.label | translate:{ count: row.count } }}</span><span>{{ row.value }}</span></div>
+            }
           }
         }
         @if (definition.tieLabel; as tieLabel) {
-          <div class="detail-row"><strong>{{ tieLabel | translate }}</strong><b>{{ game.scores[player()].tieBreak }}</b></div>
+          <div class="detail-row"><strong>{{ tieLabel | translate }}</strong><b>{{ score.tieBreak }}</b></div>
         }
       }
     }

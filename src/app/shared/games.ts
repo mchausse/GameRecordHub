@@ -210,6 +210,55 @@ export const GAMES: Record<GameSlug, GameInfo> = {
       accent: '#F0B83C', accentShape: 'M16 12h17v5l-8 20h-6l8-19H16z',
     },
   },
+  agricola: {
+    name: 'Agricola', players: '1–4',
+    icon: {
+      tile: '#7A5A24', shape: 'M24 6l18 14v22H6V20z',
+      accent: '#F0B83C', accentShape: 'M22.500 40V26c-5 0-7-3-7-7 5 0 7 2 8.500 5 1.500-3 3.500-5 8.500-5 0 4-2 7-7 7v14z',
+    },
+  },
+  scythe: {
+    name: 'Scythe', players: '1–5',
+    icon: {
+      tile: '#7C2F2A', shape: 'M12 14h24v16H12zM14 30h7v13h-7zM27 30h7v13h-7zM5 16h5v15H5zM38 16h5v15h-5z',
+      accent: '#F0B83C', accentShape: 'M18 5h12v7H18zM18 19h12v4H18z',
+    },
+  },
+  cascadia: {
+    name: 'Cascadia', players: '1–4',
+    icon: {
+      tile: '#2D6673', shape: 'M3 40l14-26 8 14 5-8 15 20z',
+      accent: '#F0B83C', accentShape: 'M34 6a5 5 0 1 1 0 10a5 5 0 1 1 0-10z',
+    },
+  },
+  'sushi-go': {
+    name: 'Sushi Go!', players: '2–5',
+    icon: {
+      tile: '#B34A5A', shape: 'M24 6a18 18 0 1 1 0 36a18 18 0 1 1 0-36z',
+      accent: '#F0B83C', accentShape: 'M24 16a8 8 0 1 1 0 16a8 8 0 1 1 0-16z',
+    },
+  },
+  'fantasy-realms': {
+    name: 'Fantasy Realms', players: '2–6',
+    icon: {
+      tile: '#4A3A7C', shape: 'M7 10h16v26H7zM25 10h16v26H25z',
+      accent: '#F0B83C', accentShape: 'M24 8l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z',
+    },
+  },
+  'skull-king': {
+    name: 'Skull King', players: '2–8',
+    icon: {
+      tile: '#2F3B45', shape: 'M24 12c10 0 16 6 16 14 0 5-3 8-6 10v7H14v-7c-3-2-6-5-6-10 0-8 6-14 16-14zM15 24v7h6v-7zM27 24v7h6v-7z',
+      accent: '#F0B83C', accentShape: 'M12 4l6 4 6-5 6 5 6-4-2 8H14z',
+    },
+  },
+  wizard: {
+    name: 'Wizard', players: '3–6',
+    icon: {
+      tile: '#27568A', shape: 'M27 5l10 28H11zM5 35h38v6H5z',
+      accent: '#F0B83C', accentShape: 'M24 17l2 5 5 .500-4 3.500 1.500 5-4.500-3-4.500 3 1.500-5-4-3.500 5-.500z',
+    },
+  },
 };
 
 /** Every game, in alphabetical order of its name. */

@@ -1,7 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
-const qaEmail = process.env['QA_E2E_EMAIL'];
-const qaPassword = process.env['QA_E2E_PASSWORD'];
+import { test } from './qa-session';
 
 interface Sheet {
   slug: string;
@@ -59,6 +58,12 @@ const sheets: Sheet[] = [
     second: { 'Defeat tokens': 6 } },
   { slug: '7-wonders-duel', name: '7 Wonders Duel', min: 2, max: 2, totals: ['12', '20'],
     first: { 'Civilian card points': 12, 'Military or scientific supremacy': true }, second: { 'Civilian card points': 17, 'Coins left': 10 } },
+  { slug: 'agricola', name: 'Agricola', min: 1, max: 4, totals: ['49', '-26'],
+    first: { 'Field tiles': 5, Pastures: 3, Grain: 8, Vegetables: 2, Sheep: 4, 'Wild boar': 3, Cattle: 1, 'Unused farmyard spaces': 2, 'Fenced stables': 2, 'Stone rooms': 5, 'Family members': 5, 'Card points and bonuses': 6 },
+    second: { 'Unused farmyard spaces': 13, 'Begging markers': 4 } },
+  { slug: 'scythe', name: 'Scythe', min: 1, max: 5, totals: ['100', '12'],
+    first: { Popularity: 13, 'Stars placed': 6, 'Territories controlled': 9, 'Resources controlled': 7, 'Structure bonus': 5, 'Coins before final scoring': 20 },
+    second: { Popularity: 6, 'Stars placed': 1, 'Territories controlled': 2, 'Resources controlled': 3, 'Coins before final scoring': 4 } },
 ];
 
 const cell = (page: Page, player: number, label: string) => page.getByLabel(`Player ${player}, ${label}`, { exact: true });
@@ -66,7 +71,7 @@ const total = (page: Page, player: number) => page.locator('.pad tfoot td').nth(
 
 async function open(page: Page, slug: string, count: number) {
   await page.goto(`/games/${slug}`);
-  await page.locator('.setup select').selectOption({ label: `${count} players` });
+  await page.locator('.setup select').first().selectOption({ label: `${count} players` });
   await expect(page.locator('.pad tfoot td')).toHaveCount(count);
 }
 
@@ -80,17 +85,6 @@ async function enter(page: Page, sheet: Sheet, count: number) {
       else await input.fill(String(value));
     }
   }
-}
-
-async function signIn(page: Page) {
-  test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
-  await page.goto('/login');
-  // Only the QA build has this form, so these tests can never write to production.
-  await expect(page.getByText('QA sign-in', { exact: true })).toBeVisible();
-  await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-  await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-  await page.getByRole('button', { name: 'Sign in to QA' }).click();
-  await expect(page).toHaveURL(/\/games$/);
 }
 
 /** Adds players to the account until it has enough to fill the table. */
@@ -135,8 +129,8 @@ for (const sheet of sheets) {
       await expect(page.locator('.complete-bar')).toContainText('Correct the invalid score fields.');
     });
 
-    test(`${sheet.name}: saves and reloads ${count} players in QA`, async ({ page }) => {
-      await signIn(page);
+    test(`${sheet.name}: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+      await signIn();
       const name = `QA ${sheet.slug} ${count} ${Date.now()}`;
       await open(page, sheet.slug, count);
       await enter(page, sheet, count);
@@ -183,8 +177,8 @@ for (let count = 2; count <= 8; count++) {
     await expect(page.locator('.pad tfoot .best')).toHaveText('10');
   });
 
-  test(`Skyjo: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Skyjo: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA skyjo ${count} ${Date.now()}`;
     await open(page, 'skyjo', count);
     await enterSkyjo(page, count);
@@ -214,8 +208,8 @@ for (let count = 3; count <= 8; count++) {
     await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
   });
 
-  test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA flip-7 ${count} ${Date.now()}`;
     await enterFlip7(page, count);
     await page.getByLabel('Player 1', { exact: true }).fill(name);
@@ -238,8 +232,8 @@ for (let count = 2; count <= 6; count++) {
     await expect(page.locator('.complete-bar')).toContainText('Player 2 wins');
   });
 
-  test(`Scattergories: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Scattergories: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA scattergories ${count} ${Date.now()}`;
     await open(page, 'scattergories', count);
     for (const [round, score] of [8, 6, 9].entries()) await cell(page, 1, `Round ${round + 1}`).fill(String(score));
@@ -299,8 +293,8 @@ const fullTables = [
   } },
 ];
 for (const table of fullTables) {
-  test(`${table.name}: saves a full table of ${table.count} saved players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`${table.name}: saves a full table of ${table.count} saved players in QA`, async ({ page, signIn }) => {
+    await signIn();
     await ensureSavedPlayers(page, table.count);
     await table.enter(page);
     await seatSavedPlayers(page, table.count);
@@ -309,8 +303,8 @@ for (const table of fullTables) {
   });
 }
 
-test('lists the lowest Skyjo totals first on its leaderboard', async ({ page }) => {
-  await signIn(page);
+test('lists the lowest Skyjo totals first on its leaderboard', async ({ page, signIn }) => {
+  await signIn();
   await page.goto('/games/skyjo');
   await enterSkyjo(page, 2);
   await page.getByRole('button', { name: 'Complete & save game' }).click();
@@ -321,3 +315,78 @@ test('lists the lowest Skyjo totals first on its leaderboard', async ({ page }) 
   const scores = (await page.locator('tbody td:last-child').allTextContents()).map(Number);
   expect(scores).toEqual([...scores].sort((a, b) => a - b));
 });
+
+for (let count = 1; count <= 4; count++) {
+  test(`Harmonies: takes points or calculates them from the board for ${count} players`, async ({ page }) => {
+    await open(page, 'harmonies', count);
+    await cell(page, 1, 'Mountain points').fill('12');
+    await expect(total(page, 1)).toHaveText('12');
+    await page.locator('.setup select').nth(1).selectOption({ label: 'Calculate from the board' });
+    await cell(page, 1, 'Mountain points, Mountains 3 high').fill('2');
+    await cell(page, 1, 'Water points, Tokens in the longest river').fill('7');
+    await cell(page, 1, 'Animal points').fill('10');
+    await expect(total(page, 1)).toHaveText('43');
+    await page.locator('.setup select').nth(2).selectOption({ label: 'Side B: islands' });
+    await expect(cell(page, 1, 'Water points, Islands separated by water')).toBeVisible();
+    await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
+  });
+}
+
+for (let count = 1; count <= 4; count++) {
+  test(`Cascadia: scores wildlife cards for ${count} players`, async ({ page }) => {
+    await open(page, 'cascadia', count);
+    await page.locator('.setup select').nth(1).selectOption({ label: 'Calculate from the board' });
+    await cell(page, 1, 'Bear points, Pairs of bears').fill('4');
+    await cell(page, 1, 'Nature tokens left').fill('3');
+    await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
+    await expect(page.locator('.pad tr.group').first().locator('td').first()).toHaveText('27');
+  });
+}
+
+for (let count = 2; count <= 5; count++) {
+  test(`Sushi Go!: scores rounds and puddings for ${count} players`, async ({ page }) => {
+    await open(page, 'sushi-go', count);
+    await cell(page, 1, 'Round 1 points, Maki roll icons').fill('5');
+    await page.locator('.tabs button').nth(2).click();
+    await cell(page, 1, 'Round 3 points, Squid nigiri on wasabi').fill('1');
+    await cell(page, 1, 'Puddings').fill('1');
+    await expect(total(page, 1)).toHaveText('21');
+    await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
+  });
+}
+
+const realms = ['Mountain', 'Smoke', 'Wildfire', 'Protection Rune', 'Gem of Order', 'Candle', 'Forge'];
+
+for (let count = 2; count <= 6; count++) {
+  test(`Fantasy Realms: scores tapped hands for ${count} players`, async ({ page }) => {
+    await open(page, 'fantasy-realms', count);
+    for (const name of realms) await page.locator('.suit').getByRole('button', { name }).click();
+    await expect(page.locator('.complete-bar')).toContainText('Choose 7 cards for each player.');
+    for (let player = 1; player < count; player++) {
+      await page.locator('.tabs button').nth(player).click();
+      const free = page.locator('.suit button:enabled[aria-pressed="false"]');
+      for (let card = 0; card < 7; card++) {
+        await free.first().click();
+        await expect(page.locator('.suit button:enabled[aria-pressed="true"]')).toHaveCount(card + 1);
+      }
+    }
+    await expect(page.locator('.complete-bar')).toContainText(/wins|Match tied/);
+    await expect(total(page, 1)).toHaveText('161');
+  });
+}
+
+for (const [slug, min, max] of [['skull-king', 2, 8], ['wizard', 3, 6]] as const) {
+  for (let count = min; count <= max; count++) {
+    test(`${slug}: scores bids and tricks for ${count} players`, async ({ page }) => {
+      await open(page, slug, count);
+      for (let player = 1; player <= count; player++) {
+        for (const label of ['Bid', 'Tricks won']) await cell(page, player, `Round 1, ${label}`).fill(player === 1 ? '1' : '0');
+      }
+      await expect(total(page, 1)).toHaveText(slug === 'wizard' ? '30' : '20');
+      await expect(total(page, 2)).toHaveText(slug === 'wizard' ? '20' : '10');
+      await expect(page.locator('.complete-bar')).toContainText('Round 1 of');
+      await page.getByRole('button', { name: '+ Add round' }).click();
+      await expect(page.locator('.complete-bar')).toContainText('Enter the bids and tricks of round 2.');
+    });
+  }
+}

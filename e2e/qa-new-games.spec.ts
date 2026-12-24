@@ -1,7 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
-const qaEmail = process.env['QA_E2E_EMAIL'];
-const qaPassword = process.env['QA_E2E_PASSWORD'];
+import { test } from './qa-session';
 
 const games = [
   { slug: 'azul', name: 'Azul', min: 2, max: 4, fields: 4, firstField: 'Score track before final bonuses' },
@@ -26,7 +25,7 @@ for (const game of games) {
   for (let count = game.min; count <= game.max; count++) {
     test(`${game.name}: scores and resolves ties with ${count} players`, async ({ page }) => {
       await page.goto(`/games/${game.slug}`);
-      await page.locator('.setup select').selectOption({ label: `${count} players` });
+      await page.locator('.setup select').first().selectOption({ label: `${count} players` });
       await expect(page.locator('.pad tfoot td')).toHaveCount(count);
       const tieRows = game.slug !== 'azul' && count > 1 ? 1 : 0;
       await expect(page.locator('.pad tbody tr')).toHaveCount(game.fields + tieRows);
@@ -43,18 +42,11 @@ for (const game of games) {
   }
 
   for (let count = game.min; count <= game.max; count++) {
-    test(`${game.name}: saves and reloads a ${count}-player score sheet in QA`, async ({ page }) => {
-      test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
+    test(`${game.name}: saves and reloads a ${count}-player score sheet in QA`, async ({ page, signIn }) => {
+      await signIn();
       const playerName = `QA ${game.name} ${count} ${Date.now()}`;
-      await page.goto('/login');
-      await expect(page.getByText('QA sign-in', { exact: true })).toBeVisible();
-      await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-      await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-      await page.getByRole('button', { name: 'Sign in to QA' }).click();
-      await expect(page).toHaveURL(/\/games$/);
-
       await page.goto(`/games/${game.slug}`);
-      await page.locator('.setup select').selectOption({ label: `${count} players` });
+      await page.locator('.setup select').first().selectOption({ label: `${count} players` });
       await page.getByLabel('Player 1', { exact: true }).fill(playerName);
       await enterScores(page, game.slug, count);
       await page.getByRole('button', { name: 'Complete & save game' }).click();

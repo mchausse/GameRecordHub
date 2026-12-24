@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
-const qaEmail = process.env['QA_E2E_EMAIL'];
-const qaPassword = process.env['QA_E2E_PASSWORD'];
+import { test } from './qa-session';
 
 test('deployed application is the QA build', async ({ page }) => {
   await page.goto('/login');
@@ -11,16 +10,10 @@ test('deployed application is the QA build', async ({ page }) => {
   await expect(page.locator('form.qa-login')).toBeVisible();
 });
 
-test('QA authenticated score entry persists to the QA database', async ({ page }) => {
-  test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
+test('QA authenticated score entry persists to the QA database', async ({ page, signIn }) => {
+  await signIn();
   const runId = Date.now();
   const winnerName = `QA Player ${runId}`;
-
-  await page.goto('/login');
-  await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-  await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-  await page.getByRole('button', { name: 'Sign in to QA' }).click();
-  await expect(page).toHaveURL(/\/games$/);
 
   await page.goto('/games/sea-salt-paper');
   await page.getByLabel('Player 1', { exact: true }).fill(winnerName);
@@ -34,16 +27,10 @@ test('QA authenticated score entry persists to the QA database', async ({ page }
   await expect(page.locator('.history-list')).toContainText(winnerName);
 });
 
-test('QA Castle Combo persists a solo 3x3 score sheet', async ({ page }) => {
-  test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
+test('QA Castle Combo persists a solo 3x3 score sheet', async ({ page, signIn }) => {
+  await signIn();
   const runId = Date.now();
   const playerName = `QA Castle ${runId}`;
-
-  await page.goto('/login');
-  await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-  await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-  await page.getByRole('button', { name: 'Sign in to QA' }).click();
-  await expect(page).toHaveURL(/\/games$/);
 
   await page.goto('/games/castle-combo');
   await page.locator('.setup select').selectOption({ label: '1 players' });

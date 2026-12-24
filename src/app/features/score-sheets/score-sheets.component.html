@@ -17,9 +17,50 @@
       }
     </section>
   }
+  <!-- Each block has a single element, or it would not reach its place in the score pad. -->
+  @if (definition.calculator?.optional) {
+    <label setup>{{ 'Scoring' | translate }}
+      <select [ngModel]="calculating()" (ngModelChange)="updateCalculating($event)">
+        <option [ngValue]="false">{{ 'Enter points' | translate }}</option>
+        <option [ngValue]="true">{{ 'Calculate from the board' | translate }}</option>
+      </select>
+    </label>
+  }
+  @for (choice of choices; track choice.index) {
+    <label setup>{{ choice.label | translate }}
+      <select [ngModel]="choice.value" (ngModelChange)="updateChoice(choice.index, $event)">
+        @for (option of choice.options; track option) { <option [ngValue]="$index">{{ option | translate }}</option> }
+      </select>
+    </label>
+  }
+  @if (definition.calculator?.tabs) {
+    <div board class="tabs" role="group" [attr.aria-label]="'Rounds' | translate">
+      @for (field of definition.calculator?.fields; track field) {
+        <button type="button" [attr.aria-pressed]="tab() === $index" (click)="tab.set($index)">{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</button>
+      }
+    </div>
+  }
+  @let sheet = completed;
   <tbody>
     @for (field of definition.fields; track field.label; let index = $index) {
-      @if (!field.tieOnly || playerCount() > 1) {
+      @let rows = calculatorRows(index);
+      @if (rows || field.computed) {
+        <tr [class.group]="rows">
+          <th scope="row">{{ field.label | translate }} @if (field.computed && field.hint) { <small>{{ field.hint | translate }}</small> }</th>
+          @for (name of activeNames; track $index) { <td><output>{{ sheet[$index]?.values?.[index] ?? '–' }}</output></td> }
+        </tr>
+        @for (row of rows; track row.index) {
+          @let label = row.label | translate:{ count: row.count };
+          <tr>
+            <th scope="row">{{ label }} <small>{{ row.hint | translate }}</small></th>
+            @for (name of activeNames; track $index) {
+              <td><input appClearOnFocus clearOnlyZero type="number" inputmode="numeric" min="0" [max]="row.max" step="1"
+                [ngModel]="scores()[$index].inputs?.[row.index]" (ngModelChange)="updateInput($index, row.index, $event)"
+                [attr.aria-label]="name + ', ' + (field.label | translate) + ', ' + label"></td>
+            }
+          </tr>
+        }
+      } @else if (!field.tieOnly || playerCount() > 1) {
         <tr>
           <th scope="row">{{ field.label | translate }}
             @if (field.tieOnly) { <small>{{ 'Used to break tied scores.' | translate }}</small> }

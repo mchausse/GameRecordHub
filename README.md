@@ -101,6 +101,29 @@ follow the original rulebook and can be negative; boards with the newer scores
 show 100 points more. 7 Wonders science is calculated from the symbols. In
 7 Wonders Duel, a military or scientific supremacy wins whatever the scores are.
 
+Agricola (1-4) and Scythe (1-5) use the end-of-game sheet too, for the base
+games: enter what is on the board and the points are calculated.
+
+Some sheets work out points from what players have in front of them:
+
+- Harmonies and Cascadia (1-4) support both ways of scoring. Enter the points of
+  each category, or set Scoring to "Calculate from the board" and count tokens or
+  animals. Harmonies covers both sides of the board; Cascadia covers wildlife
+  cards A-D and the family and intermediate variants, and always works out the
+  largest habitat bonuses.
+- Sushi Go! (2-5) takes the cards of each round, and shares maki and pudding
+  points between tied players.
+- Fantasy Realms (2-6) scores the cards tapped in each hand, for the base game
+  without expansions: wild cards, Book of Changes, and blanked or cleared cards.
+
+What was entered is saved with the points as `inputs` on each score document, and
+the app checks that they match before saving. Firestore rules check the points and
+the format of the inputs, not that one follows from the other.
+
+Skull King (2-8, ten rounds) and Wizard (3-6, 60 cards divided by the number of
+players) are entered round by round with bids and tricks. Skull King bonus points
+are entered as a number. In both games, tied players share the victory.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`

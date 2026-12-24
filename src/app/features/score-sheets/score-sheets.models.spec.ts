@@ -1,4 +1,4 @@
-import { SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from './score-sheets.models';
+import { SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, scoreSheetIssue, scoreSheetTotal, scoreSheetWinner, startingValue, validScoreSheetScore } from './score-sheets.models';
 
 describe('Base-game score sheets', () => {
   const score = (values: number[], tieBreak = 0): ScoreSheetScore => ({ values, tieBreak });
@@ -29,7 +29,7 @@ describe('Base-game score sheets', () => {
   for (const slug of Object.keys(SCORE_SHEETS) as ScoreSheetSlug[]) {
     it(`rejects invalid ${slug} inputs`, () => {
       const { fields, tieBreak } = SCORE_SHEETS[slug];
-      const values = fields.map(({ min }) => min ?? 0);
+      const values = fields.map(startingValue);
       const create = (items: number[]): ScoreSheetScore => ({ ...score(items, tieBreak?.(items) ?? 0), ...(slug === 'clank-catacombs' ? { outcome: 'lost' as const } : {}) });
       expect(validScoreSheetScore(slug, create(values))).toBeTrue();
       expect(validScoreSheetScore(slug, create(values.slice(1)))).toBeFalse();
@@ -55,6 +55,12 @@ describe('Base-game score sheets', () => {
   const computed = (slug: ScoreSheetSlug, values: number[]): ScoreSheetScore => score(values, SCORE_SHEETS[slug].tieBreak!(values));
 
   const totals: Array<[ScoreSheetSlug, number[], number]> = [
+    ['agricola', [5, 3, 8, 2, 4, 3, 1, 2, 2, 0, 5, 5, 6, 0, 4], 49],
+    ['agricola', [0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 2, 0, 3, 0], -23],
+    ['agricola', [15, 9, 30, 30, 30, 30, 30, 0, 0, 2, 0, 2, 0, 0, 0], 36],
+    ['scythe', [13, 6, 9, 7, 5, 20, 9, 12], 100],
+    ['scythe', [12, 6, 9, 7, 5, 20, 9, 12], 82],
+    ['scythe', [6, 1, 2, 3, 0, 4, 1, 0], 12],
     ['targi', [12, 18, 3, 1, 2, 2, 5], 41],
     ['its-a-wonderful-world', [14, 20, 5, 2, 4, 1, 15], 57],
     ['hansa-teutonica', [22, 3, 5, 4, 9, 6, 3, 1], 75],
@@ -167,6 +173,23 @@ describe('Base-game score sheets', () => {
     expect(scoreSheetWinner('7-wonders-duel', [supremacy, ahead])).toBe(0);
     expect(scoreSheetIssue('7-wonders-duel', [supremacy, supremacy])?.key).toContain('invalid');
     expect(validScoreSheetScore('7-wonders-duel', duel(0, 0, 0, 0, 0, 0, 3, 0, 0))).toBeFalse();
+  });
+
+  it('keeps Agricola houses to one material and breaks ties with building resources', () => {
+    const farm = (clay: number, stone: number, left: number) => computed('agricola', [2, 1, 1, 1, 1, 1, 1, 0, 0, clay, stone, 2, 0, 0, left]);
+    expect(validScoreSheetScore('agricola', farm(2, 1, 0))).toBeFalse();
+    expect(scoreSheetWinner('agricola', [farm(2, 0, 3), farm(0, 1, 5)])).toBe(1);
+  });
+
+  it('breaks Scythe ties in the order of its rulebook', () => {
+    // The same 40 points each time, with one more of a single thing.
+    const player = (change: Partial<Record<number, number>>) =>
+      computed('scythe', [0, 1, 2, 4, 0, 20, 5, 5].map((value, index) => change[index] ?? value));
+    const base = player({});
+    for (const [stronger, weaker] of [[6, 7], [7, 0]]) {
+      expect(scoreSheetWinner('scythe', [player({ [weaker]: 6 }), player({ [stronger]: 6 })])).toBe(1);
+    }
+    expect(scoreSheetWinner('scythe', [base, player({})])).toBeNull();
   });
 
   it('allows at most three Targi rows', () => {

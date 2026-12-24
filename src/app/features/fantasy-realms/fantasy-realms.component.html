@@ -1,0 +1,70 @@
+<app-score-pad slug="fantasy-realms" [rulesUrl]="definition.rulesUrl" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
+  [savedPlayers]="savedPlayers()" [counts]="counts" [totals]="totals" [result]="result()" [error]="error()" [saving]="saving()"
+  [canSave]="!issue" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  <section board class="hands">
+    <div class="tabs" role="group" [attr.aria-label]="'Hands' | translate">
+      @for (name of activeNames; track $index) {
+        <button type="button" [attr.aria-pressed]="player() === $index" (click)="player.set($index)">
+          <span>{{ name }}</span><small>{{ '{{count}} cards' | translate:{ count: hands()[$index].cards.length } }}</small>
+        </button>
+      }
+    </div>
+
+    <div class="suits">
+      @for (group of suits; track group.suit) {
+        <fieldset [class]="'suit ' + group.suit.toLowerCase()">
+          <legend>{{ group.suit | translate }}</legend>
+          @for (card of group.cards; track card.id) {
+            <button type="button" [attr.aria-pressed]="hand.cards.includes(card.id)" [disabled]="!canTake(card.id)" (click)="toggle(card.id)">
+              {{ card.name | translate }} <span>{{ card.strength }}</span>
+            </button>
+          }
+        </fieldset>
+      }
+    </div>
+
+    @if (handChoices.length) {
+      <div class="choices">
+        @for (choice of handChoices; track choice.key) {
+          <label>{{ choice.label | translate }}
+            <select [ngModel]="hand[choice.key]" (ngModelChange)="updateChoice(choice.key, $event)">
+              <option [ngValue]="0">{{ 'Nothing' | translate }}</option>
+              @for (card of choice.targets; track card.id) { <option [ngValue]="card.id">{{ card.name | translate }}</option> }
+            </select>
+          </label>
+        }
+        @if (hand.bookCard) {
+          <label>{{ 'New suit' | translate }}
+            <select [ngModel]="hand.bookSuit" (ngModelChange)="updateHand({ bookSuit: $event })">
+              @for (suit of changeSuits; track suit) { <option [ngValue]="$index">{{ suit | translate }}</option> }
+            </select>
+          </label>
+        }
+      </div>
+    }
+
+    @if (hand.cards.length) {
+      <ul class="hand" [attr.aria-label]="'Points of each card' | translate">
+        @for (score of handScores; track score.id) {
+          <li [class.blanked]="score.blanked">
+            <span>{{ score.card.name | translate }}</span>
+            @if (score.blanked) { <small>{{ 'Blanked' | translate }}</small> }
+            @else { <small>{{ score.strength }}@if (score.bonus) { + {{ score.bonus }}}@if (score.penalty) { − {{ score.penalty }}}</small> }
+            <strong>{{ score.strength + score.bonus - score.penalty }}</strong>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <tbody>
+    @for (field of definition.fields; track field.label; let index = $index) {
+      <tr>
+        <th scope="row">{{ field.label | translate }} @if (field.multiplier < 0) { <small>{{ 'Subtracted from the total.' | translate }}</small> }</th>
+        @for (score of scores; track $index) { <td><output>{{ score.values[index] }}</output></td> }
+      </tr>
+    }
+  </tbody>
+  <p note>{{ definition.note | translate }}</p>
+</app-score-pad>

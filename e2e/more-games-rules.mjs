@@ -46,13 +46,18 @@ const sheets = [
   { slug: 'everdell', min: 1, max: 4, best: [[30, 5, 8, 4, 9, 3, 2], 56, 3002], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [30, 5, 8, 100, 9, 3, 2] },
   { slug: '7-wonders', min: 3, max: 7, best: [[9, 2, 8, 10, 12, 4, 6, 9, 8, 3], 216, 8], rest: [[0, 6, 2, 0, 0, 0, 0, 0, 0, 0], -6, 2], broken: [9, 2, 8, 10, 12, 4, 6, 21, 8, 3] },
   { slug: '7-wonders-duel', min: 2, max: 2, best: [[12, 6, 4, 5, 9, 7, 5, 10, 0], 51, 12], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0], 1, 1], broken: [12, 6, 4, 5, 9, 7, 3, 10, 0] },
+  { slug: 'agricola', min: 1, max: 4, best: [[5, 3, 8, 2, 4, 3, 1, 2, 2, 0, 5, 5, 6, 0, 4], 49, 4], rest: [[0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 2, 0, 3, 0], -23, 0], broken: [5, 3, 8, 2, 4, 3, 1, 2, 2, 1, 5, 5, 6, 0, 4] },
+  { slug: 'scythe', min: 1, max: 5, best: [[13, 6, 9, 7, 5, 20, 9, 12], 100, 91213007096], rest: [[6, 1, 2, 3, 0, 4, 1, 0], 12, 10006003021], broken: [19, 6, 9, 7, 5, 20, 9, 12] },
+  { slug: 'cascadia', min: 1, max: 4, inputs: 46, best: [[27, 13, 25, 26, 5, 8, 7, 6, 5, 4, 15, 3], 144, 3], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 0], broken: [27, 13, 25, 26, 5, 8, 7, 6, 5, 4, 16, 3] },
+  { slug: 'sushi-go', min: 2, max: 5, inputs: 30, required: true, best: [[20, 18, 25, 4, 6], 69, 4], rest: [[1, 0, 0, 0, -6], -5, 0], broken: [20, 18, 25, 4, -4] },
+  { slug: 'fantasy-realms', min: 2, max: 6, inputs: 13, required: true, best: [[80, 150, 8], 222, 0], rest: [[20, 0, 60], -40, 0], broken: [80, 150, 1000] },
 ];
 
 function sheetRecord(sheet, count, saved) {
   const entries = Array.from({ length: count }, (_, i) => i === 0 ? sheet.best : sheet.rest);
   const { playerNames, playerIds } = people(count, saved);
   return {
-    scores: entries.map(([values, , tieBreak]) => ({ values, tieBreak })),
+    scores: entries.map(([values, , tieBreak]) => ({ values, tieBreak, ...(sheet.inputs ? { inputs: Array.from({ length: sheet.inputs }, (_, i) => i % 23) } : {}) })),
     record: {
       ownerUid: 'owner', gameSlug: sheet.slug, playerNames, playerIds,
       totals: entries.map(([, total]) => total), tieBreaks: entries.map(([, , tieBreak]) => tieBreak),
@@ -94,6 +99,15 @@ try {
         await denied(save({ ...record, tieBreaks: record.tieBreaks.map((tie) => tie + 1) },
           scores.map((score) => ({ ...score, tieBreak: score.tieBreak + 1 }))), `${label}: wrong tie-break`);
         await denied(save(record, scores.map((score, i) => i === 0 ? { ...score, values: sheet.broken } : score)), `${label}: invalid values`);
+        if (sheet.inputs) {
+          const inputs = (change) => scores.map((score, i) => i === 0 ? { ...score, inputs: change(score.inputs) } : score);
+          const without = scores.map(({ values, tieBreak }) => ({ values, tieBreak }));
+          await (sheet.required ? denied(save(record, without), `${label}: no inputs`) : save(record, without));
+          await denied(save(record, inputs((list) => list.slice(1))), `${label}: short inputs`);
+          await denied(save(record, inputs((list) => [-1, ...list.slice(1)])), `${label}: negative input`);
+        } else {
+          await denied(save(record, scores.map((score) => ({ ...score, inputs: [1] }))), `${label}: unexpected inputs`);
+        }
         const last = count - 1;
         const change = (list) => list.map((value, i) => i === last ? value - 1 : value);
         await denied(save({ ...record, totals: change(record.totals) }, scores, record.totals), `${label}: last total differs from its score`);
@@ -211,6 +225,36 @@ try {
     const { playerNames, playerIds } = people(count, false);
     await denied(addDoc(games, { ownerUid: 'owner', gameSlug: 'flip-7', playerNames, playerIds, totals: playerNames.map((_, i) => 210 - i),
       roundScores: playerNames.map(() => 1), roundEnders: [], winnerIndex: 0, winnerName: 'Player 1', winnerPlayerId: null, ...times() }), `flip-7: ${count} players`);
+  }
+  for (const [slug, min, max] of [['skull-king', 2, 8], ['wizard', 3, 6]]) {
+    for (let count = min - 1; count <= max + 1; count++) {
+      for (const saved of [false, true]) {
+        const wizard = slug === 'wizard';
+        const { playerNames, playerIds } = people(count, saved);
+        const size = wizard ? 60 : 10 * count;
+        const fill = (value) => Array(size).fill(value);
+        const record = {
+          ownerUid: 'owner', gameSlug: slug, playerNames, playerIds, totals: playerNames.map((_, i) => 1200 - i),
+          roundScores: fill(-120), roundEnders: [], roundBids: fill(10), roundTricks: fill(wizard ? 20 : 9), roundBonuses: fill(wizard ? 0 : -20),
+          winnerIndex: 0, winnerName: playerNames[0], winnerPlayerId: playerIds[0], ...times(),
+        };
+        const label = `${slug}, ${count} players, ${saved ? 'saved' : 'temporary'}`;
+        if (count < min || count > max) {
+          await denied(addDoc(games, record), label);
+          continue;
+        }
+        await addDoc(games, record).catch((error) => assert.fail(`${label}: ${error.message}`));
+        await addDoc(games, { ...record, totals: playerNames.map(() => 5), winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null });
+        const { roundBids, ...missing } = record;
+        await denied(addDoc(games, missing), `${label}: no bids`);
+        const invalid = {
+          unfinished: { roundScores: fill(0).slice(count), roundBids: roundBids.slice(count), roundTricks: fill(1).slice(count), roundBonuses: fill(0).slice(count) },
+          bid: { roundBids: fill(21) }, tricks: { roundTricks: fill(-1) }, bonus: { roundBonuses: fill(wizard ? 10 : 15) }, ender: { roundEnders: [0] },
+          winner: { winnerIndex: 1, winnerName: playerNames[1], winnerPlayerId: playerIds[1] },
+        };
+        for (const [reason, change] of Object.entries(invalid)) await denied(addDoc(games, { ...record, ...change }), `${label}: ${reason}`);
+      }
+    }
   }
   console.log('Rules passed for every new game, player count and player format.');
 } finally {
