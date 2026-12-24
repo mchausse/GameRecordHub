@@ -31,7 +31,8 @@ import { TranslatePipe } from './translate.pipe';
 export class LocaleSelectComponent {
   readonly i18n = inject(I18nService);
 
-  selectLocale(event: Event): void {
-    this.i18n.setLocale((event.target as HTMLSelectElement).value);
+  async selectLocale(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    if (!await this.i18n.setLocale(select.value)) select.value = this.i18n.locale();
   }
 }

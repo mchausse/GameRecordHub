@@ -53,9 +53,9 @@ describe('SeoService', () => {
     });
   }
 
-  it('updates titles and descriptions when the language changes', () => {
+  it('updates titles and descriptions when the language changes', async () => {
     navigate('/games/lost-cities');
-    TestBed.inject(I18nService).setLocale('fr-CA');
+    await TestBed.inject(I18nService).setLocale('fr-CA');
     TestBed.flushEffects();
     expect(page.title).toBe('Calculateur de score Lost Cities | GameRecordHub');
     expect(page.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain('expéditions');
