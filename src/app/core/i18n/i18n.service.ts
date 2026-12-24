@@ -1,8 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { DE } from './translations/de';
 import { ENGLISH } from './translations/en';
-import { ES } from './translations/es';
-import { FR } from './translations/fr';
 import { TranslationDictionary, TranslationKey } from './translations/types';
 
 export type SupportedLocale = 'en-CA' | 'en-US' | 'en-GB' | 'fr-CA' | 'fr-FR' | 'es' | 'de';
@@ -17,31 +14,41 @@ export const LOCALE_OPTIONS: ReadonlyArray<{ value: SupportedLocale; label: stri
   { value: 'de', label: 'Deutsch' },
 ];
 
-const TRANSLATIONS: Record<SupportedLocale, TranslationDictionary> = {
-  'en-CA': ENGLISH,
-  'en-US': ENGLISH,
-  'en-GB': ENGLISH,
-  'fr-CA': FR,
-  'fr-FR': FR,
-  es: ES,
-  de: DE,
-};
-
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   readonly locale = signal<SupportedLocale>(this.initialLocale());
   readonly options = LOCALE_OPTIONS;
+  /** Every language but English is downloaded when it is first used, to keep the startup bundle small. */
+  readonly loaders: Record<string, () => Promise<TranslationDictionary>> = {
+    fr: () => import('./translations/fr').then(({ FR }) => FR),
+    es: () => import('./translations/es').then(({ ES }) => ES),
+    de: () => import('./translations/de').then(({ DE }) => DE),
+  };
+  private readonly dictionaries = new Map<string, TranslationDictionary>([['en', ENGLISH]]);
+  private requested = this.locale();
 
-  setLocale(locale: string): void {
+  /** Loads the saved language before the app starts. The app starts in English when that fails. */
+  async loadInitialLocale(): Promise<void> {
+    await this.load(this.locale());
+  }
+
+  /** Switches once the language is loaded. Returns false, and keeps the current one, when that fails. */
+  async setLocale(locale: string): Promise<boolean> {
     const normalized = this.normalizeLocale(locale);
+    this.requested = normalized;
+    const loaded = await this.load(normalized);
+    // Another language was chosen in the meantime.
+    if (this.requested !== normalized) return true;
+    if (!loaded) return false;
     this.locale.set(normalized);
     localStorage.setItem('game-record-hub-locale', normalized);
     document.documentElement.lang = normalized;
+    return true;
   }
 
   translate(key: string, params: Record<string, string | number> = {}): string {
-    const dictionary = TRANSLATIONS[this.locale()];
-    let value = dictionary[key as TranslationKey] ?? ENGLISH[key as TranslationKey] ?? key;
+    const dictionary = this.dictionaries.get(this.language(this.locale()));
+    let value = dictionary?.[key as TranslationKey] ?? ENGLISH[key as TranslationKey] ?? key;
     for (const [name, replacement] of Object.entries(params)) {
       value = value.replaceAll(`{{${name}}}`, String(replacement));
     }
@@ -57,6 +64,22 @@ export class I18nService {
 
   formatDate(value: Date): string {
     return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium' }).format(value);
+  }
+
+  private language(locale: SupportedLocale): string {
+    return locale.slice(0, 2);
+  }
+
+  private async load(locale: SupportedLocale): Promise<boolean> {
+    const language = this.language(locale);
+    if (this.dictionaries.has(language)) return true;
+    try {
+      this.dictionaries.set(language, await this.loaders[language]());
+      return true;
+    } catch (error) {
+      console.error('Unable to load this language.', error);
+      return false;
+    }
   }
 
   private initialLocale(): SupportedLocale {

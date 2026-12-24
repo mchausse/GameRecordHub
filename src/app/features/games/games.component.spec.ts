@@ -233,7 +233,7 @@ describe('GamesComponent', () => {
   ]) {
     it(`renders the page in ${locale}`, async () => {
       await create();
-      TestBed.inject(I18nService).setLocale(locale);
+      await TestBed.inject(I18nService).setLocale(locale);
       fixture.detectChanges();
       expect(element.querySelector('h1')?.textContent).toBe(heading);
     });

@@ -87,7 +87,7 @@ describe('AppComponent', () => {
     expect(footer.innerHTML).not.toMatch(/mailto:|@/);
   });
 
-  it('translates footer notices when the language changes', () => {
+  it('translates footer notices when the language changes', async () => {
     const i18n = TestBed.inject(I18nService);
     const originalLocale = i18n.locale();
     const originalStorage = localStorage.getItem('game-record-hub-locale');
@@ -98,12 +98,12 @@ describe('AppComponent', () => {
         ['es', 'Enviar comentarios'],
         ['de', 'Feedback senden'],
       ]) {
-        i18n.setLocale(locale);
+        await i18n.setLocale(locale);
         fixture.detectChanges();
         expect((fixture.nativeElement as HTMLElement).querySelector('footer')?.textContent).toContain(heading);
       }
     } finally {
-      i18n.setLocale(originalLocale);
+      await i18n.setLocale(originalLocale);
       if (originalStorage === null) localStorage.removeItem('game-record-hub-locale');
       else localStorage.setItem('game-record-hub-locale', originalStorage);
     }
