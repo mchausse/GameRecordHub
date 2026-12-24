@@ -57,6 +57,7 @@ export class PlayersComponent implements OnInit {
   }
 
   async createPlayer(): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
     try {

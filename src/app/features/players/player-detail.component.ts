@@ -64,7 +64,8 @@ export class PlayerDetailComponent implements OnInit {
 
   async renamePlayer(): Promise<void> {
     const player = this.player();
-    if (!player) return;
+    if (!player || this.saving()) return;
+    if (this.draftName.trim() === player.name) return;
     this.saving.set(true);
     this.error.set(null);
     try {

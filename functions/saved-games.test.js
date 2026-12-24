@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Timestamp } = require('firebase-admin/firestore');
-const { savedGamesReport } = require('./saved-games');
+const { savedGamesReport, keepFor } = require('./saved-games');
 
 const game = (path, gameSlug, completedAt) => ({
   ref: { path },
@@ -53,4 +53,15 @@ test('returns an empty report and rejects malformed records or read failures', a
   await assert.rejects(savedGamesReport(db([{ ref: { path: 'users/a/games/1' }, data: () => ({}) }])), /invalid reporting fields/);
   async function* failingStream() { throw new Error('read failed'); }
   await assert.rejects(savedGamesReport(db(failingStream())), /read failed/);
+});
+
+test('keeps a report for a while, shares one that is loading, and never keeps a failure', async () => {
+  let calls = 0;
+  let fail = true;
+  const report = keepFor(1000, async () => { calls++; if (fail) throw new Error('down'); return calls; });
+  await assert.rejects(report(0), /down/);
+  fail = false;
+  assert.deepEqual(await Promise.all([report(1), report(2)]), [2, 2]);
+  assert.equal(await report(1000), 2);
+  assert.equal(await report(1001), 3);
 });

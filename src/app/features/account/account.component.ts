@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AccountService } from './account.service';
-import { DataExportService, fileApi } from './data-export.service';
+import { DataExportService, EXPORT_LIMIT, fileApi } from './data-export.service';
 
 const EXPORT_REUSE = 300_000;
 
@@ -70,6 +70,7 @@ export class AccountComponent {
       console.error('Unable to export the saved data.', error);
       const exhausted = (error as { code?: string } | null)?.code === 'resource-exhausted';
       this.exportError.set(exhausted ? 'The database has reached its limit for now. Please try again tomorrow.'
+        : error instanceof Error && error.message === EXPORT_LIMIT ? EXPORT_LIMIT
         : 'Unable to prepare your data. Check your connection and try again.');
     } finally {
       this.exporting.set(false);

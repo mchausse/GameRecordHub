@@ -9,7 +9,7 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport } = require('./reports');
-const { savedGamesReport } = require('./saved-games');
+const { savedGamesReport, keepFor } = require('./saved-games');
 const { deleteAccountData } = require('./account');
 const { parseFeedback, feedbackEmail, createLimiter } = require('./feedback');
 
@@ -40,10 +40,12 @@ function adminProperty(request) {
   return `properties/${id}`;
 }
 
+const recentSavedGamesReport = keepFor(600_000, () => savedGamesReport(firestoreAdmin.getFirestore()));
+
 async function savedGamesReportHandler(request) {
   requireAdmin(request);
   try {
-    return await savedGamesReport(firestoreAdmin.getFirestore());
+    return await recentSavedGamesReport();
   } catch (error) {
     logger.error('Saved games report failed', error);
     throw new HttpsError('unavailable', 'Unable to load saved games report.');

@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { firebaseAuthApi } from '../../core/firebase/firebase';
 import { AccountComponent } from './account.component';
 import { accountApi, AccountService } from './account.service';
-import { DataExportService, fileApi } from './data-export.service';
+import { EXPORT_LIMIT, DataExportService, fileApi } from './data-export.service';
 
 describe('AccountComponent', () => {
   const user = signal<{ uid: string; email: string | null; displayName: string | null } | null>(null);
@@ -122,6 +122,9 @@ describe('AccountComponent', () => {
     collect.and.rejectWith({ code: 'resource-exhausted' });
     await press('Download my data');
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('reached its limit');
+    collect.and.rejectWith(new Error(EXPORT_LIMIT));
+    await press('Download my data');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('3 times per hour');
   });
 
   it('does not delete the account while it is being exported', async () => {

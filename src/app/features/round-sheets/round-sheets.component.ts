@@ -205,6 +205,7 @@ export class RoundSheetsComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const rounds = this.validRounds;
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());

@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 
 import { auth, firebaseAuthApi, firebaseFirestoreApi, firestore } from '../firebase/firebase';
+import { gameStore } from '../games/game-store';
 import { I18nService } from '../i18n/i18n.service';
 
 @Injectable({ providedIn: 'root' })
@@ -26,6 +27,7 @@ export class AuthService {
   readonly error = this._error.asReadonly();
   readonly ready = new Promise<void>((resolve) => {
     firebaseAuthApi.onAuthStateChanged(auth, (user) => {
+      gameStore.keepOnly(user?.uid ?? null);
       this._user.set(user);
       this._initialized.set(true);
       resolve();
@@ -35,6 +37,7 @@ export class AuthService {
   constructor() {}
 
   async signInWithGoogle(): Promise<void> {
+    if (this._busy()) return;
     this._busy.set(true);
     this._error.set(null);
 
@@ -51,6 +54,7 @@ export class AuthService {
   }
 
   async signInWithQaEmail(email: string, password: string): Promise<void> {
+    if (this._busy()) return;
     this._busy.set(true);
     this._error.set(null);
 
@@ -65,6 +69,7 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    if (this._busy()) return;
     this._busy.set(true);
     this._error.set(null);
 

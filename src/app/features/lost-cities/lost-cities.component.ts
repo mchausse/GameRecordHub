@@ -124,6 +124,7 @@ export class LostCitiesComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const names = this.playerNames().map((name) => name.trim());
     const savedIds = this.playerIds().filter((id): id is string => id !== null);
     if (new Set(savedIds).size !== savedIds.length) {

@@ -38,9 +38,9 @@ export const firebaseAuthApi = {
   signOut,
 };
 // Far above what a person needs in ten minutes, and low enough that a loop costs almost nothing.
-const reads = new RequestGuard({ window: 600_000, requests: 300, documents: 10_000 });
-// Separate, so too many reads never stop someone from saving their game.
-const writes = new RequestGuard({ window: 600_000, requests: 200, documents: 200 });
+const reads = new RequestGuard({ window: 600_000, requests: 300, documents: 10_000, key: 'game-record-hub-reads' });
+// Separate, so too many reads never stop someone from saving their game. A short window, so it recovers quickly.
+const writes = new RequestGuard({ window: 60_000, requests: 20, documents: 20, key: 'game-record-hub-writes' });
 
 export const firebaseFirestoreApi = {
   addDoc: guardedWrite(writes, addDoc),

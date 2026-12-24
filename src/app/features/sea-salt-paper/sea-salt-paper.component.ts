@@ -91,6 +91,7 @@ export class SeaSaltPaperComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const names = this.activeNames.map((name) => name.trim());
     const activePlayerIds = this.playerIds().slice(0, this.playerCount());
     const savedIds = activePlayerIds.filter((id): id is string => id !== null);

@@ -125,6 +125,7 @@ export class CastleComboComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const names = this.activeNames.map((name) => name.trim());
     const activeIds = this.playerIds().slice(0, this.playerCount());
     const savedIds = activeIds.filter((id): id is string => id !== null);
