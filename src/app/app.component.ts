@@ -11,12 +11,14 @@ import { ConsentService } from './core/consent/consent.service';
 import { CookieSettingsComponent } from './core/consent/cookie-settings.component';
 import { LocaleSelectComponent } from './core/i18n/locale-select.component';
 import { TranslatePipe } from './core/i18n/translate.pipe';
+import { UpdateBannerComponent } from './core/updates/update-banner.component';
+import { UpdateService } from './core/updates/update.service';
 import { AccountMenuComponent } from './shared/account-menu/account-menu.component';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
   selector: 'app-root',
-  imports: [AccountMenuComponent, ConsentBannerComponent, CookieSettingsComponent, LocaleSelectComponent, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [AccountMenuComponent, ConsentBannerComponent, CookieSettingsComponent, LocaleSelectComponent, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, UpdateBannerComponent],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.component.scss',
@@ -27,6 +29,7 @@ export class AppComponent {
   readonly auth = inject(AuthService);
   readonly admin = inject(AdminAccessService);
   readonly consent = inject(ConsentService);
+  readonly updates = inject(UpdateService);
   private readonly analytics = inject(AnalyticsService);
   private readonly element = inject(ElementRef<HTMLElement>);
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;

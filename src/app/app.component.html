@@ -33,6 +33,10 @@
 <main [class.app-content]="!isLoginPage()">
   <router-outlet />
 </main>
+<div role="status">
+  <!-- Never over a score sheet: refreshing there would lose the scores being entered. -->
+  @if (updates.available() && !isScoreSheet() && !consent.asking()) { <app-update-banner /> }
+</div>
 <footer class="site-footer" [class.above-nav]="auth.user() && !isScoreSheet()">
   <div class="footer-content">
     <div class="footer-brand">

@@ -225,6 +225,32 @@ One-time setup:
 
 `FEEDBACK_SMTP_PASSWORD` stays in Google Secret Manager and is not needed in GitHub.
 
+## Android app
+
+`android/` is a Trusted Web Activity: a small app that opens https://gamerecordhub.party
+full screen in Chrome. Deploying the site updates the app, so a new Google Play release is
+only needed to change what is in `android/` (icon, name, colors, Android version).
+
+Open the `android` folder in Android Studio to run it, or build from the terminal with
+`JAVA_HOME` set to Java 17 or newer:
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+For a release, raise `versionCode` in `android/app/build.gradle`, then use Build > Generate
+Signed App Bundle in Android Studio. Keep the upload key and its password out of this
+repository, with a backup.
+
+Android hides the browser bar only when `public/.well-known/assetlinks.json` lists the
+SHA-256 fingerprint of the key that signed the app. For Google Play, that is the app signing
+key shown in Play Console, not the upload key. The file is not there yet: add it after the
+first upload.
+
+The site can also be installed from a browser. `public/sw.js` only provides the page shown
+offline; every other page comes from the network. `UpdateService` offers a refresh when a
+newer version was deployed while the app stayed open.
+
 ## Admin analytics setup
 
 The admin console counts completed game records across all users, including
