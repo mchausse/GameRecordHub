@@ -390,3 +390,20 @@ for (const [slug, min, max] of [['skull-king', 2, 8], ['wizard', 3, 6]] as const
     });
   }
 }
+
+test('hearts: gives everyone else 26 points for shooting the moon', async ({ page }) => {
+  await open(page, 'hearts', 4);
+  await cell(page, 1, 'Round 1').fill('26');
+  await expect(total(page, 1)).toHaveText('0');
+  await expect(total(page, 2)).toHaveText('26');
+});
+
+test('tarot: scores a deal for the taker and the defenders', async ({ page }) => {
+  await open(page, 'tarot', 4);
+  await page.getByLabel('Round 1, Taker', { exact: true }).selectOption('Player 1');
+  await page.getByLabel('Round 1, Contract').selectOption('Garde');
+  await page.getByLabel('Round 1, Taker’s bouts').fill('2');
+  await page.getByLabel('Round 1, Taker’s card points').fill('56');
+  await expect(total(page, 1)).toHaveText('240');
+  await expect(total(page, 2)).toHaveText('-80');
+});

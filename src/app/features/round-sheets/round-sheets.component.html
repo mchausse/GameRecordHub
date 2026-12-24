@@ -5,13 +5,35 @@
   <tbody>
     @for (round of rounds(); track $index; let roundIndex = $index) {
       @let label = 'Round {{number}}' | translate:{ number: roundIndex + 1 };
-      @if (definition.bidding) {
+      @if (worksOutScores) {
         @let played = playedRound(roundIndex);
         <tr class="group">
           <th scope="row"><button type="button" class="toggle" [attr.aria-expanded]="openRound() === roundIndex" (click)="openRound.set(roundIndex)">{{ label }}</button></th>
           @for (name of activeNames; track $index) { <td><output>{{ played?.scores?.[$index] ?? '–' }}</output></td> }
         </tr>
-        @if (openRound() === roundIndex) {
+        @if (openRound() === roundIndex && definition.deal) {
+          @for (field of dealFields(roundIndex); track field.index) {
+            <tr class="deal">
+              <th scope="row">{{ field.label | translate }} @if (field.max) { <small>{{ '0 to {{max}}' | translate:{ max: field.max } }}</small> }</th>
+              <td [attr.colspan]="playerCount()">
+                @if (field.max) {
+                  <input appClearOnFocus clearOnlyZero type="number" inputmode="numeric" min="0" [max]="field.max" step="1"
+                    [ngModel]="round.deal?.[field.index]" (ngModelChange)="updateDeal(roundIndex, field.index, $event)"
+                    [attr.aria-label]="label + ', ' + (field.label | translate)">
+                } @else {
+                  <select [ngModel]="round.deal?.[field.index]" (ngModelChange)="updateDeal(roundIndex, field.index, $event)"
+                    [attr.aria-label]="label + ', ' + (field.label | translate)">
+                    @if (field.nobody) {
+                      <option [ngValue]="0" [disabled]="field.index === 0">{{ field.nobody | translate }}</option>
+                      @for (name of activeNames; track $index) { <option [ngValue]="$index + 1">{{ name }}</option> }
+                    }
+                    @for (option of field.options; track option) { <option [ngValue]="$index">{{ option | translate }}</option> }
+                  </select>
+                }
+              </td>
+            </tr>
+          }
+        } @else if (openRound() === roundIndex) {
           @for (row of entryRows; track row.key) {
             <tr>
               <th scope="row">{{ row.label | translate }}</th>
@@ -29,16 +51,27 @@
       <tr>
         <th scope="row">{{ label }}</th>
         @for (name of activeNames; track $index) {
-          @let doubledScore = doubled(roundIndex, $index);
+          @let adjustedScore = adjusted(roundIndex, $index);
           <!-- Phones leave the minus sign out of the numeric keypad, so Skyjo keeps the default one. -->
           <td><input appClearOnFocus clearOnlyZero type="number" [attr.inputmode]="definition.minScore < 0 ? null : 'numeric'"
             [min]="definition.minScore" [max]="definition.maxScore" step="1" [ngModel]="round.scores[$index]"
             (ngModelChange)="updateScore(roundIndex, $index, $event)" [attr.aria-label]="name + ', ' + label">
-            @if (doubledScore !== null) { <small class="doubled">×2 = {{ doubledScore }}</small> }</td>
+            @if (adjustedScore !== null) { <small class="adjusted" [class.good]="adjustedScore > 0 !== definition.lowestWins">{{ definition.ender ? '×2 ' : '' }}= {{ adjustedScore }}</small> }</td>
         }
       </tr>
+      @if (round.phases; as phases) {
+        <tr class="phase">
+          <th scope="row">{{ 'Completed their phase' | translate }}</th>
+          @for (name of activeNames; track $index) {
+            @let phase = phasesBefore(roundIndex, $index) + 1;
+            <td><label class="holder"><input type="checkbox" [ngModel]="phases[$index] === 1" [disabled]="phase > definition.phases! && phases[$index] === 0"
+              (ngModelChange)="updatePhase(roundIndex, $index, $event)" [attr.aria-label]="name + ', ' + label + ', ' + ('Completed their phase' | translate)"></label>
+              <small>{{ phase > definition.phases! ? '✓' : ('Phase {{number}}' | translate:{ number: phase }) }}</small></td>
+          }
+        </tr>
       }
-      @if (definition.lowestWins) {
+      }
+      @if (definition.ender) {
         <tr class="ender">
           <th scope="row">{{ 'Ended the round' | translate }}</th>
           <td [attr.colspan]="playerCount()">
@@ -53,7 +86,7 @@
     }
   </tbody>
   <div after class="round-actions">
-    <button type="button" class="secondary" (click)="addRound()" [disabled]="rounds().length >= maxRounds || (!!definition.bidding && !playedRound(rounds().length - 1))">{{ '+ Add round' | translate }}</button>
+    <button type="button" class="secondary" (click)="addRound()" [disabled]="rounds().length >= maxRounds || (worksOutScores && !playedRound(rounds().length - 1))">{{ '+ Add round' | translate }}</button>
     <button type="button" class="secondary" (click)="removeRound()" [disabled]="rounds().length === 1">{{ 'Remove round' | translate }}</button>
   </div>
   <p note>{{ definition.note | translate }}</p>

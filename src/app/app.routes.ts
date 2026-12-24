@@ -9,8 +9,12 @@ const SCORE_SHEET_GAMES: ScoreSheetSlug[] = [
   'azul', 'clank-catacombs', 'harmonies', 'wingspan', 'targi', 'its-a-wonderful-world', 'hansa-teutonica',
   'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital', 'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova',
   'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel', 'agricola', 'scythe', 'cascadia', 'sushi-go',
+  'splendor', 'splendor-duel', 'kingdomino', 'qwixx', 'yahtzee', 'patchwork', 'forest-shuffle', 'calico', 'point-salad', 'faraway',
+  'great-western-trail', 'lost-ruins-of-arnak', 'brass-birmingham', 'viticulture', 'earth', 'seti',
 ];
-const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo', 'flip-7', 'skull-king', 'wizard'];
+const ROUND_SHEET_GAMES: RoundSheetSlug[] = [
+  'scattergories', 'skyjo', 'flip-7', 'skull-king', 'wizard', '6-nimmt', 'hearts', 'uno', 'rummikub', 'qwirkle', 'phase-10', 'tarot', 'belote',
+];
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],

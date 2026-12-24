@@ -33,10 +33,10 @@
       </select>
     </label>
   }
-  @if (definition.calculator?.tabs) {
-    <div board class="tabs" role="group" [attr.aria-label]="'Rounds' | translate">
+  @if (calculating() && definition.calculator?.tabs) {
+    <div board class="tabs" role="group" [attr.aria-label]="(definition.calculator?.namedTabs ? 'Scoring' : 'Rounds') | translate">
       @for (field of definition.calculator?.fields; track field) {
-        <button type="button" [attr.aria-pressed]="tab() === $index" (click)="tab.set($index)">{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</button>
+        <button type="button" [attr.aria-pressed]="tab() === $index" (click)="tab.set($index)">{{ definition.calculator?.namedTabs ? (definition.fields[field].label | translate) : ('Round {{number}}' | translate:{ number: $index + 1 }) }}</button>
       }
     </div>
   }
@@ -63,7 +63,7 @@
       } @else if (!field.tieOnly || playerCount() > 1) {
         <tr>
           <th scope="row">{{ field.label | translate }}
-            @if (field.tieOnly) { <small>{{ 'Used to break tied scores.' | translate }}</small> }
+            @if (field.tieOnly) { <small>{{ 'Used to break tied scores.' | translate }}@if (field.hint) { {{ field.hint | translate }}}</small> }
             @else if (field.hint) { <small>{{ field.hint | translate }}</small> }
             @else if (field.multiplier !== 1) { <small>× {{ field.multiplier < 0 ? '−' + -field.multiplier : field.multiplier }}</small> }</th>
           @for (name of activeNames; track $index) {
@@ -75,7 +75,7 @@
                 <label class="holder"><input type="checkbox" [ngModel]="scores()[$index].values[index] === 1"
                   (ngModelChange)="updateValue($index, index, $event ? 1 : 0)" [attr.aria-label]="name + ', ' + (field.label | translate)"></label>
               } @else {
-                <input appClearOnFocus [clearOnlyZero]="clearOnlyZero" type="number" inputmode="numeric" [min]="minimum($index, index)" [max]="field.max" step="1"
+                <input appClearOnFocus [clearOnlyZero]="clearOnlyZero" type="number" [attr.inputmode]="(field.min ?? 0) < 0 ? null : 'numeric'" [min]="minimum($index, index)" [max]="field.max" step="1"
                   [ngModel]="scores()[$index].values[index]" (ngModelChange)="updateValue($index, index, $event)"
                   [attr.aria-label]="name + ', ' + (field.label | translate)">
               }

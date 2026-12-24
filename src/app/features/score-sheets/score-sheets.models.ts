@@ -1,17 +1,19 @@
 import { FANTASY_REALMS_CALCULATOR } from '../fantasy-realms/fantasy-realms.models';
-import { CASCADIA_CALCULATOR, HARMONIES_CALCULATOR, SUSHI_GO_CALCULATOR, SheetCalculator, habitatBonus, puddingPoints } from './sheet-calculators';
+import { CASCADIA_CALCULATOR, FOREST_SHUFFLE_CALCULATOR, HARMONIES_CALCULATOR, KINGDOMINO_CALCULATOR, SUSHI_GO_CALCULATOR, SheetCalculator, habitatBonus, puddingPoints } from './sheet-calculators';
 
 export type ScoreSheetSlug = 'azul' | 'harmonies' | 'wingspan' | 'clank-catacombs'
   | 'targi' | 'its-a-wonderful-world' | 'hansa-teutonica' | 'zenith' | 'catan-duel' | 'catan' | 'mlem' | 'dice-hospital'
   | 'ticket-to-ride' | 'carcassonne' | 'terraforming-mars' | 'ark-nova' | 'dune-imperium-uprising' | 'everdell'
-  | '7-wonders' | '7-wonders-duel' | 'agricola' | 'scythe' | 'cascadia' | 'sushi-go' | 'fantasy-realms';
+  | '7-wonders' | '7-wonders-duel' | 'agricola' | 'scythe' | 'cascadia' | 'sushi-go' | 'fantasy-realms'
+  | 'splendor' | 'splendor-duel' | 'kingdomino' | 'qwixx' | 'yahtzee' | 'patchwork' | 'forest-shuffle' | 'calico' | 'point-salad' | 'faraway'
+  | 'great-western-trail' | 'lost-ruins-of-arnak' | 'brass-birmingham' | 'viticulture' | 'earth' | 'seti';
 export type ClankOutcome = 'escaped' | 'rescued' | 'lost';
 
 export interface ScoreSheetField {
   label: string;
   max: number;
   multiplier: number;
-  /** Zero unless the game always starts with some, or the points can be negative. */
+  /** Zero unless the game always starts with some, or the points can be negative. Entries start at 0 or above. */
   min?: number;
   /** Points for each value when they are not proportional. Higher values earn the last entry. */
   points?: readonly number[];
@@ -70,6 +72,20 @@ function sciencePoints(symbols: readonly number[]): number {
 /** Scythe: points per star, territory and pair of resources, for each level of popularity. */
 function scythePoints(popularity: number): readonly [number, number, number] {
   return popularity >= 13 ? [5, 4, 3] : popularity >= 7 ? [4, 3, 2] : [3, 2, 1];
+}
+
+/** Qwixx: the points for each number of crosses in a row. */
+const QWIXX_ROW = Array.from({ length: 13 }, (_, crosses) => crosses * (crosses + 1) / 2);
+const QWIXX_HINT = '1, 3, 6, 10, 15… for 1, 2, 3, 4, 5… crosses, with the lock';
+
+/** Yahtzee: 35 points for 63 or more in the upper section. */
+function yahtzeeBonus(values: readonly number[]): number {
+  return values.slice(0, 6).reduce((sum, value) => sum + value, 0) >= 63 ? 35 : 0;
+}
+
+/** Joins tie-break values from the most to the least important, each below the size that follows it. */
+function rankTies(first: number, ...rest: ReadonlyArray<readonly [value: number, size: number]>): number {
+  return rest.reduce((rank, [value, size]) => rank * size + value, first);
 }
 
 const HANSA_MARKERS = [0, 1, 3, 3, 6, 6, 10, 10, 15, 15, 21];
@@ -463,11 +479,248 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
     calculator: FANTASY_REALMS_CALCULATOR,
     tieBreak: () => 0,
   },
+  splendor: {
+    name: 'Splendor', minPlayers: 2, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/splendor/rulebook',
+    fields: [
+      { label: 'Development card points', max: 99, multiplier: 1 },
+      { label: 'Nobles', max: 5, multiplier: 3 },
+      { label: 'Development cards purchased', max: 90, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Once a player has 15 points, finish the round. Tied scores are decided by the fewest development cards.',
+    tieBreak: (values) => 90 - values[2],
+    target: 15,
+  },
+  'splendor-duel': {
+    name: 'Splendor Duel', minPlayers: 2, maxPlayers: 2,
+    rulesUrl: 'https://rulespal.com/splendor-duel/rulebook',
+    fields: [
+      { label: 'Prestige points', max: 99, multiplier: 1, hint: '20 or more win.' },
+      { label: 'Crowns', max: 99, multiplier: 0, hint: '10 or more win.' },
+      { label: 'Most points in one color', max: 99, multiplier: 0, hint: '10 or more win.' },
+    ],
+    note: 'The first player with 20 prestige points, 10 crowns or 10 points on cards of one color wins, so the winner can have fewer points.',
+    valid: (values) => values[2] <= values[0],
+    tieBreak: (values) => Number(values[0] >= 20 || values[1] >= 10 || values[2] >= 10),
+    suddenVictory: true,
+  },
+  kingdomino: {
+    name: 'Kingdomino', minPlayers: 2, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/kingdomino/rulebook',
+    fields: [
+      { label: 'Wheat field points', max: 999, multiplier: 1 },
+      { label: 'Forest points', max: 999, multiplier: 1 },
+      { label: 'Lake points', max: 999, multiplier: 1 },
+      { label: 'Grassland points', max: 999, multiplier: 1 },
+      { label: 'Swamp points', max: 999, multiplier: 1 },
+      { label: 'Mine points', max: 999, multiplier: 1 },
+      { label: 'Middle Kingdom and Harmony', max: 15, multiplier: 1, hint: 'If you play with them: 10 and 5' },
+      { label: 'Squares in the largest property', max: 48, multiplier: 0, tieOnly: true },
+      { label: 'Crowns in the kingdom', max: 99, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Each property scores its squares multiplied by its crowns. Tied scores are decided by the largest property, with or without crowns, then by crowns.',
+    valid: (values) => [0, 5, 10, 15].includes(values[6]),
+    calculator: KINGDOMINO_CALCULATOR,
+    tieBreak: (values) => values[7] * 100 + values[8],
+  },
+  qwixx: {
+    name: 'Qwixx', minPlayers: 2, maxPlayers: 5,
+    rulesUrl: 'https://rulespal.com/qwixx/rulebook',
+    fields: [
+      ...['Red crosses', 'Yellow crosses', 'Green crosses', 'Blue crosses'].map((label) => ({
+        label, max: 12, multiplier: 1, points: QWIXX_ROW, hint: QWIXX_HINT })),
+      { label: 'Misthrows', max: 4, multiplier: -5 },
+    ],
+    note: 'Count the lock as a cross if you closed the row. Tied players share the victory.',
+    tieBreak: () => 0,
+  },
+  yahtzee: {
+    name: 'Yahtzee', minPlayers: 1, maxPlayers: 6,
+    rulesUrl: 'https://rulespal.com/yahtzee/rulebook',
+    fields: [
+      ...['Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes'].map((label, index) => ({
+        label, max: 5 * (index + 1), multiplier: 1, hint: 'Total of these dice' })),
+      { label: 'Upper section bonus', max: 35, multiplier: 1, computed: true, hint: '35 with 63 or more' },
+      { label: 'Three of a kind', max: 30, multiplier: 1, hint: 'Total of all dice' },
+      { label: 'Four of a kind', max: 30, multiplier: 1, hint: 'Total of all dice' },
+      { label: 'Full house', max: 1, multiplier: 25, shared: true },
+      { label: 'Small straight', max: 1, multiplier: 30, shared: true },
+      { label: 'Large straight', max: 1, multiplier: 40, shared: true },
+      { label: 'Yahtzee', max: 1, multiplier: 50, shared: true },
+      { label: 'Extra Yahtzees', max: 12, multiplier: 100 },
+      { label: 'Chance', max: 30, multiplier: 1, hint: 'Total of all dice' },
+    ],
+    note: 'Leave a crossed-out box at 0. Extra Yahtzees only score if your Yahtzee box is worth 50. Tied players share the victory.',
+    valid: (values) => values.slice(0, 6).every((value, index) => value % (index + 1) === 0)
+      && [7, 8, 14].every((index) => values[index] === 0 || values[index] >= 5) && (values[13] === 0 || values[12] === 1),
+    shared: (values) => values.map((entry) => [yahtzeeBonus(entry)]),
+    tieBreak: () => 0,
+  },
+  patchwork: {
+    name: 'Patchwork', minPlayers: 2, maxPlayers: 2,
+    rulesUrl: 'https://rulespal.com/patchwork/rulebook',
+    fields: [
+      { label: 'Buttons left', max: 999, multiplier: 1 },
+      { label: 'Special 7×7 tile', max: 1, multiplier: 7, unique: true },
+      { label: 'Empty spaces on the quilt', max: 81, multiplier: -2 },
+      { label: 'Finished first', max: 1, multiplier: 0, unique: true, tieOnly: true },
+    ],
+    note: 'Totals can be negative. Tied scores are decided by who reached the last space of the time board first.',
+    tieBreak: (values) => values[3],
+  },
+  'forest-shuffle': {
+    name: 'Forest Shuffle', minPlayers: 2, maxPlayers: 5,
+    rulesUrl: 'https://rulespal.com/forest-shuffle/appendix',
+    fields: [
+      { label: 'Trees', max: 999, multiplier: 1 },
+      { label: 'Above the trees', max: 999, multiplier: 1 },
+      { label: 'Below the trees', max: 999, multiplier: 1 },
+      { label: 'Beside the trees', max: 999, multiplier: 1 },
+      { label: 'Cards in the cave', max: 199, multiplier: 1 },
+    ],
+    note: 'For the base game, without expansions. Mushrooms, Moles, Brown Bears and Raccoons score nothing themselves. The symbols are printed on the cards. Tied players share the victory.',
+    calculator: FOREST_SHUFFLE_CALCULATOR,
+    tieBreak: () => 0,
+  },
+  calico: {
+    name: 'Calico', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/calico/rulebook',
+    fields: [
+      { label: 'Design goal points', max: 99, multiplier: 1 },
+      { label: 'Cats worth 3 points', max: 22, multiplier: 3 },
+      { label: 'Cats worth 5 points', max: 22, multiplier: 5 },
+      { label: 'Cats worth 7 points', max: 22, multiplier: 7 },
+      { label: 'Cats worth 9 points', max: 22, multiplier: 9 },
+      { label: 'Cats worth 11 points', max: 22, multiplier: 11 },
+      { label: 'Buttons', max: 22, multiplier: 3, hint: '× 3, with the rainbow button' },
+    ],
+    note: 'Each design goal tile scores its higher value if you completed it with colors and patterns. Tied scores are decided by the most cats, then by the most buttons.',
+    tieBreak: (values) => values.slice(1, 6).reduce((sum, value) => sum + value, 0) * 100 + values[6],
+  },
+  'point-salad': {
+    name: 'Point Salad', minPlayers: 2, maxPlayers: 6,
+    rulesUrl: 'https://rulespal.com/point-salad/rulebook',
+    fields: [
+      { label: 'Points per vegetable', min: -199, max: 999, multiplier: 1, hint: 'Can be negative.' },
+      { label: 'Vegetable set points', max: 999, multiplier: 1 },
+      { label: 'Other point cards', max: 999, multiplier: 1, hint: 'Most, fewest, even, odd and others' },
+      { label: 'Place in turn order', min: 1, max: 6, multiplier: 0, tieOnly: true, hint: '1 for the first player' },
+    ],
+    note: 'Every point card uses all of your vegetables. Tied scores are decided by who played later in turn order.',
+    tieBreak: (values) => values[3],
+  },
+  faraway: {
+    name: 'Faraway', minPlayers: 2, maxPlayers: 6,
+    rulesUrl: 'https://rulespal.com/faraway/rulebook',
+    fields: [
+      ...['Region 8, played last', 'Region 7', 'Region 6', 'Region 5', 'Region 4', 'Region 3', 'Region 2', 'Region 1, played first']
+        .map((label) => ({ label, max: 99, multiplier: 1 })),
+      { label: 'Sanctuary points', max: 999, multiplier: 1 },
+      { label: 'Lowest exploration duration', max: 99, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Turn your regions face down, then reveal and score them from the last one played to the first. Each one counts the regions revealed so far and all of your sanctuaries. Tied scores are decided by the lowest exploration duration.',
+    tieBreak: (values) => 99 - values[9],
+  },
+  'great-western-trail': {
+    name: 'Great Western Trail', minPlayers: 2, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/great-western-trail/rulebook',
+    fields: [
+      { label: 'Dollars left', max: 999, multiplier: 1, hint: '1 point per 5 dollars' },
+      { label: 'Private building points', max: 99, multiplier: 1 },
+      { label: 'City points', min: -99, max: 99, multiplier: 1, hint: 'Can be negative.' },
+      { label: 'Train station points', max: 99, multiplier: 1 },
+      { label: 'Hazard tile points', max: 99, multiplier: 1 },
+      { label: 'Cattle card points', max: 199, multiplier: 1 },
+      { label: 'Objective card points', min: -99, max: 99, multiplier: 1, hint: 'Can be negative.' },
+      { label: 'Station master points', max: 99, multiplier: 1 },
+      { label: 'Workers on the 5th and 6th spaces', max: 6, multiplier: 4 },
+      { label: 'Cleared the 3-point disc space', max: 1, multiplier: 3, shared: true },
+      { label: 'Job market token', max: 1, multiplier: 2, unique: true },
+    ],
+    note: 'Follows the 11 categories of the score pad. Objective cards you did not fulfill lose their negative points. Tied players share the victory.',
+    total: (values) => Math.floor(values[0] / 5) + values.slice(1, 8).reduce((sum, value) => sum + value, 0) + 4 * values[8] + 3 * values[9] + 2 * values[10],
+    tieBreak: () => 0,
+  },
+  'lost-ruins-of-arnak': {
+    name: 'Lost Ruins of Arnak', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/lost-ruins-of-arnak/rulebook',
+    fields: [
+      { label: 'Research points', max: 99, multiplier: 1 },
+      { label: 'Temple tile points', max: 199, multiplier: 1 },
+      { label: 'Idols', max: 99, multiplier: 3 },
+      { label: 'Empty idol slot points', max: 99, multiplier: 1 },
+      { label: 'Guardians overcome', max: 99, multiplier: 5 },
+      { label: 'Item and artifact points', max: 199, multiplier: 1 },
+      { label: 'Fear cards', max: 99, multiplier: -1 },
+      { label: 'Fear tiles', max: 99, multiplier: -2 },
+      { label: 'Arrival at the Lost Temple', max: 4, multiplier: 0, tieOnly: true, hint: '1 for the first player, 0 if not reached' },
+    ],
+    note: 'Research points include both tokens. Tied scores are decided by who reached the Lost Temple first, then by research points. Solo scores do not include the rival.',
+    tieBreak: (values) => (values[8] ? 5 - values[8] : 0) * 1000 + values[0],
+  },
+  'brass-birmingham': {
+    name: 'Brass: Birmingham', minPlayers: 2, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/brass-birmingham/rulebook',
+    fields: [
+      { label: 'Canal Era links', max: 999, multiplier: 1 },
+      { label: 'Canal Era industries', max: 999, multiplier: 1 },
+      { label: 'Rail Era links', max: 999, multiplier: 1 },
+      { label: 'Rail Era industries', max: 999, multiplier: 1 },
+      { label: 'Other points', min: -99, max: 99, multiplier: 1, hint: 'Merchant bonuses, minus points lost' },
+      { label: 'Income level', min: -10, max: 30, multiplier: 0, tieOnly: true },
+      { label: 'Money left', max: 999, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Enter the points of each era, or only the final total in one line. Tied scores are decided by the highest income level, then by money left.',
+    tieBreak: (values) => rankTies(values[5] + 10, [values[6], 1000]),
+  },
+  viticulture: {
+    name: 'Viticulture', minPlayers: 1, maxPlayers: 6,
+    rulesUrl: 'https://rulespal.com/viticulture/rulebook',
+    fields: [
+      { label: 'Victory points', min: -5, max: 99, multiplier: 1 },
+      { label: 'Lira left', max: 999, multiplier: 0, tieOnly: true },
+      { label: 'Total value of wine in the cellar', max: 999, multiplier: 0, tieOnly: true },
+      { label: 'Total value of grapes on the crush pad', max: 999, multiplier: 0, tieOnly: true },
+    ],
+    note: 'The game ends after the year in which a player reaches 20 points. Tied scores are decided by lira, then by the value of wine and of grapes. Solo scores do not include the Automa.',
+    tieBreak: (values) => rankTies(values[1], [values[2], 1000], [values[3], 1000]),
+  },
+  earth: {
+    name: 'Earth', minPlayers: 1, maxPlayers: 5,
+    rulesUrl: 'https://rulespal.com/earth/rulebook',
+    fields: [
+      { label: 'Island, climate and tableau points', max: 999, multiplier: 1 },
+      { label: 'Event points', min: -99, max: 99, multiplier: 1, hint: 'Can be negative.' },
+      { label: 'Cards in the compost', max: 199, multiplier: 1 },
+      { label: 'Sprouts', max: 199, multiplier: 1 },
+      { label: 'Trunk and canopy points', max: 199, multiplier: 1 },
+      { label: 'Terrain points', max: 199, multiplier: 1 },
+      { label: 'Ecosystem points', max: 199, multiplier: 1 },
+      { label: 'Fauna points', max: 99, multiplier: 1, hint: 'Include 7 points for the first finished tableau.' },
+      { label: 'Soil left', max: 999, multiplier: 0, tieOnly: true },
+      { label: 'Cards in hand', max: 99, multiplier: 0, tieOnly: true },
+      { label: 'Growth on the tableau', max: 199, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Tied scores are decided by soil, then by cards in hand, growth, sprouts and compost. Solo scores do not include Gaia.',
+    tieBreak: (values) => rankTies(values[8], [values[9], 100], [values[10], 1000], [values[3], 1000], [values[2], 1000]),
+  },
+  seti: {
+    name: 'SETI', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/seti/rulebook',
+    fields: [
+      { label: 'Score track before final scoring', max: 999, multiplier: 1 },
+      { label: 'End-of-game card points', max: 199, multiplier: 1 },
+      { label: 'Gold scoring tile points', max: 199, multiplier: 1 },
+      { label: 'Alien species points', max: 199, multiplier: 1 },
+    ],
+    note: 'Enter the score track after the fifth round. Tied players share the victory. Solo scores do not include the rival.',
+    tieBreak: () => 0,
+  },
 };
 
 /** What a field holds before anything is entered. */
 export function startingValue({ computed, min }: ScoreSheetField): number {
-  return computed ? 0 : min ?? 0;
+  return computed ? 0 : Math.max(0, min ?? 0);
 }
 
 export interface ScoreSheetScore {

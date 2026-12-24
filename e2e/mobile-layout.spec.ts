@@ -49,6 +49,10 @@ for (const path of [
   '/games/ticket-to-ride', '/games/carcassonne', '/games/terraforming-mars', '/games/ark-nova', '/games/dune-imperium-uprising',
   '/games/everdell', '/games/7-wonders', '/games/7-wonders-duel', '/games/flip-7',
   '/games/agricola', '/games/scythe', '/games/cascadia', '/games/sushi-go', '/games/fantasy-realms', '/games/skull-king', '/games/wizard',
+  '/games/splendor', '/games/splendor-duel', '/games/kingdomino', '/games/qwixx', '/games/yahtzee', '/games/patchwork', '/games/forest-shuffle',
+  '/games/calico', '/games/point-salad', '/games/faraway', '/games/great-western-trail', '/games/lost-ruins-of-arnak', '/games/brass-birmingham',
+  '/games/viticulture', '/games/earth', '/games/seti', '/games/6-nimmt', '/games/hearts', '/games/uno', '/games/rummikub', '/games/qwirkle',
+  '/games/phase-10', '/games/tarot', '/games/belote',
 ]) {
   test(`fits ${path} with maximum players and long names`, async ({ page }) => {
     await page.goto(path);

@@ -222,6 +222,150 @@
       "name": "Wizard",
       "title": "Wizard Score Calculator | GameRecordHub",
       "description": "Track Wizard bids and tricks and calculate every round, for three to six players."
+    },
+    {
+      "path": "/games/splendor",
+      "name": "Splendor",
+      "title": "Splendor Score Calculator | GameRecordHub",
+      "description": "Calculate Splendor scores from development cards and nobles, with tie-breaks, for two to four players."
+    },
+    {
+      "path": "/games/splendor-duel",
+      "name": "Splendor Duel",
+      "title": "Splendor Duel Score Calculator | GameRecordHub",
+      "description": "Check Splendor Duel wins by prestige points, crowns or points in one color, for two players."
+    },
+    {
+      "path": "/games/kingdomino",
+      "name": "Kingdomino",
+      "title": "Kingdomino Score Calculator | GameRecordHub",
+      "description": "Calculate Kingdomino scores from the squares and crowns of each property, for two to four players."
+    },
+    {
+      "path": "/games/qwixx",
+      "name": "Qwixx",
+      "title": "Qwixx Score Calculator | GameRecordHub",
+      "description": "Calculate Qwixx scores from the crosses in each row and misthrows, for two to five players."
+    },
+    {
+      "path": "/games/yahtzee",
+      "name": "Yahtzee",
+      "title": "Yahtzee Score Card | GameRecordHub",
+      "description": "Fill in a Yahtzee score card online, with the upper bonus and extra Yahtzees, for one to six players."
+    },
+    {
+      "path": "/games/patchwork",
+      "name": "Patchwork",
+      "title": "Patchwork Score Calculator | GameRecordHub",
+      "description": "Calculate Patchwork scores from buttons, the special tile and empty spaces, for two players."
+    },
+    {
+      "path": "/games/forest-shuffle",
+      "name": "Forest Shuffle",
+      "title": "Forest Shuffle Score Calculator | GameRecordHub",
+      "description": "Calculate Forest Shuffle scores from your trees, animals, plants and butterflies, for two to five players."
+    },
+    {
+      "path": "/games/calico",
+      "name": "Calico",
+      "title": "Calico Score Calculator | GameRecordHub",
+      "description": "Calculate Calico scores from design goals, cats and buttons, for one to four players."
+    },
+    {
+      "path": "/games/point-salad",
+      "name": "Point Salad",
+      "title": "Point Salad Score Calculator | GameRecordHub",
+      "description": "Add up Point Salad scores from vegetable cards, sets and bonuses, for two to six players."
+    },
+    {
+      "path": "/games/faraway",
+      "name": "Faraway",
+      "title": "Faraway Score Calculator | GameRecordHub",
+      "description": "Score Faraway regions in reverse order and add your sanctuaries, for two to six players."
+    },
+    {
+      "path": "/games/great-western-trail",
+      "name": "Great Western Trail",
+      "title": "Great Western Trail Score Calculator | GameRecordHub",
+      "description": "Calculate Great Western Trail scores in all 11 categories, for two to four players."
+    },
+    {
+      "path": "/games/lost-ruins-of-arnak",
+      "name": "Lost Ruins of Arnak",
+      "title": "Lost Ruins of Arnak Score Calculator | GameRecordHub",
+      "description": "Calculate Lost Ruins of Arnak scores from research, idols, guardians and cards, for one to four players."
+    },
+    {
+      "path": "/games/brass-birmingham",
+      "name": "Brass: Birmingham",
+      "title": "Brass: Birmingham Score Calculator | GameRecordHub",
+      "description": "Add up Brass: Birmingham scores from both eras, with income tie-breaks, for two to four players."
+    },
+    {
+      "path": "/games/viticulture",
+      "name": "Viticulture",
+      "title": "Viticulture Score Calculator | GameRecordHub",
+      "description": "Record Viticulture victory points with lira, wine and grape tie-breaks, for one to six players."
+    },
+    {
+      "path": "/games/earth",
+      "name": "Earth",
+      "title": "Earth Score Calculator | GameRecordHub",
+      "description": "Calculate Earth scores from tableau, compost, sprouts, growth and objectives, for one to five players."
+    },
+    {
+      "path": "/games/seti",
+      "name": "SETI",
+      "title": "SETI Score Calculator | GameRecordHub",
+      "description": "Calculate SETI scores from the score track, cards, gold tiles and alien species, for one to four players."
+    },
+    {
+      "path": "/games/6-nimmt",
+      "name": "6 nimmt!",
+      "title": "6 nimmt! Score Tracker | GameRecordHub",
+      "description": "Track 6 nimmt! bull heads round by round to 66 points, for two to ten players."
+    },
+    {
+      "path": "/games/hearts",
+      "name": "Hearts",
+      "title": "Hearts Score Tracker | GameRecordHub",
+      "description": "Track Hearts points round by round, with shooting the moon worked out for you, for three to six players."
+    },
+    {
+      "path": "/games/uno",
+      "name": "UNO",
+      "title": "UNO Score Tracker | GameRecordHub",
+      "description": "Track UNO points round by round to 500, for two to ten players."
+    },
+    {
+      "path": "/games/rummikub",
+      "name": "Rummikub",
+      "title": "Rummikub Score Tracker | GameRecordHub",
+      "description": "Track Rummikub rounds from the tiles left on each rack, with penalties worked out, for two to six players."
+    },
+    {
+      "path": "/games/qwirkle",
+      "name": "Qwirkle",
+      "title": "Qwirkle Score Tracker | GameRecordHub",
+      "description": "Track Qwirkle points turn by turn, for two to four players."
+    },
+    {
+      "path": "/games/phase-10",
+      "name": "Phase 10",
+      "title": "Phase 10 Score Tracker | GameRecordHub",
+      "description": "Track Phase 10 phases and points round by round, for two to six players."
+    },
+    {
+      "path": "/games/tarot",
+      "name": "Tarot",
+      "title": "Tarot Score Calculator | GameRecordHub",
+      "description": "Calculate French Tarot deals from contracts, bouts and card points, for three to five players."
+    },
+    {
+      "path": "/games/belote",
+      "name": "Belote",
+      "title": "Belote Score Calculator | GameRecordHub",
+      "description": "Calculate Belote rounds to 1000 points, with belote, rebelote and capot, for two teams."
     }
   ]
 }

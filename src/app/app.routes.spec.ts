@@ -26,13 +26,17 @@ describe('game routes', () => {
     { path: 'games/wingspan', component: ScoreSheetsComponent },
     ...['targi', 'its-a-wonderful-world', 'hansa-teutonica', 'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
       'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova', 'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel',
-      'agricola', 'scythe', 'cascadia', 'sushi-go']
+      'agricola', 'scythe', 'cascadia', 'sushi-go',
+      'splendor', 'splendor-duel', 'kingdomino', 'qwixx', 'yahtzee', 'patchwork', 'forest-shuffle', 'calico', 'point-salad', 'faraway',
+      'great-western-trail', 'lost-ruins-of-arnak', 'brass-birmingham', 'viticulture', 'earth', 'seti']
       .map((slug) => ({ path: `games/${slug}`, component: ScoreSheetsComponent })),
     { path: 'games/skyjo', component: RoundSheetsComponent },
     { path: 'games/scattergories', component: RoundSheetsComponent },
     { path: 'games/flip-7', component: RoundSheetsComponent },
     { path: 'games/skull-king', component: RoundSheetsComponent },
     { path: 'games/wizard', component: RoundSheetsComponent },
+    ...['6-nimmt', 'hearts', 'uno', 'rummikub', 'qwirkle', 'phase-10', 'tarot', 'belote']
+      .map((slug) => ({ path: `games/${slug}`, component: RoundSheetsComponent })),
     { path: 'games/fantasy-realms', component: FantasyRealmsComponent },
     { path: 'games/castle-combo', component: CastleComboComponent },
     { path: 'games/concordia', component: ConcordiaComponent },

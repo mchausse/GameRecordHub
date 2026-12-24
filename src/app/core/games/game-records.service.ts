@@ -13,7 +13,7 @@ import { SavedCastleComboGame, determineCastleComboWinner } from '../../features
 import { ConcordiaPlayerScore, SavedConcordiaGame, determineConcordiaWinner } from '../../features/concordia/concordia.models';
 import { SavedBurgundyGame } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
 import { SavedDominionGame, determineDominionWinner, dominionTotal, isValidDominionScore } from '../../features/dominion/dominion.models';
-import { SavedRoundSheetGame, StoredRounds, ROUND_SHEETS, fromStoredRounds, isRoundSheetComplete, isRoundSheetSlug, roundSheetWinner, roundTotals, toStoredRounds, validRounds } from '../../features/round-sheets/round-sheets.models';
+import { SavedRoundSheetGame, StoredRounds, ROUND_SHEETS, completedPhases, fromStoredRounds, isRoundSheetComplete, isRoundSheetSlug, roundSheetWinner, roundTotals, toStoredRounds, validRounds } from '../../features/round-sheets/round-sheets.models';
 import { SCORE_SHEETS, SavedScoreSheetGame, isScoreSheetSlug, scoreSheetIssue, scoreSheetLeaderIndex, scoreSheetTotal, scoreSheetWinner, validScoreSheetScore } from '../../features/score-sheets/score-sheets.models';
 
 export type NewLostCitiesGame = Omit<SavedLostCitiesGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'ownerUid' | 'expeditionCount'> & {
@@ -75,7 +75,7 @@ export class GameRecordsService {
     return reference.id;
   }
 
-  /** Up to eight players: one document, so the security rules stay within their limit of document reads. */
+  /** Up to ten players: one document, so the security rules stay within their limit of document reads. */
   async saveRoundSheetGame(game: NewRoundSheetGame): Promise<string> {
     const user = this.auth.user();
     if (!user) throw new Error('Sign in before saving a game.');
@@ -88,11 +88,12 @@ export class GameRecordsService {
       throw new Error('Correct the invalid score fields.');
     }
     const totals = roundTotals(game.gameSlug, game.roundScores);
-    if (!isRoundSheetComplete(game.gameSlug, totals, game.roundScores.length)) throw new Error('Correct the invalid score fields.');
-    const winnerIndex = roundSheetWinner(game.gameSlug, totals);
+    const phases = completedPhases(game.gameSlug, game.roundScores);
+    if (!isRoundSheetComplete(game.gameSlug, totals, game.roundScores.length, phases)) throw new Error('Correct the invalid score fields.');
+    const winnerIndex = roundSheetWinner(game.gameSlug, totals, phases);
     const reference = await firebaseFirestoreApi.addDoc(
       firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
-        ...game, ...toStoredRounds(game.roundScores), ownerUid: user.uid, totals, winnerIndex,
+        ...game, ...toStoredRounds(game.roundScores), ownerUid: user.uid, totals, ...(phases ? { phases } : {}), winnerIndex,
         winnerName: winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex],
         winnerPlayerId: winnerIndex === null ? null : game.playerIds[winnerIndex],
         createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),

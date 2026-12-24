@@ -50,7 +50,7 @@
 
     <ng-content select="[board]" />
 
-    <table class="pad" [class.crowded]="names().length > 5" [attr.aria-label]="'Player scores' | translate">
+    <table class="pad" [class.crowded]="names().length > 5" [class.packed]="names().length > 8" [attr.aria-label]="'Player scores' | translate">
       <thead>
         <tr>
           <td></td>

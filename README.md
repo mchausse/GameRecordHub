@@ -124,6 +124,19 @@ Skull King (2-8, ten rounds) and Wizard (3-6, 60 cards divided by the number of
 players) are entered round by round with bids and tricks. Skull King bonus points
 are entered as a number. In both games, tied players share the victory.
 
+Splendor (2-4), Splendor Duel (2), Qwixx (2-5), Yahtzee (1-6), Patchwork (2),
+Calico (1-4), Point Salad (2-6), Faraway (2-6), Great Western Trail (2-4), Lost
+Ruins of Arnak (1-4), Brass: Birmingham (2-4), Viticulture (1-6), Earth (1-5)
+and SETI (1-4) use the end-of-game sheet. Kingdomino (2-4) and Forest Shuffle
+(2-5) do too, and can also be calculated from the properties or the cards. Point
+Salad and Faraway take the points of each card, not the cards themselves.
+
+6 nimmt! and UNO (2-10), Hearts (3-6), Rummikub (2-6), Qwirkle (2-4) and
+Phase 10 (2-6) are entered round by round. Hearts works out shooting the moon,
+Rummikub the points lost to the winner, and Phase 10 the phase each player is on.
+French Tarot (3-5) and Belote (two teams, classic to 1000 points) are entered
+deal by deal: `src/app/features/round-sheets/deals.ts` holds their rules.
+
 ## Firebase project
 
 - Project ID: `gamerecordhub-ce47c`

@@ -9,6 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { GameIconComponent } from '../../shared/game-icon.component';
 import { gameName, isGameSlug } from '../../shared/games';
+import { ROUND_SHEETS, isRoundSheetSlug } from '../round-sheets/round-sheets.models';
 import { PlayerInitialComponent } from '../../shared/player-initial.component';
 
 @Component({
@@ -26,6 +27,7 @@ export class LeaderboardComponent {
   readonly i18n = inject(I18nService);
   readonly gameName = signal<string | null>(null);
   readonly slug = signal('');
+  readonly lowestFirst = (slug: string): boolean => isRoundSheetSlug(slug) && ROUND_SHEETS[slug].lowestWins;
   readonly loading = signal(true);
   readonly error = signal(false);
   private readonly ownerUid = signal<string | null>(null);

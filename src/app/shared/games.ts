@@ -259,6 +259,174 @@ export const GAMES: Record<GameSlug, GameInfo> = {
       accent: '#F0B83C', accentShape: 'M24 17l2 5 5 .500-4 3.500 1.500 5-4.500-3-4.500 3 1.500-5-4-3.500 5-.500z',
     },
   },
+  splendor: {
+    name: 'Splendor', players: '2–4',
+    icon: {
+      tile: '#2E4A7D', shape: 'M14 8h20l9 12-19 22L5 20z',
+      accent: '#F0B83C', accentShape: 'M17 20h14l-7 15zM17 11h14l3 6H14z',
+    },
+  },
+  'splendor-duel': {
+    name: 'Splendor Duel', players: '2',
+    icon: {
+      tile: '#6A2F5B', shape: 'M12 9h24l7 11-19 21L5 20z',
+      accent: '#F0B83C', accentShape: 'M12 30V17l6 5 6-9 6 9 6-5v13z',
+    },
+  },
+  kingdomino: {
+    name: 'Kingdomino', players: '2–4',
+    icon: {
+      tile: '#4E7A2F', shape: 'M6 24h36v18H6z',
+      accent: '#F0B83C', accentShape: 'M10 21V7l7 6 7-8 7 8 7-6v14z',
+    },
+  },
+  qwixx: {
+    name: 'Qwixx', players: '2–5',
+    icon: {
+      tile: '#B23A3A', shape: 'M9 6h30v36H9z',
+      accent: '#F0B83C', accentShape: 'M16 14l3-3 5 5 5-5 3 3-5 5 5 5-3 3-5-5-5 5-3-3 5-5zM14 33h20v4H14z',
+    },
+  },
+  yahtzee: {
+    name: 'Yahtzee', players: '1–6',
+    icon: {
+      tile: '#A5342F', shape: 'M6 6h22v22H6zM22 31h20v12H22zM31 17h11v11H31z',
+      accent: '#A5342F', accentShape: 'M12 9.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM22 9.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM17 14.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM12 19.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM22 19.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM28 34.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM36 34.5a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0zM36.5 20.0a2.5 2.5 0 1 1 0 5.0a2.5 2.5 0 1 1 0-5.0z',
+    },
+  },
+  patchwork: {
+    name: 'Patchwork', players: '2',
+    icon: {
+      tile: '#3F6E8C', shape: 'M6 6h17v17H6zM25 25h17v17H25z',
+      accent: '#F0B83C', accentShape: 'M25 6h17v17H25zM6 25h17v17H6z',
+    },
+  },
+  'forest-shuffle': {
+    name: 'Forest Shuffle', players: '2–5',
+    icon: {
+      tile: '#2F6B46', shape: 'M16 5l11 14h-5l8 12H2l8-12H5zM13 31h6v11h-6z',
+      accent: '#F0B83C', accentShape: 'M35 14l8 11h-4l6 9H25l6-9h-4zM33 34h4v8h-4z',
+    },
+  },
+  calico: {
+    name: 'Calico', players: '1–4',
+    icon: {
+      tile: '#8A4B6B', shape: 'M9 6l9 7h12l9-7v21a15 15 0 0 1-30 0z',
+      accent: '#F0B83C', accentShape: 'M16 20h5v5h-5zM27 20h5v5h-5zM21 30h6l-3 4z',
+    },
+  },
+  'point-salad': {
+    name: 'Point Salad', players: '2–6',
+    icon: {
+      tile: '#5B8A2E', shape: 'M4 23h40a20 20 0 0 1-40 0z',
+      accent: '#F0B83C', accentShape: 'M15 7a7 7 0 1 1 0 14a7 7 0 1 1 0-14zM31 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16z',
+    },
+  },
+  faraway: {
+    name: 'Faraway', players: '2–6',
+    icon: {
+      tile: '#2A6C7E', shape: 'M4 38l12-20 8 11 7-13 13 22z',
+      accent: '#F0B83C', accentShape: 'M12 6a5 5 0 1 1 0 10a5 5 0 1 1 0-10z',
+    },
+  },
+  'great-western-trail': {
+    name: 'Great Western Trail', players: '2–4',
+    icon: {
+      tile: '#8A5429', shape: 'M5 10c4 6 9 7 13 7h12c4 0 9-1 13-7 1 9-3 14-9 15l-4 16H18l-4-16C8 24 4 19 5 10z',
+      accent: '#F0B83C', accentShape: 'M18 24h4v4h-4zM26 24h4v4h-4zM19 35h10v4H19z',
+    },
+  },
+  'lost-ruins-of-arnak': {
+    name: 'Lost Ruins of Arnak', players: '1–4',
+    icon: {
+      tile: '#356B4F', shape: 'M20 8h8v7h6v8h6v8h5v10H3V31h5v-8h6v-8h6z',
+      accent: '#F0B83C', accentShape: 'M20 29h8v12h-8z',
+    },
+  },
+  'brass-birmingham': {
+    name: 'Brass: Birmingham', players: '2–4',
+    icon: {
+      tile: '#4A4238', shape: 'M5 42V22l11 7v-7l11 7V8h9v14l7 0v20z',
+      accent: '#F0B83C', accentShape: 'M10 34h6v4h-6zM21 34h6v4h-6zM32 34h6v4h-6z',
+    },
+  },
+  viticulture: {
+    name: 'Viticulture', players: '1–6',
+    icon: {
+      tile: '#6B2C4A', shape: 'M16 12a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM32 12a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM24 12a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM20 21a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM28 21a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM24 30a6 6 0 1 1 0 12a6 6 0 1 1 0-12z',
+      accent: '#7FA650', accentShape: 'M23 4h3v5c4-4 9-4 12-2-2 5-8 6-14 4z',
+    },
+  },
+  earth: {
+    name: 'Earth', players: '1–5',
+    icon: {
+      tile: '#3A6B7A', shape: 'M24 5a19 19 0 1 1 0 38a19 19 0 1 1 0-38z',
+      accent: '#8DBB5C', accentShape: 'M12 13c6-5 11-2 11 2s-6 4-6 9-7 2-9-1 1-8 4-10zM28 22c6-3 12 0 12 5s-6 12-10 11-1-7-3-9-3-5 1-7z',
+    },
+  },
+  seti: {
+    name: 'SETI', players: '1–4',
+    icon: {
+      tile: '#2C3566', shape: 'M7 12a22 22 0 0 0 29 29zM20 33l4 10H12z',
+      accent: '#F0B83C', accentShape: 'M22 24l11-11 3 3-11 11zM36 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10z',
+    },
+  },
+  '6-nimmt': {
+    name: '6 nimmt!', players: '2–10',
+    icon: {
+      tile: '#7A3B8C', shape: 'M5 8c3 6 8 7 12 7h14c4 0 9-1 12-7 2 9-2 14-8 15l-5 18H18l-5-18C7 22 3 17 5 8z',
+      accent: '#F0B83C', accentShape: 'M17 23h5v4h-5zM26 23h5v4h-5zM20 34h8v3h-8z',
+    },
+  },
+  hearts: {
+    name: 'Hearts', players: '3–6',
+    icon: {
+      tile: '#A82F45', shape: 'M24 42C10 32 5 25 5 17a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 25z',
+      accent: '#F0B83C', accentShape: 'M24 16l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
+    },
+  },
+  uno: {
+    name: 'UNO', players: '2–10',
+    icon: {
+      tile: '#B5302B', shape: 'M12 5h24v38H12z',
+      accent: '#F0B83C', accentShape: 'M24 12a8 12 0 1 1 0 24a8 12 0 1 1 0-24z',
+    },
+  },
+  rummikub: {
+    name: 'Rummikub', players: '2–6',
+    icon: {
+      tile: '#2D5C9E', shape: 'M5 12h11v24H5zM18.500 12h11v24h-11z',
+      accent: '#F0B83C', accentShape: 'M32 12h11v24H32z',
+    },
+  },
+  qwirkle: {
+    name: 'Qwirkle', players: '2–4',
+    icon: {
+      tile: '#33383F', shape: 'M6 6h17v17H6zM25 6h17v17H25zM6 25h17v17H6zM25 25h17v17H25z',
+      accent: '#F0B83C', accentShape: 'M14.5 9.5a5 5 0 1 1 0 10a5 5 0 1 1 0-10zM33.500 9l6 5.500-6 5.500-6-5.500zM10 29h9v9h-9zM33.500 28l6 10h-12z',
+    },
+  },
+  'phase-10': {
+    name: 'Phase 10', players: '2–6',
+    icon: {
+      tile: '#1F6F8B', shape: 'M8 7h14v34H8zM26 7h14v34H26z',
+      accent: '#F0B83C', accentShape: 'M13 14h5v20h-5zM30 14h6v20h-6z',
+    },
+  },
+  tarot: {
+    name: 'Tarot', players: '3–5',
+    icon: {
+      tile: '#5A3A86', shape: 'M12 4h24v40H12z',
+      accent: '#F0B83C', accentShape: 'M24 11l3 8 8 1-6 6 2 9-7-5-7 5 2-9-6-6 8-1z',
+    },
+  },
+  belote: {
+    name: 'Belote', players: '2',
+    icon: {
+      tile: '#8C2F39', shape: 'M7 9h20v30H7z',
+      accent: '#F0B83C', accentShape: 'M29 12h13v27H29zM17 17l5 7-5 7-5-7z',
+    },
+  },
 };
 
 /** Every game, in alphabetical order of its name. */

@@ -51,6 +51,22 @@ const sheets = [
   { slug: 'cascadia', min: 1, max: 4, inputs: 46, best: [[27, 13, 25, 26, 5, 8, 7, 6, 5, 4, 15, 3], 144, 3], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 0], broken: [27, 13, 25, 26, 5, 8, 7, 6, 5, 4, 16, 3] },
   { slug: 'sushi-go', min: 2, max: 5, inputs: 30, required: true, best: [[20, 18, 25, 4, 6], 69, 4], rest: [[1, 0, 0, 0, -6], -5, 0], broken: [20, 18, 25, 4, -4] },
   { slug: 'fantasy-realms', min: 2, max: 6, inputs: 13, required: true, best: [[80, 150, 8], 222, 0], rest: [[20, 0, 60], -40, 0], broken: [80, 150, 1000] },
+  { slug: 'splendor', min: 2, max: 4, best: [[12, 1, 14], 15, 76], rest: [[14, 0, 90], 14, 0], broken: [9, 6, 14] },
+  { slug: 'splendor-duel', min: 2, max: 2, best: [[12, 10, 5], 12, 1], rest: [[19, 9, 9], 19, 0], broken: [12, 10, 13] },
+  { slug: 'kingdomino', min: 2, max: 4, inputs: 36, best: [[24, 12, 0, 8, 6, 3, 15, 9, 11], 68, 911], rest: [[1, 0, 0, 0, 0, 0, 0, 48, 0], 1, 4800], broken: [24, 12, 0, 8, 6, 9, 9, 9, 11] },
+  { slug: 'qwixx', min: 2, max: 5, best: [[12, 5, 3, 1, 1], 95, 0], rest: [[0, 0, 0, 0, 4], -20, 0], broken: [13, 5, 3, 1, 1] },
+  { slug: 'yahtzee', min: 1, max: 6, best: [[3, 6, 9, 12, 15, 18, 35, 20, 24, 1, 1, 1, 1, 2, 30], 517, 0], rest: [[3, 6, 9, 12, 15, 12, 0, 0, 0, 0, 0, 0, 0, 0, 5], 62, 0], broken: [3, 6, 9, 12, 15, 18, 0, 20, 24, 1, 1, 1, 1, 2, 30] },
+  { slug: 'patchwork', min: 2, max: 2, best: [[20, 1, 5, 1], 17, 1], rest: [[3, 0, 81, 0], -159, 0], broken: [20, 1, 82, 1] },
+  { slug: 'forest-shuffle', min: 2, max: 5, inputs: 76, best: [[80, 45, 30, 120, 14], 289, 0], rest: [[1, 0, 0, 0, 0], 1, 0], broken: [80, 45, 30, 120, 200] },
+  { slug: 'calico', min: 1, max: 4, best: [[30, 2, 1, 1, 1, 1, 5], 83, 605], rest: [[1, 0, 0, 0, 0, 0, 0], 1, 0], broken: [30, 23, 1, 1, 1, 1, 5] },
+  { slug: 'point-salad', min: 2, max: 6, best: [[50, 14, 10, 1], 74, 1], rest: [[-16, 0, 0, 6], -16, 6], broken: [50, 14, 10, 7] },
+  { slug: 'faraway', min: 2, max: 6, best: [[10, 12, 8, 9, 0, 14, 4, 24, 11, 3], 92, 96], rest: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 99], broken: [10, 12, 8, 100, 0, 14, 4, 24, 11, 3] },
+  { slug: 'great-western-trail', min: 2, max: 4, best: [[23, 8, 12, 6, 9, 20, 7, 3, 2, 1, 1], 82, 0], rest: [[4, 0, -6, 0, 0, 0, -9, 0, 0, 0, 0], -15, 0], broken: [23, 8, 12, 6, 9, 20, 7, 3, 7, 1, 1] },
+  { slug: 'lost-ruins-of-arnak', min: 1, max: 4, best: [[18, 11, 4, 3, 3, 14, 2, 1, 2], 69, 3018], rest: [[1, 0, 0, 0, 0, 0, 9, 1, 0], -10, 1], broken: [18, 11, 4, 3, 3, 14, 2, 1, 5] },
+  { slug: 'brass-birmingham', min: 2, max: 4, best: [[12, 24, 30, 61, 5, 17, 42], 132, 27042], rest: [[0, 0, 0, 0, -9, -10, 0], -9, 0], broken: [12, 24, 30, 61, 5, 31, 42] },
+  { slug: 'viticulture', min: 1, max: 6, best: [[22, 5, 9, 11], 22, 5009011], rest: [[-5, 999, 999, 999], -5, 999999999], broken: [-6, 5, 9, 11] },
+  { slug: 'earth', min: 1, max: 5, best: [[60, 5, 22, 30, 41, 15, 12, 17, 8, 3, 25], 202, 803025030022], rest: [[0, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0], -4, 0], broken: [60, 5, 200, 30, 41, 15, 12, 17, 8, 3, 25] },
+  { slug: 'seti', min: 1, max: 4, best: [[120, 14, 22, 9], 165, 0], rest: [[40, 0, 0, 0], 40, 0], broken: [120, 14, 200, 9] },
 ];
 
 function sheetRecord(sheet, count, saved) {
@@ -80,7 +96,7 @@ function roundRecord(slug, count, saved, rounds) {
 }
 
 try {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 10; i++) {
     await setDoc(doc(db, 'users', 'owner', 'players', `player-${i}`), {
       ownerUid: 'owner', name: `Player ${i + 1}`, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
@@ -119,7 +135,7 @@ try {
         }
       }
     }
-    if (sheet.slug !== 'zenith') {
+    if (!['zenith', 'splendor-duel'].includes(sheet.slug)) {
       const { record, scores } = sheetRecord({ ...sheet, rest: sheet.best }, sheet.max, true);
       const tie = { ...record, winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null };
       await save(tie, scores).catch((error) => assert.fail(`${sheet.slug}: full table tied: ${error.message}`));
@@ -164,7 +180,7 @@ try {
     await denied(save({ ...record, leaderIndex: 1 }, scores), 'six players: wrong leader');
   }
 
-  for (const [slug, min] of [['catan', 3], ['catan-duel', 2], ['zenith', 2]]) {
+  for (const [slug, min] of [['catan', 3], ['catan-duel', 2], ['zenith', 2], ['splendor-duel', 2], ['splendor', 2]]) {
     const sheet = sheets.find((entry) => entry.slug === slug);
     const { record, scores } = sheetRecord({ ...sheet, best: [[2, 0, 0, 0, 0, 0].slice(0, sheet.best[0].length), 2, 0], rest: [[1, 0, 0, 0, 0, 0].slice(0, sheet.best[0].length), 1, 0] }, min, false);
     await denied(save(record, scores), `${slug}: unfinished`);
@@ -253,6 +269,61 @@ try {
           winner: { winnerIndex: 1, winnerName: playerNames[1], winnerPlayerId: playerIds[1] },
         };
         for (const [reason, change] of Object.entries(invalid)) await denied(addDoc(games, { ...record, ...change }), `${label}: ${reason}`);
+      }
+    }
+  }
+  // [slug, fewest and most players, most rounds, a round score, an impossible one, winning, losing and unfinished totals]
+  const tallies = [
+    ['6-nimmt', 2, 10, 20, 171, 172, 12, 66, 65], ['hearts', 3, 6, 20, 26, 27, 80, 100, 99], ['uno', 2, 10, 30, 999, 1000, 500, 40, 499],
+    ['rummikub', 2, 6, 30, 999, 1000, 140, -20, null], ['qwirkle', 2, 4, 40, 999, 1000, 150, 90, 0], ['phase-10', 2, 6, 40, 250, 251, 300, 400, null],
+    ['tarot', 3, 5, 40, -3920, 10000, 640, -320, null], ['belote', 2, 2, 30, 270, 271, 1010, 640, 999],
+  ];
+  for (const [slug, min, max, most, score, impossible, best, other, unfinished] of tallies) {
+    for (let count = min - 1; count <= max + 1; count++) {
+      for (const saved of [false, true]) {
+        for (const rounds of [1, most]) {
+          const { playerNames, playerIds } = people(count, saved && count <= 10);
+          const deal = slug === 'tarot' ? [3, 0, 3, 2, 91, 1, 3, 2] : slug === 'belote' ? [1, 0, 162, 2] : null;
+          const record = {
+            ownerUid: 'owner', gameSlug: slug, playerNames, playerIds, totals: playerNames.map((_, i) => i === count - 1 ? best : other),
+            roundScores: Array(rounds * count).fill(score), roundEnders: [],
+            ...(slug === 'phase-10' ? { roundPhases: Array(rounds * count).fill(1), phases: Array(count).fill(10) } : {}),
+            ...(deal ? { roundDeals: Array(rounds).fill(deal).flat() } : {}),
+            winnerIndex: count - 1, winnerName: playerNames[count - 1], winnerPlayerId: playerIds[count - 1], ...times(),
+          };
+          const label = `${slug}, ${count} players, ${rounds} rounds, ${saved ? 'saved' : 'temporary'}`;
+          if (count < min || count > max) {
+            await denied(addDoc(games, record), label);
+            continue;
+          }
+          await addDoc(games, record).catch((error) => assert.fail(`${label}: ${error.message}`));
+          const tie = { totals: playerNames.map(() => Math.max(best, other)), winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null };
+          await addDoc(games, { ...record, ...tie }).catch((error) => assert.fail(`${label}, tied: ${error.message}`));
+          const invalid = {
+            extra: { extra: true }, owner: { ownerUid: 'other' }, ender: { roundEnders: [0] }, 'no rounds': { roundScores: [] },
+            winner: { winnerIndex: 0, winnerName: playerNames[0], winnerPlayerId: playerIds[0] },
+            'tied winner': { totals: tie.totals }, 'round size': { roundScores: [...record.roundScores, 1] },
+            'round score': { roundScores: record.roundScores.map(() => impossible) }, 'round fraction': { roundScores: record.roundScores.map(() => 1.5) },
+            ...(count > 2 ? {} : { 'false tie': { ...tie, totals: record.totals } }),
+            ...(unfinished === null ? {} : { unfinished: { ...tie, totals: playerNames.map(() => unfinished) } }),
+            ...(saved ? { 'unknown player': { playerIds: ['missing', ...playerIds.slice(1)] } } : {}),
+            ...(slug === 'phase-10' ? {
+              'winner without phase 10': { phases: playerNames.map((_, i) => i === count - 1 ? 9 : 10) },
+              'no phase 10': { phases: playerNames.map(() => 9) }, phases: { roundPhases: record.roundPhases.map(() => 2) },
+            } : {}),
+            ...(deal ? { deal: { roundDeals: record.roundDeals.map(() => 9) }, 'missing deal': { roundDeals: record.roundDeals.slice(1) } } : {}),
+          };
+          for (const [reason, change] of Object.entries(invalid)) await denied(addDoc(games, { ...record, ...change }), `${label}: ${reason}`);
+          if (rounds === most) {
+            await denied(addDoc(games, { ...record, roundScores: [...record.roundScores, ...playerNames.map(() => score)],
+              ...(record.roundPhases ? { roundPhases: [...record.roundPhases, ...playerNames.map(() => 1)] } : {}),
+              ...(deal ? { roundDeals: [...record.roundDeals, ...deal] } : {}) }), `${label}: too many rounds`);
+          }
+          if (slug === 'phase-10') {
+            // A lower total does not win without phase 10.
+            await addDoc(games, { ...record, totals: playerNames.map((_, i) => i === count - 1 ? 400 : 5), phases: playerNames.map((_, i) => i === count - 1 ? 10 : 9) });
+          }
+        }
       }
     }
   }

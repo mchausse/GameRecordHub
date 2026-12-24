@@ -12,6 +12,8 @@ export interface SheetCalculator {
   size: number;
   /** Shows the groups one at a time. */
   tabs?: boolean;
+  /** Names the tabs after their fields instead of numbered rounds. */
+  namedTabs?: boolean;
   /** The rows of each field for the current choices. Empty when the game has its own page. */
   groups: (inputs: readonly number[]) => CalculatorRow[][];
   /** The points of every player for each of the fields. They can depend on the other players. */
@@ -57,16 +59,20 @@ function rowHint({ points, per, table, hint }: Row): string {
   return per ? `${per}: ${points}` : `× ${points}`;
 }
 
+/** What a player entered in any group. */
+type GroupInputs = (player: number, group: number) => readonly number[];
+
 interface GroupedOptions {
   optional?: boolean;
   tabs?: boolean;
+  namedTabs?: boolean;
   choices?: readonly CalculatorChoice[];
   fields: readonly number[];
   /** Inputs kept for each group, so that they stay in place when the choices change. */
   slots: number;
   rows: (group: number, choices: readonly number[]) => readonly Row[];
   /** Points that do not come from a single row. */
-  extra?: (group: number, player: number, values: number[][], choices: readonly number[]) => number;
+  extra?: (group: number, player: number, values: number[][], choices: readonly number[], inputsOf: GroupInputs) => number;
 }
 
 function grouped({ choices = [], fields, slots, rows, extra, ...options }: GroupedOptions): SheetCalculator {
@@ -81,7 +87,7 @@ function grouped({ choices = [], fields, slots, rows, extra, ...options }: Group
     points: (inputs) => inputs.map((entry, player) => fields.map((_, group) => {
       const values = inputs.map((other) => other.slice(start(group), start(group + 1)));
       return rows(group, entry).reduce((sum, row, slot) => sum + rowPoints(row, values[player][slot]), 0)
-        + (extra?.(group, player, values, entry) ?? 0);
+        + (extra?.(group, player, values, entry, (other, from) => inputs[other].slice(start(from), start(from + 1))) ?? 0);
     })),
     valid: (inputs) => inputs.every((entry) => {
       const maximums = new Map(groups(entry).flat().map(({ index, max }) => [index, max]));
@@ -225,3 +231,128 @@ export function habitatBonus(corridors: readonly number[]): number[] {
   return corridors.map((size) => size === most ? [3, 2, 1, 1][first - 1]
     : size === second && size > 0 && first === 1 && seconds === 1 ? 1 : 0);
 }
+
+/** Kingdomino: three properties for each type of land, each worth its squares times its crowns. */
+const PROPERTY_ROWS: readonly Row[] = [1, 2, 3].flatMap((count): Row[] => [
+  { label: 'Property {{count}}: squares', count, max: 48, hint: '× crowns' },
+  { label: 'Property {{count}}: crowns', count, max: 39, hint: '× squares' },
+]);
+
+export const KINGDOMINO_CALCULATOR = grouped({
+  optional: true, fields: [0, 1, 2, 3, 4, 5], slots: PROPERTY_ROWS.length,
+  rows: () => PROPERTY_ROWS,
+  extra: (group, player, values) => [0, 2, 4].reduce((sum, row) => sum + values[player][row] * values[player][row + 1], 0),
+});
+
+/** Forest Shuffle: every card that scores, and the symbols that others count. Cards without points are left out. */
+const FOREST_ROWS: ReadonlyArray<readonly Row[]> = [
+  [ // Trees
+    { label: 'Linden Trees', max: 9, hint: '× 1, or × 3 with the most' },
+    { label: 'Oaks', max: 7, hint: '× 10 with all 8 tree species' },
+    { label: 'Silver Firs', max: 6, hint: '2 per card around them' },
+    { label: 'Birches', max: 10, points: 1 },
+    { label: 'Beeches', max: 10, hint: '× 5 with 4 or more' },
+    { label: 'Sycamores', max: 6, hint: '1 per tree each' },
+    { label: 'Douglas Firs', max: 7, points: 5 },
+    { label: 'Horse Chestnuts', max: 11, hint: 'Squared, up to 49' },
+    { label: 'Tree saplings', max: 99, hint: 'Count as trees.' },
+    { label: 'Cards around your Silver Firs', max: 99, points: 2 },
+    { label: 'Violet Carpenter Bees on Linden Trees', max: 4, hint: 'Count as 1 more tree.' },
+    { label: 'Violet Carpenter Bees on Beeches', max: 4, hint: 'Count as 1 more tree.' },
+    { label: 'Violet Carpenter Bees on Horse Chestnuts', max: 4, hint: 'Count as 1 more tree.' },
+    { label: 'Violet Carpenter Bees on other trees', max: 4, hint: 'Count as 1 more tree.' },
+  ],
+  [ // Above the trees
+    { label: 'Chaffinches on a Beech', max: 4, points: 5 },
+    { label: 'Red Squirrels on an Oak', max: 4, points: 5 },
+    { label: 'Eurasian Jays', max: 4, points: 3 },
+    { label: 'Tawny Owls', max: 4, points: 5 },
+    { label: 'Bullfinches', max: 4, hint: '2 per insect symbol each' },
+    { label: 'Goshawks', max: 4, hint: '3 per bird symbol each' },
+    { label: 'Great Spotted Woodpeckers', max: 4, hint: '× 10 with the most trees' },
+    ...['Camberwell Beauties', 'Large Tortoiseshells', 'Peacock Butterflies', 'Purple Emperors', 'Silver-Washed Fritillaries']
+      .map((label): Row => ({ label, max: 4, hint: 'Sets of 2, 3, 4 or 5: 3, 6, 12 or 20' })),
+    { label: 'Bird symbols', max: 99, hint: 'For Goshawks' },
+    { label: 'Insect symbols', max: 99, hint: 'For Bullfinches' },
+  ],
+  [ // Below the trees
+    { label: 'Common Toads sharing a spot', max: 6, points: 5 },
+    { label: 'Fireflies', max: 4, table: [0, 0, 10, 15, 20] },
+    { label: 'Fire Salamanders', max: 3, table: [0, 5, 15, 25] },
+    { label: 'Pond Turtles', max: 2, points: 5 },
+    { label: 'Mosses', max: 3, hint: '× 10 with 10 or more trees' },
+    { label: 'Wild Strawberries', max: 3, hint: '× 10 with all 8 tree species' },
+    { label: 'Blackberries', max: 3, hint: '2 per plant symbol each' },
+    { label: 'Hedgehogs', max: 3, hint: '2 per butterfly each' },
+    { label: 'Stag Beetles', max: 2, hint: '1 per pawed animal symbol each' },
+    { label: 'Tree Ferns', max: 3, hint: '6 per amphibian symbol each' },
+    { label: 'Tree Frogs', max: 3, hint: '5 per Gnat each' },
+    { label: 'Wood Ants', max: 3, hint: '2 per card below a tree each' },
+    { label: 'Cards below your trees', max: 99, hint: 'For Wood Ants' },
+    { label: 'Plant symbols', max: 99, hint: 'For Blackberries and Red Deer' },
+    { label: 'Amphibian symbols', max: 99, hint: 'For Tree Ferns' },
+    { label: 'Pawed animal symbols', max: 99, hint: 'For Stag Beetles' },
+  ],
+  [ // Beside the trees
+    ...['Barbastelle Bats', 'Bechstein’s Bats', 'Brown Long-Eared Bats', 'Greater Horseshoe Bats']
+      .map((label): Row => ({ label, max: 3, hint: '× 5 with 3 different bats' })),
+    { label: 'European Hares', max: 11, hint: 'Squared' },
+    { label: 'European Badgers', max: 4, points: 2 },
+    { label: 'European Fat Dormice next to a bat', max: 4, points: 15 },
+    { label: 'Squeakers', max: 4, points: 1 },
+    { label: 'Wild Boar', max: 5, hint: '× 10 with a Squeaker' },
+    { label: 'Roe Deer', max: 5, hint: '3 per card with their tree symbol' },
+    { label: 'Cards with the tree symbol of a Roe Deer', max: 99, points: 3, hint: 'Count each Roe Deer itself, and add them up.' },
+    { label: 'Red Deer', max: 5, hint: '1 per tree and plant symbol each' },
+    { label: 'Fallow Deer', max: 4, hint: '3 per cloven-hoofed animal each' },
+    { label: 'Lynxes', max: 6, hint: '× 10 with a Roe Deer' },
+    { label: 'Wolves', max: 4, hint: '5 per deer each' },
+    { label: 'Red Foxes', max: 5, hint: '2 per European Hare each' },
+    { label: 'Gnats', max: 3, hint: '1 per bat each' },
+    { label: 'Beech Martens', max: 5, hint: '5 per full tree each' },
+    { label: 'Trees with a card on all 4 sides', max: 99, hint: 'For Beech Martens' },
+  ],
+];
+const BUTTERFLY_SETS = [0, 0, 3, 6, 12, 20];
+const add = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
+
+/** The points of the rows whose value depends on other cards, or on the other forests. */
+function forestPoints(group: number, player: number, players: number, inputsOf: GroupInputs): number {
+  const forest = (other: number) => {
+    const trees = inputsOf(other, 0);
+    const count = add(trees.slice(0, 9));
+    return { trees, count, lindens: trees[0] + trees[10], withBees: count + add(trees.slice(10, 14)) };
+  };
+  const { trees, count, lindens, withBees } = forest(player);
+  const others = Array.from({ length: players }, (_, other) => forest(other));
+  const allSpecies = trees.slice(0, 8).every((tree) => tree > 0);
+  const top = inputsOf(player, 1);
+  const bottom = inputsOf(player, 2);
+  const side = inputsOf(player, 3);
+  const butterflies = top.slice(7, 12);
+  const bats = side.slice(0, 4);
+  const [, , , , hares, , , squeakers, boar, roe, , red, fallow, lynxes, wolves, foxes, gnats, martens, fullTrees] = side;
+  const deer = roe + red + fallow;
+  switch (group) {
+    case 0:
+      return trees[0] * (others.every((other) => other.lindens <= lindens) ? 3 : 1) + (allSpecies ? 10 * trees[1] : 0)
+        + (trees[4] + trees[11] >= 4 ? 5 * trees[4] : 0) + trees[5] * count + (trees[7] ? Math.min(trees[7] + trees[12], 7) ** 2 : 0);
+    case 1:
+      return 2 * top[4] * top[13] + 3 * top[5] * top[12] + (others.every((other) => other.withBees <= withBees) ? 10 * top[6] : 0)
+        + [1, 2, 3, 4].reduce((sum, set) => sum + BUTTERFLY_SETS[butterflies.filter((butterfly) => butterfly >= set).length], 0);
+    case 2:
+      return (withBees >= 10 ? 10 * bottom[4] : 0) + (allSpecies ? 10 * bottom[5] : 0) + 2 * bottom[6] * bottom[13]
+        + 2 * bottom[7] * add(butterflies) + bottom[8] * bottom[15] + 6 * bottom[9] * bottom[14] + 5 * bottom[10] * gnats
+        + 2 * bottom[11] * bottom[12];
+    default:
+      return (bats.filter((bat) => bat > 0).length >= 3 ? 5 * add(bats) : 0) + hares ** 2 + (squeakers ? 10 * boar : 0)
+        + red * (count + bottom[13]) + 3 * fallow * (deer + boar + squeakers) + (roe ? 10 * lynxes : 0) + 5 * wolves * deer
+        + 2 * foxes * hares + gnats * add(bats) + 5 * martens * fullTrees;
+  }
+}
+
+export const FOREST_SHUFFLE_CALCULATOR = grouped({
+  optional: true, tabs: true, namedTabs: true, fields: [0, 1, 2, 3], slots: Math.max(...FOREST_ROWS.map((rows) => rows.length)),
+  rows: (group) => FOREST_ROWS[group],
+  extra: (group, player, values, _, inputsOf) => forestPoints(group, player, values.length, inputsOf),
+});
