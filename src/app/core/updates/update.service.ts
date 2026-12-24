@@ -7,7 +7,8 @@ const CHECK_INTERVAL = 5 * 60 * 1000;
 
 /** The build names these files after their content, so new names mean a new version. */
 function versionOf(html: string): string {
-  return [...new Set(html.match(/\b(?:main|styles)-[A-Z0-9]+\.(?:js|css)/g) ?? [])].sort().join();
+  return [...new Set(html.match(/\b(?:main|styles)-[A-Z0-9]+\.(?:js|css)/g) ?? [])]
+    .sort((a, b) => a.localeCompare(b)).join();
 }
 
 /** Notices when a newer version was deployed while the app stayed open, as installed apps often do. */
