@@ -220,6 +220,7 @@ export class ScoreSheetsComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const scores = this.validScores;
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());

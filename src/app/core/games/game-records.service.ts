@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { QueryDocumentSnapshot, Timestamp } from 'firebase/firestore';
+import { QueryConstraint, Timestamp } from 'firebase/firestore';
 
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
 import { GameSummary } from './game-outcome';
+import { StoredGame, gameStore } from './game-store';
 import { LostCitiesExpeditionCount, LostCitiesRound, SavedLostCitiesGame, expeditionsForCount, scoreExpedition } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
 import { SavedCastleComboGame, determineCastleComboWinner } from '../../features/castle-combo/castle-combo.models';
@@ -295,9 +296,9 @@ export class GameRecordsService {
     return reference.id;
   }
 
-  /** Every game without its score sheets, which takes one read per game. */
+  /** Every game without its score sheets. */
   async summaries(): Promise<GameSummary[]> {
-    return (await this.gameDocuments()).map((snapshot) => this.summary(snapshot));
+    return (await this.gameDocuments()).map((game) => this.summary(game));
   }
 
   /**
@@ -307,16 +308,17 @@ export class GameRecordsService {
   async gamesForRatings(): Promise<SavedGame[]> {
     const user = this.auth.user();
     if (!user) return [];
-    return this.cached(user.uid, 'ratings', async () => Promise.all((await this.gameDocuments()).map(async (snapshot) => {
-      const data = snapshot.data();
+    return this.cached(user.uid, 'ratings', async () => Promise.all((await this.gameDocuments()).map(async (game) => {
+      const { id, data } = game;
       const scores = storedTieBreaks(data) ?? (this.needsScoreDocuments(data)
         ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
-          const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
+          const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(
+            firestore, 'users', user.uid, 'games', id, 'scores', String(index)));
           if (!score.exists()) throw new Error('A saved score sheet is missing.');
           return score.data()['score'];
         })) : null);
       return {
-        ...this.summary(snapshot),
+        ...this.summary(game),
         ...(data['gameSlug'] === 'sea-salt-paper'
           ? { roundScores: fromStoredSeaSaltRounds(data['roundScores'] as StoredSeaSaltRound[]) } : {}),
         ...(isRoundSheetSlug(data['gameSlug'])
@@ -335,20 +337,51 @@ export class GameRecordsService {
     return data['gameSlug'] === 'castles-of-burgundy' || isScoreSheetSlug(data['gameSlug'] as string);
   }
 
-  private async gameDocuments(): Promise<QueryDocumentSnapshot[]> {
+  /** Reads the whole history once, then only what was saved since. */
+  private async gameDocuments(): Promise<StoredGame[]> {
     const user = this.auth.user();
     if (!user) return [];
-    return this.cached(user.uid, 'games', async () => (await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
-      firebaseFirestoreApi.orderBy('completedAt', 'desc'),
-    ))).docs);
+    return this.cached(user.uid, 'games', async () => {
+      const known = gameStore.read(user.uid);
+      const newest = known?.games[0];
+      if (known && newest) {
+        // Includes the newest known game: if it is missing, games were removed and everything is read again.
+        const { games, offline } = await this.query(user.uid,
+          firebaseFirestoreApi.where('completedAt', '>=', newest.data['completedAt']),
+          firebaseFirestoreApi.orderBy('completedAt', 'desc'));
+        if (offline) return known.games;
+        if (games.some(({ id }) => id === newest.id)) {
+          const ids = new Set(games.map(({ id }) => id));
+          const merged = [...games, ...known.games.filter(({ id }) => !ids.has(id))];
+          if (games.length > 1) this.store(user.uid, known.readAt, merged);
+          return merged;
+        }
+      }
+      const { games, offline } = await this.query(user.uid, firebaseFirestoreApi.orderBy('completedAt', 'desc'));
+      if (!offline) this.store(user.uid, Date.now(), games);
+      return games;
+    });
   }
 
-  private summary(snapshot: QueryDocumentSnapshot): GameSummary {
-    const data = snapshot.data();
+  private store(uid: string, readAt: number, games: StoredGame[]): void {
+    // Someone may have signed out while the games were loading.
+    if (this.auth.user()?.uid === uid) gameStore.write(uid, readAt, games);
+  }
+
+  private async query(uid: string, ...constraints: QueryConstraint[]): Promise<{ games: StoredGame[]; offline: boolean }> {
+    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+      firebaseFirestoreApi.collection(firestore, 'users', uid, 'games'), ...constraints,
+    ));
+    // Without a connection the SDK answers with an empty list instead of failing. Never keep that.
+    const offline = result.metadata?.fromCache === true;
+    if (offline) this.forget();
+    return { games: result.docs.map((snapshot) => ({ id: snapshot.id, data: snapshot.data() })), offline };
+  }
+
+  private summary({ id, data }: StoredGame): GameSummary {
     return {
       ...data,
-      id: snapshot.id,
+      id,
       completedAt: (data['completedAt'] as Timestamp).toDate(),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
     } as GameSummary;
@@ -358,16 +391,19 @@ export class GameRecordsService {
   async recentGames(count: number): Promise<GameSummary[]> {
     const user = this.auth.user();
     if (!user) return [];
-    return this.cached(user.uid, `recent/${count}`, async () => (await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
-      firebaseFirestoreApi.orderBy('completedAt', 'desc'),
-      firebaseFirestoreApi.limit(count),
-    ))).docs.map((snapshot) => this.summary(snapshot)));
+    if (gameStore.read(user.uid)) return (await this.summaries()).slice(0, count);
+    return this.cached(user.uid, `recent/${count}`, async () => (await this.query(user.uid,
+      firebaseFirestoreApi.orderBy('completedAt', 'desc'), firebaseFirestoreApi.limit(count),
+    )).games.map((game) => this.summary(game)));
   }
 
   async game(gameId: string): Promise<SavedGame> {
     const user = this.auth.user();
     if (!user) throw new Error('Sign in before loading a game.');
+    return this.cached(user.uid, `game/${gameId}`, () => this.loadGame(user, gameId));
+  }
+
+  private async loadGame(user: { uid: string }, gameId: string): Promise<SavedGame> {
     const reference = firebaseFirestoreApi.doc(firestore, 'users', user.uid, 'games', gameId);
     const snapshot = await firebaseFirestoreApi.getDoc(reference);
     if (!snapshot.exists()) throw new Error('Game not found.');
@@ -422,13 +458,12 @@ export class GameRecordsService {
   async leaderboard(gameSlug: GameSlug): Promise<LeaderboardEntry[]> {
     const user = this.auth.user();
     if (!user) throw new Error('Sign in before loading a leaderboard.');
-    const result = await this.cached(user.uid, `leaderboard/${gameSlug}`, () => firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
-      firebaseFirestoreApi.where('gameSlug', '==', gameSlug),
-    )));
+    const games = gameStore.read(user.uid)
+      ? (await this.gameDocuments()).filter(({ data }) => data['gameSlug'] === gameSlug)
+      : await this.cached(user.uid, `leaderboard/${gameSlug}`, async () =>
+        (await this.query(user.uid, firebaseFirestoreApi.where('gameSlug', '==', gameSlug))).games);
 
-    return result.docs.flatMap((snapshot) => {
-      const data = snapshot.data();
+    return games.flatMap(({ id, data }) => {
       const names: unknown = data['playerNames'];
       const totals: unknown = data['totals'];
       const completedAt: unknown = data['completedAt'];
@@ -445,7 +480,7 @@ export class GameRecordsService {
         throw new Error('Invalid saved game scores for leaderboard.');
       }
       return names.map((playerName, playerIndex) => ({
-        gameId: snapshot.id,
+        gameId: id,
         playerIndex,
         playerName,
         score: scores[playerIndex],

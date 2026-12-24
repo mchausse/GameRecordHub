@@ -44,13 +44,17 @@ test('returns saved aggregates for admins and reports database errors', async (t
   }));
   const log = t.mock.method(logger, 'error', () => {});
   const admin = { auth: { token: { admin: true } } };
+  // First, because a result is kept for ten minutes and a failure never is.
+  getFirestore.mock.mockImplementationOnce(() => { throw new Error('permission denied'); });
+  await assert.rejects(savedGamesReport.run(admin), (error) => error.code === 'unavailable');
+  assert.equal(log.mock.callCount(), 1);
+  const calls = getFirestore.mock.callCount();
   const result = await savedGamesReport.run(admin);
+  assert.deepEqual(await savedGamesReport.run(admin), result);
+  assert.equal(getFirestore.mock.callCount(), calls + 1);
   assert.equal(result.totalSaved, 0);
   assert.match(result.endDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(result.dailyByGame, []);
-  getFirestore.mock.mockImplementation(() => { throw new Error('permission denied'); });
-  await assert.rejects(savedGamesReport.run(admin), (error) => error.code === 'unavailable');
-  assert.equal(log.mock.callCount(), 1);
 });
 
 test('reports daily analytics failures without affecting other callables', async (t) => {

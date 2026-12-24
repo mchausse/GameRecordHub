@@ -83,6 +83,32 @@ describe('PlayersService', () => {
     );
   });
 
+  it('reads the list once and applies its own changes to it', async () => {
+    const now = spyOn(Date, 'now').and.returnValue(0);
+    const date = Timestamp.fromDate(new Date(2026, 0, 1));
+    const getDocs = firebaseFirestoreApi.getDocs as jasmine.Spy;
+    getDocs.and.rejectWith(new Error('offline'));
+    const service = TestBed.inject(PlayersService);
+    await expectAsync(service.list()).toBeRejected();
+    getDocs.and.resolveTo({ docs: [], metadata: { fromCache: true } });
+    await service.list();
+    getDocs.and.resolveTo({ docs: [{ id: 'mia', data: () => ({ name: 'Mia', createdAt: date, updatedAt: date }) }] });
+    await service.list();
+    expect(getDocs).toHaveBeenCalledTimes(3);
+
+    (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'zoe' });
+    await service.create({ name: 'Zoe' });
+    await service.rename('zoe', 'Ada');
+    expect((await service.list()).map(({ name }) => name)).toEqual(['Ada', 'Mia']);
+    expect(getDocs).toHaveBeenCalledTimes(3);
+
+    now.and.returnValue(300_000);
+    await service.list();
+    user.set({ uid: 'user-2' });
+    await service.list();
+    expect(getDocs).toHaveBeenCalledTimes(5);
+  });
+
   it('rejects empty or oversized names', async () => {
     const service = TestBed.inject(PlayersService);
 

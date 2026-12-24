@@ -41,4 +41,20 @@ async function savedGamesReport(firestore, now = new Date()) {
   };
 }
 
-module.exports = { savedGamesReport };
+/**
+ * Keeps a result for a while and shares one that is still loading. The report reads every saved game
+ * of every user, so opening or refreshing the page must not pay for that each time.
+ */
+function keepFor(duration, load) {
+  let kept = null;
+  return (now = Date.now()) => {
+    if (!kept || now - kept.at >= duration) {
+      const entry = { at: now, value: load() };
+      kept = entry;
+      entry.value.catch(() => { if (kept === entry) kept = null; });
+    }
+    return kept.value;
+  };
+}
+
+module.exports = { savedGamesReport, keepFor };

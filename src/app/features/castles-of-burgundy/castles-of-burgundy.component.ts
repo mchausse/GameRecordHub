@@ -185,7 +185,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
   }
 
   async saveDraft(): Promise<void> {
-    if (!this.canSave()) return;
+    if (this.saving() || !this.canSave()) return;
     this.saving.set(true);
     this.error.set(null);
     try {
@@ -201,7 +201,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
   }
 
   async complete(): Promise<void> {
-    if (!this.canSave()) return;
+    if (this.saving() || !this.canSave()) return;
     try {
       determineBurgundyWinner(burgundyResults(this.players()));
     } catch (error) {
@@ -222,6 +222,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
   }
 
   async discard(): Promise<void> {
+    if (this.saving()) return;
     if (!confirm(this.i18n.translate('Discard this unfinished game? This cannot be undone.'))) return;
     if (!this.accountMatches()) return;
     this.saving.set(true);

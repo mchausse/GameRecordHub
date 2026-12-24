@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { DataExportService, exportApi, fileApi, toPlain } from './data-export.service';
+import { DataExportService, EXPORT_LIMIT, exportApi, fileApi, toPlain } from './data-export.service';
 
 describe('DataExportService', () => {
   const date = { toDate: () => new Date(Date.UTC(2026, 0, 2)) };
@@ -11,6 +11,7 @@ describe('DataExportService', () => {
   let service: DataExportService;
 
   beforeEach(() => {
+    localStorage.removeItem('game-record-hub-exports');
     user.set({ uid: 'user-1', email: 'ada@example.com', displayName: 'Ada', photoURL: null, metadata: { creationTime: 'then' } });
     stored = {
       'users/user-1': { displayName: 'Ada', createdAt: date },
@@ -55,6 +56,17 @@ describe('DataExportService', () => {
     // Players and games, then scores for each game, and the draft's players. Only one game can have more.
     expect((exportApi.getDocs as jasmine.Spy).calls.count()).toBe(2 + 23 + 2 + 1);
     expect(data.unfinishedGames).toEqual([{ id: 'castles-of-burgundy', phase: 2, saved_players: [{ id: '0', score: 12 }] }]);
+  });
+
+  it('allows three exports per hour, and skips score sheets that cannot exist', async () => {
+    spyOn(console, 'error');
+    for (const key of Object.keys(stored)) if (key.includes('/games/')) delete stored[key];
+    for (const gameSlug of ['lost-cities', 'sea-salt-paper', 'skyjo']) stored[`users/user-1/games/${gameSlug}`] = { gameSlug };
+    for (let count = 0; count < 3; count++) await service.export();
+    expect((exportApi.getDocs as jasmine.Spy).calls.count()).toBe(3 * 3);
+    await expectAsync(service.export()).toBeRejectedWithError(EXPORT_LIMIT);
+    expect((exportApi.getDocs as jasmine.Spy).calls.count()).toBe(3 * 3);
+    localStorage.removeItem('game-record-hub-exports');
   });
 
   it('exports an account without any saved data', async () => {

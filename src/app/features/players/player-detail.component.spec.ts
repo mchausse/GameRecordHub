@@ -114,7 +114,11 @@ describe('PlayerDetailComponent', () => {
     expect(failed.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to load');
     players.list.and.resolveTo([player]);
     const fixture = await render();
+    // An unchanged name is not sent.
+    await fixture.componentInstance.renamePlayer();
+    expect(players.rename).not.toHaveBeenCalled();
     players.rename.and.rejectWith(new Error('failed'));
+    fixture.componentInstance.draftName = 'Someone new';
     await fixture.componentInstance.renamePlayer();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to rename');

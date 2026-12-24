@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
+import { gameStore } from '../../core/games/game-store';
 import { auth, firebaseApp, firebaseAuthApi } from '../../core/firebase/firebase';
 
 export const accountApi = { getFunctions, httpsCallable };
@@ -12,6 +13,7 @@ export class AccountService {
     const functions = accountApi.getFunctions(firebaseApp, 'us-central1');
     // A long history takes longer than the default 70 seconds.
     await accountApi.httpsCallable<void, void>(functions, 'deleteAccount', { timeout: 300_000 })();
+    gameStore.keepOnly(null);
     try {
       await firebaseAuthApi.signOut(auth);
     } catch (error) {

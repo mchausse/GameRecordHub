@@ -757,4 +757,5 @@ export const ENGLISH = {
   'Save the file again': 'Save the file again',
   'The database has reached its limit for now. Please try again tomorrow.': 'The database has reached its limit for now. Please try again tomorrow.',
   'Too many requests were made. Please wait a few minutes and try again.': 'Too many requests were made. Please wait a few minutes and try again.',
+  'You can prepare your data 3 times per hour. Please try again later.': 'You can prepare your data 3 times per hour. Please try again later.',
 } as const;

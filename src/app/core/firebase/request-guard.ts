@@ -6,33 +6,58 @@ export interface GuardLimits {
   window: number;
   requests: number;
   documents: number;
+  /** Shares the count between tabs and keeps it after a reload, under this storage key. */
+  key?: string;
+  message?: string;
 }
 
+interface Entry { id: number; at: number; documents: number }
+
 /**
- * Stops a page that sends far more requests than a person could cause, such as a loop left by a bug.
- * Each open page counts for itself. This protects against our own mistakes, not against someone
- * calling the database without the app.
+ * Stops far more requests than a person needs, from a loop left by a bug or from someone
+ * pressing a button or reloading over and over. It cannot stop someone who calls the database
+ * without the app or who clears their browser data: that needs App Check.
  */
 export class RequestGuard {
-  private entries: Array<{ at: number; documents: number }> = [];
+  private entries: Entry[] = [];
   private reported = false;
 
   constructor(private readonly limits: GuardLimits) {}
 
   /** Call before each request: throws, without sending it, once a limit is reached. */
-  start(now = Date.now()): { documents: number } {
-    this.entries = this.entries.filter(({ at }) => now - at < this.limits.window);
-    const documents = this.entries.reduce((sum, entry) => sum + entry.documents, 0);
-    if (this.entries.length >= this.limits.requests || documents >= this.limits.documents) {
+  start(now = Date.now()): (documents: number) => void {
+    const entries = this.load().filter(({ at }) => now >= at && now - at < this.limits.window);
+    const total = entries.reduce((sum, { documents }) => sum + documents, 0);
+    if (entries.length >= this.limits.requests || total >= this.limits.documents) {
       // Once, or a loop would also flood the console.
-      if (!this.reported) console.error(`Database requests stopped: ${this.entries.length} requests, ${documents} documents.`);
+      if (!this.reported) console.error(`Database requests stopped: ${entries.length} requests, ${total} documents.`);
       this.reported = true;
-      throw new Error(TOO_MANY_REQUESTS);
+      throw new Error(this.limits.message ?? TOO_MANY_REQUESTS);
     }
     this.reported = false;
-    const entry = { at: now, documents: 1 };
-    this.entries.push(entry);
-    return entry;
+    const id = Math.random();
+    this.save([...entries, { id, at: now, documents: 1 }]);
+    return (documents) => this.save(this.load().map((entry) => entry.id === id ? { ...entry, documents } : entry));
+  }
+
+  private load(): Entry[] {
+    if (!this.limits.key) return this.entries;
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(this.limits.key) ?? '[]');
+      return Array.isArray(stored) ? stored.filter((entry) => Number.isFinite(entry?.at) && Number.isFinite(entry?.documents)) : [];
+    } catch {
+      return this.entries;
+    }
+  }
+
+  private save(entries: Entry[]): void {
+    this.entries = entries;
+    if (!this.limits.key) return;
+    try {
+      localStorage.setItem(this.limits.key, JSON.stringify(entries));
+    } catch {
+      // Without storage, this page still counts for itself.
+    }
   }
 }
 
@@ -54,10 +79,10 @@ type Request = (...args: any[]) => Promise<any>;
 /** Limits a read, counts the documents it returned, and never waits forever. */
 export function guardedRead<F extends Request>(guard: RequestGuard, read: F, timeout = 30_000): F {
   return (async (...args: Parameters<F>) => {
-    const entry = guard.start();
+    const count = guard.start();
     const result = await answered(read(...args), timeout);
     // An empty result is still charged as one read.
-    entry.documents = Math.max(1, typeof result?.size === 'number' ? result.size : 1);
+    if (result?.size > 1) count(result.size);
     return result;
   }) as F;
 }

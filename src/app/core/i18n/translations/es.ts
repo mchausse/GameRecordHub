@@ -750,4 +750,5 @@ export const ES: TranslationDictionary = {
   'Save the file again': 'Guardar el archivo de nuevo',
   'The database has reached its limit for now. Please try again tomorrow.': 'La base de datos ha alcanzado su límite por ahora. Inténtalo de nuevo mañana.',
   'Too many requests were made. Please wait a few minutes and try again.': 'Se enviaron demasiadas solicitudes. Espera unos minutos e inténtalo de nuevo.',
+  'You can prepare your data 3 times per hour. Please try again later.': 'Puedes preparar tus datos 3 veces por hora. Inténtalo de nuevo más tarde.',
 };

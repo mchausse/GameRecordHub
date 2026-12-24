@@ -149,6 +149,7 @@ export class DominionComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     if (this.accountChanged() || (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
       this.error.set(this.i18n.translate('Your account changed. Reload this page.'));
       return;

@@ -27,6 +27,28 @@ describe('RequestGuard', () => {
     await expectAsync(guarded()).toBeRejected();
   });
 
+  it('counts reloads and other tabs, with its own message', () => {
+    const limits = { window: 1000, requests: 2, documents: 10, key: 'guard-test', message: 'Slow down.' };
+    localStorage.removeItem('guard-test');
+    new RequestGuard(limits).start(0);
+    new RequestGuard(limits).start(1);
+    expect(() => new RequestGuard(limits).start(2)).toThrowError('Slow down.');
+    localStorage.setItem('guard-test', '{');
+    expect(() => new RequestGuard(limits).start(3)).not.toThrow();
+    // A clock moved back must not block anyone until it catches up.
+    localStorage.setItem('guard-test', JSON.stringify([{ at: 9e9, documents: 99 }]));
+    expect(() => new RequestGuard(limits).start(4)).not.toThrow();
+    localStorage.removeItem('guard-test');
+  });
+
+  it('still counts for its own page without storage', () => {
+    spyOn(Storage.prototype, 'setItem').and.throwError('blocked');
+    spyOn(Storage.prototype, 'getItem').and.throwError('blocked');
+    const guard = new RequestGuard({ window: 1000, requests: 1, documents: 10, key: 'guard-test' });
+    guard.start(0);
+    expect(() => guard.start(1)).toThrowError(TOO_MANY_REQUESTS);
+  });
+
   it('gives up on a read that never answers', async () => {
     const guarded = guardedRead(new RequestGuard({ window: 1000, requests: 3, documents: 3 }), () => new Promise(() => undefined), 10);
     await expectAsync(guarded()).toBeRejectedWithError(DATABASE_TIMEOUT);

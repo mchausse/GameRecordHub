@@ -3,7 +3,8 @@ import { collection, doc, getDoc, getDocs, getFirestore } from 'firebase/firesto
 
 import { AuthService } from '../../core/auth/auth.service';
 import { firebaseApp } from '../../core/firebase/firebase';
-import { answered } from '../../core/firebase/request-guard';
+import { RequestGuard, answered } from '../../core/firebase/request-guard';
+import { isRoundSheetSlug } from '../round-sheets/round-sheets.models';
 
 type Data = Record<string, unknown>;
 
@@ -12,7 +13,7 @@ type Data = Record<string, unknown>;
  * Firestore charges for a read even when it finds nothing, so only games that can have a part are asked for it.
  */
 const GAME_PARTS: Record<string, (game: Data) => boolean> = {
-  scores: () => true,
+  scores: ({ gameSlug }) => gameSlug !== 'lost-cities' && gameSlug !== 'sea-salt-paper' && !isRoundSheetSlug(gameSlug as string),
   details: (game) => game['hasDetails'] === true,
   inputs: (game) => game['gameSlug'] === 'concordia',
 };
@@ -25,6 +26,12 @@ const GAMES_AT_ONCE = 8;
  * forever when the database quota is used up, so an export would never end.
  */
 export const exportApi = { collection, doc, getDoc, getDocs, getFirestore, timeout: 30_000 };
+
+export const EXPORT_LIMIT = 'You can prepare your data 3 times per hour. Please try again later.';
+/** An export reads every score sheet, so it is by far the most expensive button. */
+const exportGuard = new RequestGuard({
+  window: 3_600_000, requests: 3, documents: 3, key: 'game-record-hub-exports', message: EXPORT_LIMIT,
+});
 
 /** Firestore dates become ISO text. Everything else is stored as plain data already. */
 export function toPlain(value: unknown): unknown {
@@ -46,6 +53,7 @@ export class DataExportService {
     this._progress.set(null);
     const user = this.auth.user();
     if (!user) throw new Error('Sign in before exporting data.');
+    exportGuard.start();
     const root = ['users', user.uid];
     const [profile, players, games, draft] = await Promise.all([
       this.document(root), this.collection([...root, 'players']), this.collection([...root, 'games']),

@@ -18,6 +18,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     { title: 'What is saved with an account', text: [
       'When you sign in with Google, we save your name, email address, profile picture link and a user ID. We never receive your Google password.',
       'We also save what you add: player names, game results, score details and unfinished games. This lets you see your history, statistics and best scores. Only your account can open them in the app. If you enter other people’s names, please make sure they agree, or use nicknames.',
+      'Your browser also keeps a copy of your game results, without the detailed score sheets, so pages load faster. It is removed when you sign out.',
     ] },
     { title: 'Feedback', text: [
       'If you send feedback, your message and optional email address are sent to us by email and used to read and answer it. To prevent abuse, your IP address is used to limit how many messages can be sent.',
@@ -52,6 +53,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     { title: 'Ce qui est enregistré avec un compte', text: [
       'Lorsque vous vous connectez avec Google, nous enregistrons votre nom, votre adresse courriel, le lien de votre photo de profil et un identifiant d’utilisateur. Nous ne recevons jamais votre mot de passe Google.',
       'Nous enregistrons aussi ce que vous ajoutez : noms des joueurs, résultats, détails des scores et parties inachevées. Cela vous permet de voir votre historique, vos statistiques et vos meilleurs scores. Seul votre compte peut les ouvrir dans l’application. Si vous saisissez le nom d’autres personnes, assurez-vous qu’elles sont d’accord ou utilisez des surnoms.',
+      'Votre navigateur garde aussi une copie de vos résultats de parties, sans les feuilles de score détaillées, pour charger les pages plus vite. Elle est supprimée quand vous vous déconnectez.',
     ] },
     { title: 'Commentaires', text: [
       'Si vous envoyez un commentaire, votre message et votre adresse courriel facultative nous sont transmis par courriel et servent à le lire et à y répondre. Pour éviter les abus, votre adresse IP sert à limiter le nombre de messages envoyés.',
@@ -86,6 +88,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     { title: 'Qué se guarda con una cuenta', text: [
       'Cuando inicias sesión con Google, guardamos tu nombre, tu correo electrónico, el enlace de tu foto de perfil y un identificador de usuario. Nunca recibimos tu contraseña de Google.',
       'También guardamos lo que añades: nombres de jugadores, resultados, detalles de las puntuaciones y partidas sin terminar. Así puedes ver tu historial, tus estadísticas y tus mejores puntuaciones. Solo tu cuenta puede abrirlos en la aplicación. Si escribes nombres de otras personas, asegúrate de que estén de acuerdo o usa apodos.',
+      'Tu navegador también guarda una copia de los resultados de tus partidas, sin las hojas de puntuación detalladas, para cargar las páginas más rápido. Se elimina al cerrar sesión.',
     ] },
     { title: 'Comentarios', text: [
       'Si envías un comentario, tu mensaje y tu correo electrónico opcional nos llegan por correo y se usan para leerlo y responderte. Para evitar abusos, tu dirección IP se usa para limitar cuántos mensajes se pueden enviar.',
@@ -120,6 +123,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     { title: 'Was mit einem Konto gespeichert wird', text: [
       'Wenn du dich mit Google anmeldest, speichern wir deinen Namen, deine E-Mail-Adresse, den Link zu deinem Profilbild und eine Nutzer-ID. Dein Google-Passwort erhalten wir nie.',
       'Wir speichern auch, was du hinzufügst: Spielernamen, Ergebnisse, Wertungsdetails und nicht beendete Partien. So siehst du deinen Verlauf, deine Statistiken und deine Bestwerte. Nur dein Konto kann sie in der App öffnen. Wenn du Namen anderer Personen eingibst, hole bitte ihr Einverständnis ein oder nutze Spitznamen.',
+      'Dein Browser speichert außerdem eine Kopie deiner Spielergebnisse, ohne die ausführlichen Wertungsbögen, damit Seiten schneller laden. Sie wird beim Abmelden gelöscht.',
     ] },
     { title: 'Feedback', text: [
       'Wenn du Feedback sendest, erhalten wir deine Nachricht und deine freiwillig angegebene E-Mail-Adresse per E-Mail und nutzen sie, um dein Feedback zu lesen und zu beantworten. Zum Schutz vor Missbrauch wird anhand deiner IP-Adresse begrenzt, wie viele Nachrichten gesendet werden können.',

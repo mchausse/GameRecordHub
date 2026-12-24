@@ -4,6 +4,7 @@ import { FirebaseError } from 'firebase/app';
 import { User } from 'firebase/auth';
 
 import { firebaseAuthApi, firebaseFirestoreApi } from '../firebase/firebase';
+import { GAME_STORE_KEY, gameStore } from '../games/game-store';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
@@ -48,6 +49,25 @@ describe('AuthService', () => {
 
     expect(service.user()).toBe(user);
     expect(service.initialized()).toBeTrue();
+  });
+
+  it('removes the kept games when signed out, and ignores a second press', async () => {
+    const service = TestBed.inject(AuthService);
+    gameStore.write('user-1', Date.now(), []);
+    authStateCallback(user);
+    expect(localStorage.getItem(GAME_STORE_KEY)).not.toBeNull();
+    authStateCallback(null);
+    expect(localStorage.getItem(GAME_STORE_KEY)).toBeNull();
+
+    let finish!: () => void;
+    (firebaseAuthApi.signOut as jasmine.Spy).and.returnValue(new Promise<void>((done) => { finish = done; }));
+    const first = service.signOut();
+    await Promise.all([service.signOut(), service.signInWithGoogle(), service.signInWithQaEmail('a', 'b')]);
+    finish();
+    await first;
+    expect(firebaseAuthApi.signOut).toHaveBeenCalledTimes(1);
+    expect(firebaseAuthApi.signInWithPopup).not.toHaveBeenCalled();
+    expect(firebaseAuthApi.signInWithEmailAndPassword).not.toHaveBeenCalled();
   });
 
   it('signs in and updates an existing profile', async () => {
