@@ -180,6 +180,48 @@
       "name": "Flip 7",
       "title": "Flip 7 Score Calculator | GameRecordHub",
       "description": "Track Flip 7 round scores and the race to 200 points for three to eight players."
+    },
+    {
+      "path": "/games/agricola",
+      "name": "Agricola",
+      "title": "Agricola Score Calculator | GameRecordHub",
+      "description": "Calculate Agricola scores from fields, pastures, crops, animals, rooms and family, for one to four players."
+    },
+    {
+      "path": "/games/scythe",
+      "name": "Scythe",
+      "title": "Scythe Score Calculator | GameRecordHub",
+      "description": "Calculate Scythe final scores from popularity, stars, territories and resources, for one to five players."
+    },
+    {
+      "path": "/games/cascadia",
+      "name": "Cascadia",
+      "title": "Cascadia Score Calculator | GameRecordHub",
+      "description": "Calculate Cascadia scores from wildlife cards, habitats and nature tokens, for one to four players."
+    },
+    {
+      "path": "/games/sushi-go",
+      "name": "Sushi Go!",
+      "title": "Sushi Go! Score Calculator | GameRecordHub",
+      "description": "Calculate Sushi Go! scores for three rounds of maki, nigiri, sets and puddings, for two to five players."
+    },
+    {
+      "path": "/games/fantasy-realms",
+      "name": "Fantasy Realms",
+      "title": "Fantasy Realms Score Calculator | GameRecordHub",
+      "description": "Score Fantasy Realms hands by tapping your cards, with every bonus, penalty and blanked card, for two to six players."
+    },
+    {
+      "path": "/games/skull-king",
+      "name": "Skull King",
+      "title": "Skull King Score Calculator | GameRecordHub",
+      "description": "Track Skull King bids, tricks and bonus points over ten rounds, for two to eight players."
+    },
+    {
+      "path": "/games/wizard",
+      "name": "Wizard",
+      "title": "Wizard Score Calculator | GameRecordHub",
+      "description": "Track Wizard bids and tricks and calculate every round, for three to six players."
     }
   ]
 }

@@ -1,14 +1,17 @@
+import { FANTASY_REALMS_CALCULATOR } from '../fantasy-realms/fantasy-realms.models';
+import { CASCADIA_CALCULATOR, HARMONIES_CALCULATOR, SUSHI_GO_CALCULATOR, SheetCalculator, habitatBonus, puddingPoints } from './sheet-calculators';
+
 export type ScoreSheetSlug = 'azul' | 'harmonies' | 'wingspan' | 'clank-catacombs'
   | 'targi' | 'its-a-wonderful-world' | 'hansa-teutonica' | 'zenith' | 'catan-duel' | 'catan' | 'mlem' | 'dice-hospital'
   | 'ticket-to-ride' | 'carcassonne' | 'terraforming-mars' | 'ark-nova' | 'dune-imperium-uprising' | 'everdell'
-  | '7-wonders' | '7-wonders-duel';
+  | '7-wonders' | '7-wonders-duel' | 'agricola' | 'scythe' | 'cascadia' | 'sushi-go' | 'fantasy-realms';
 export type ClankOutcome = 'escaped' | 'rescued' | 'lost';
 
 export interface ScoreSheetField {
   label: string;
   max: number;
   multiplier: number;
-  /** Zero unless the game always starts with some. */
+  /** Zero unless the game always starts with some, or the points can be negative. */
   min?: number;
   /** Points for each value when they are not proportional. Higher values earn the last entry. */
   points?: readonly number[];
@@ -20,6 +23,8 @@ export interface ScoreSheetField {
   shared?: boolean;
   /** Scores nothing and only breaks ties. */
   tieOnly?: boolean;
+  /** Worked out from the entries of every player, so it cannot be typed in. */
+  computed?: boolean;
 }
 
 export interface ScoreSheetDefinition {
@@ -43,6 +48,10 @@ export interface ScoreSheetDefinition {
   suddenVictory?: boolean;
   /** One player can win outright whatever the totals are, which adds SUPREMACY to their tie-break. */
   supremacy?: boolean;
+  /** Fills in some fields from what is on the table. */
+  calculator?: SheetCalculator;
+  /** The computed fields of every player, in order, from the values of every player. */
+  shared?: (values: readonly number[][]) => number[][];
 }
 
 /** Above every other tie-break of the games that can be won outright. */
@@ -56,6 +65,11 @@ function conservationAppeal(points: number): number {
 /** 7 Wonders: each symbol scores the square of its count, and each set of three different ones 7 points. */
 function sciencePoints(symbols: readonly number[]): number {
   return symbols.reduce((sum, count) => sum + count * count, 7 * Math.min(...symbols));
+}
+
+/** Scythe: points per star, territory and pair of resources, for each level of popularity. */
+function scythePoints(popularity: number): readonly [number, number, number] {
+  return popularity >= 13 ? [5, 4, 3] : popularity >= 7 ? [4, 3, 2] : [3, 2, 1];
 }
 
 const HANSA_MARKERS = [0, 1, 3, 3, 6, 6, 10, 10, 15, 15, 21];
@@ -96,6 +110,7 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
     ],
     tieLabel: 'Animal cubes placed',
     note: 'Enter the points for each landscape and animal category.',
+    calculator: HARMONIES_CALCULATOR,
   },
   wingspan: {
     name: 'Wingspan', minPlayers: 1, maxPlayers: 5,
@@ -351,12 +366,116 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
     tieBreak: (values) => values[8] * SUPREMACY + values[0],
     supremacy: true,
   },
+  agricola: {
+    name: 'Agricola', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://rulespal.com/agricola-revised-edition/rulebook',
+    fields: [
+      { label: 'Field tiles', max: 15, multiplier: 1, points: [-1, -1, 1, 2, 3, 4], hint: '0–1: −1, 2: 1, 3: 2, 4: 3, 5+: 4' },
+      { label: 'Pastures', max: 15, multiplier: 1, points: [-1, 1, 2, 3, 4], hint: '0: −1, 1: 1, 2: 2, 3: 3, 4+: 4' },
+      { label: 'Grain', max: 99, multiplier: 1, points: [-1, 1, 1, 1, 2, 2, 3, 3, 4], hint: '0: −1, 1–3: 1, 4–5: 2, 6–7: 3, 8+: 4' },
+      { label: 'Vegetables', max: 99, multiplier: 1, points: [-1, 1, 2, 3, 4], hint: '0: −1, 1: 1, 2: 2, 3: 3, 4+: 4' },
+      { label: 'Sheep', max: 99, multiplier: 1, points: [-1, 1, 1, 1, 2, 2, 3, 3, 4], hint: '0: −1, 1–3: 1, 4–5: 2, 6–7: 3, 8+: 4' },
+      { label: 'Wild boar', max: 99, multiplier: 1, points: [-1, 1, 1, 2, 2, 3, 3, 4], hint: '0: −1, 1–2: 1, 3–4: 2, 5–6: 3, 7+: 4' },
+      { label: 'Cattle', max: 99, multiplier: 1, points: [-1, 1, 2, 2, 3, 3, 4], hint: '0: −1, 1: 1, 2–3: 2, 4–5: 3, 6+: 4' },
+      { label: 'Unused farmyard spaces', max: 15, multiplier: -1 },
+      { label: 'Fenced stables', max: 4, multiplier: 1 },
+      { label: 'Clay rooms', max: 15, multiplier: 1 },
+      { label: 'Stone rooms', max: 15, multiplier: 2 },
+      { label: 'Family members', min: 2, max: 5, multiplier: 3 },
+      { label: 'Card points and bonuses', max: 99, multiplier: 1 },
+      { label: 'Begging markers', max: 99, multiplier: -3 },
+      { label: 'Building resources left', max: 99, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Count grain and vegetables in your supply and on your fields. A house is all clay, all stone or all wood, which scores nothing. Tied scores are decided by building resources left.',
+    valid: (values) => values[9] === 0 || values[10] === 0,
+    tieBreak: (values) => values[14],
+  },
+  scythe: {
+    name: 'Scythe', minPlayers: 1, maxPlayers: 5,
+    rulesUrl: 'https://rules.dized.com/scythe/rule/scoring/category-scoring',
+    fields: [
+      { label: 'Popularity', max: 18, multiplier: 0, hint: 'Sets the points per star, territory and pair of resources: 0–6, 7–12 or 13–18' },
+      { label: 'Stars placed', max: 6, multiplier: 1, hint: '× 3, 4 or 5' },
+      { label: 'Territories controlled', max: 99, multiplier: 1, hint: '× 2, 3 or 4. The Factory counts as 3.' },
+      { label: 'Resources controlled', max: 999, multiplier: 1, hint: '× 1, 2 or 3 per pair' },
+      { label: 'Structure bonus', max: 99, multiplier: 1 },
+      { label: 'Coins before final scoring', max: 999, multiplier: 1 },
+      { label: 'Workers, mechs and character on the board', max: 13, multiplier: 0, tieOnly: true },
+      { label: 'Power', max: 16, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Tied scores are decided by units on the board, then by power, popularity, resources, territories and stars. Solo scores do not include the Automa.',
+    total: (values) => {
+      const [star, territory, pair] = scythePoints(values[0]);
+      return values[1] * star + values[2] * territory + Math.floor(values[3] / 2) * pair + values[4] + values[5];
+    },
+    tieBreak: (values) => [values[7], values[0], values[3], values[2], values[1]]
+      .reduce((rank, value, index) => rank * [100, 100, 1000, 100, 10][index] + value, values[6]),
+  },
+  cascadia: {
+    name: 'Cascadia', minPlayers: 1, maxPlayers: 4,
+    rulesUrl: 'https://officialgamerules.org/game-rules/cascadia/',
+    fields: [
+      { label: 'Bear points', max: 99, multiplier: 1 },
+      { label: 'Elk points', max: 99, multiplier: 1 },
+      { label: 'Salmon points', max: 99, multiplier: 1 },
+      { label: 'Hawk points', max: 99, multiplier: 1 },
+      { label: 'Fox points', max: 199, multiplier: 1 },
+      { label: 'Largest mountain habitat', max: 99, multiplier: 1 },
+      { label: 'Largest forest habitat', max: 99, multiplier: 1 },
+      { label: 'Largest prairie habitat', max: 99, multiplier: 1 },
+      { label: 'Largest wetland habitat', max: 99, multiplier: 1 },
+      { label: 'Largest river habitat', max: 99, multiplier: 1 },
+      { label: 'Largest habitat bonuses', max: 15, multiplier: 1, computed: true, hint: 'Calculated from everyone’s habitats.' },
+      { label: 'Nature tokens left', max: 99, multiplier: 1 },
+    ],
+    note: 'Count the tiles of each largest habitat. Tied scores are decided by nature tokens left.',
+    calculator: CASCADIA_CALCULATOR,
+    shared: (values) => {
+      const bonuses = [5, 6, 7, 8, 9].map((habitat) => habitatBonus(values.map((entry) => entry[habitat])));
+      return values.map((_, player) => [bonuses.reduce((sum, bonus) => sum + bonus[player], 0)]);
+    },
+    tieBreak: (values) => values[11],
+  },
+  'sushi-go': {
+    name: 'Sushi Go!', minPlayers: 2, maxPlayers: 5,
+    rulesUrl: 'https://officialgamerules.org/game-rules/sushi-go/',
+    fields: [
+      { label: 'Round 1 points', max: 199, multiplier: 1 },
+      { label: 'Round 2 points', max: 199, multiplier: 1 },
+      { label: 'Round 3 points', max: 199, multiplier: 1 },
+      { label: 'Puddings', max: 10, multiplier: 0, hint: 'Count them after round 3.' },
+      { label: 'Pudding points', min: -6, max: 6, multiplier: 1, computed: true, hint: 'Most: 6, fewest: −6' },
+    ],
+    note: 'Enter the cards in front of each player at the end of each round. Tied players share the maki and pudding points, without the remainder. With two players, nobody loses pudding points. Tied scores are decided by puddings.',
+    calculator: SUSHI_GO_CALCULATOR,
+    shared: (values) => puddingPoints(values.map((entry) => entry[3])).map((points) => [points]),
+    tieBreak: (values) => values[3],
+  },
+  'fantasy-realms': {
+    name: 'Fantasy Realms', minPlayers: 2, maxPlayers: 6,
+    rulesUrl: 'https://rulespal.com/fantasy-realms/rulebook',
+    fields: [
+      { label: 'Base strength', max: 999, multiplier: 1 },
+      { label: 'Bonus points', max: 999, multiplier: 1 },
+      { label: 'Penalty points', max: 999, multiplier: -1 },
+    ],
+    note: 'For the base game, without the Cursed Hoard expansion. Tap the cards in each hand, then choose what your wild cards and Book of Changes do. Tied players share the victory.',
+    calculator: FANTASY_REALMS_CALCULATOR,
+    tieBreak: () => 0,
+  },
 };
+
+/** What a field holds before anything is entered. */
+export function startingValue({ computed, min }: ScoreSheetField): number {
+  return computed ? 0 : min ?? 0;
+}
 
 export interface ScoreSheetScore {
   values: number[];
   tieBreak: number;
   outcome?: ClankOutcome;
+  /** What the calculator of the sheet worked out the values from. */
+  inputs?: number[];
 }
 
 export interface SavedScoreSheetGame {
@@ -377,6 +496,33 @@ export interface SavedScoreSheetGame {
 
 export function isScoreSheetSlug(slug: string): slug is ScoreSheetSlug {
   return Object.hasOwn(SCORE_SHEETS, slug);
+}
+
+/** Works out the values that come from the calculator or from every player, and the tie-breaks they change. */
+export function completeScores(slug: ScoreSheetSlug, scores: readonly ScoreSheetScore[]): ScoreSheetScore[] {
+  const { fields, calculator, shared, tieBreak } = SCORE_SHEETS[slug];
+  if (!calculator && !shared) return [...scores];
+  const values = scores.map((score) => [...score.values]);
+  const inputs = scores.flatMap((score) => score.inputs ? [score.inputs] : []);
+  if (calculator && inputs.length === scores.length) {
+    calculator.points(inputs).forEach((points, player) =>
+      calculator.fields.forEach((field, index) => { values[player][field] = points[index]; }));
+  }
+  const computed = fields.flatMap((field, index) => field.computed ? [index] : []);
+  shared?.(values).forEach((points, player) => computed.forEach((field, index) => { values[player][field] = points[index]; }));
+  return scores.map((score, player) => ({
+    ...score, values: values[player], tieBreak: tieBreak ? tieBreak(values[player]) : score.tieBreak,
+  }));
+}
+
+/** Whether the scores agree with each other and with what they were worked out from. */
+function consistentScores(slug: ScoreSheetSlug, scores: readonly ScoreSheetScore[]): boolean {
+  const { calculator, shared } = SCORE_SHEETS[slug];
+  const inputs = scores.flatMap((score) => score.inputs ? [score.inputs] : []);
+  if (inputs.length ? !calculator || inputs.length !== scores.length || !calculator.valid(inputs) : calculator && !calculator.optional) return false;
+  if (!inputs.length && !shared) return true;
+  return completeScores(slug, scores).every(({ values, tieBreak }, player) => tieBreak === scores[player].tieBreak
+    && values.every((value, index) => value === scores[player].values[index]));
 }
 
 export function validScoreSheetScore(slug: ScoreSheetSlug, score: ScoreSheetScore): boolean {
@@ -422,6 +568,7 @@ export function scoreSheetLeaderIndex(slug: ScoreSheetSlug, scores: ScoreSheetSc
 /** Why valid entries are not a finished game yet, as a translation key, or null when they are. */
 export function scoreSheetIssue(slug: ScoreSheetSlug, scores: ScoreSheetScore[]): { key: string; count: number } | null {
   const { fields, target, suddenVictory } = SCORE_SHEETS[slug];
+  if (!consistentScores(slug, scores)) return { key: 'Correct the invalid score fields.', count: 1 };
   if (fields.some((field, index) => field.unique && scores.reduce((sum, score) => sum + score.values[index], 0) > 1)) {
     return { key: 'Correct the invalid score fields.', count: 1 };
   }

@@ -8,9 +8,9 @@ import type { ScoreSheetSlug } from './features/score-sheets/score-sheets.models
 const SCORE_SHEET_GAMES: ScoreSheetSlug[] = [
   'azul', 'clank-catacombs', 'harmonies', 'wingspan', 'targi', 'its-a-wonderful-world', 'hansa-teutonica',
   'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital', 'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova',
-  'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel',
+  'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel', 'agricola', 'scythe', 'cascadia', 'sushi-go',
 ];
-const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo', 'flip-7'];
+const ROUND_SHEET_GAMES: RoundSheetSlug[] = ['scattergories', 'skyjo', 'flip-7', 'skull-king', 'wizard'];
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard],
@@ -20,6 +20,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) })),
   ...ROUND_SHEET_GAMES.map((game): Route => ({ path: `games/${game}`, data: { game },
     loadComponent: () => import('./features/round-sheets/round-sheets.component').then(({ RoundSheetsComponent }) => RoundSheetsComponent) })),
+  { path: 'games/fantasy-realms', loadComponent: () => import('./features/fantasy-realms/fantasy-realms.component')
+    .then(({ FantasyRealmsComponent }) => FantasyRealmsComponent) },
   { path: 'games/dominion', loadComponent: () => import('./features/dominion/dominion.component')
     .then(({ DominionComponent }) => DominionComponent) },
   {

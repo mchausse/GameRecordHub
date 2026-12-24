@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { PlayersService } from '../../core/players/players.service';
-import { SCORE_SHEETS, ScoreSheetSlug } from './score-sheets.models';
+import { SCORE_SHEETS, ScoreSheetSlug, scoreSheetIssue } from './score-sheets.models';
 import { ScoreSheetsComponent } from './score-sheets.component';
 
 for (const slug of ['azul', 'harmonies', 'wingspan', 'clank-catacombs'] as ScoreSheetSlug[]) {
@@ -316,4 +316,132 @@ describe('score sheets with their own rules', () => {
     expect(element.querySelectorAll('.pad tbody tr')).toHaveSize(3);
     expect(component.result()).toBe('Solo score');
   });
+});
+
+describe('score sheets with a calculator', () => {
+  let records: jasmine.SpyObj<GameRecordsService>;
+
+  async function open(slug: ScoreSheetSlug) {
+    records = jasmine.createSpyObj('GameRecordsService', ['saveScoreSheetGame']);
+    records.saveScoreSheetGame.and.resolveTo('game');
+    await TestBed.configureTestingModule({
+      imports: [ScoreSheetsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { game: slug } } } },
+        { provide: AuthService, useValue: { user: signal({ uid: 'user' }), ready: Promise.resolve() } },
+        { provide: PlayersService, useValue: { list: () => Promise.resolve([]) } },
+        { provide: GameRecordsService, useValue: records },
+      ],
+    }).compileComponents();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const fixture = TestBed.createComponent(ScoreSheetsComponent);
+    const update = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await update();
+    const element = fixture.nativeElement as HTMLElement;
+    const fill = async (label: string, value: number) => {
+      const input = element.querySelector<HTMLInputElement>(`.pad input[aria-label="${label}"]`)!;
+      expect(input).withContext(label).not.toBeNull();
+      input.value = String(value);
+      input.dispatchEvent(new Event('input'));
+      await update();
+    };
+    const savedScores = async () => {
+      await fixture.componentInstance.saveGame();
+      expect(fixture.componentInstance.error()).toBeNull();
+      return records.saveScoreSheetGame.calls.mostRecent().args[0].scores;
+    };
+    return { component: fixture.componentInstance, element, update, fill, savedScores };
+  }
+
+  for (let count = 1; count <= 4; count++) {
+    it(`scores Harmonies both ways with ${count} players`, async () => {
+      const { component, element, update, fill, savedScores } = await open('harmonies');
+      component.updateCount(count);
+      await update();
+      expect(element.querySelectorAll('.setup select')).toHaveSize(2);
+      await fill('Player 1, Mountain points', 12);
+      expect(component.totals[0]).toBe(12);
+      expect((await savedScores())[0]).toEqual({ values: [12, 0, 0, 0, 0, 0], tieBreak: 0 });
+
+      component.updateCalculating(true);
+      await update();
+      expect(element.querySelectorAll('.setup select')).toHaveSize(3);
+      expect(component.totals[0]).toBe(0);
+      await fill('Player 1, Mountain points, Mountains 3 high', 2);
+      await fill('Player 1, Water points, Tokens in the longest river', 5);
+      await fill('Player 1, Animal points', 8);
+      expect(component.totals[0]).toBe(33);
+      const scores = await savedScores();
+      expect(scores).toHaveSize(count);
+      expect(scores[0].values).toEqual([14, 0, 0, 0, 11, 8]);
+      expect(scoreSheetIssue('harmonies', scores)).toBeNull();
+
+      component.updateChoice(0, 1);
+      await update();
+      expect(element.textContent).toContain('Islands separated by water');
+      expect(component.totals[0]).toBe(47);
+      component.updateCalculating(false);
+      expect(component.totals[0]).toBe(20);
+    });
+  }
+
+  it('only needs the entries that are in use', async () => {
+    const { component, element, fill, update } = await open('harmonies');
+    component.updateValue(0, 0, null);
+    expect(component.totals).toEqual([null, 0]);
+    component.updateCalculating(true);
+    expect(component.totals).toEqual([0, 0]);
+    component.updateInput(1, 1, null);
+    expect(component.totals).toEqual([0, null]);
+    expect(component.canSave).toBeFalse();
+    component.updateInput(1, 1, 0);
+    await update();
+    await fill('Player 1, Tree points, Trees 1 high', 24);
+    expect(component.totals).toEqual([null, 0]);
+    expect(element.querySelector('.pad tfoot td')?.textContent).toBe('–');
+  });
+
+  it('scores Cascadia with the cards in play and compares habitats', async () => {
+    const { component, element, update, fill, savedScores } = await open('cascadia');
+    await fill('Player 1, Bear points', 19);
+    await fill('Player 1, Largest forest habitat', 6);
+    await fill('Player 2, Largest forest habitat', 4);
+    // The four other habitats are level: 1 point each for both players.
+    expect(component.totals).toEqual([19 + 6 + 2 + 4, 4 + 4]);
+    component.updateCalculating(true);
+    component.updateChoice(1, 2);
+    await update();
+    expect(element.querySelectorAll('.setup select')).toHaveSize(8);
+    for (const size of [1, 2, 3]) await fill(`Player 1, Bear points, Groups of ${size}`, 1);
+    expect(component.totals[0]).toBe(18 + 12);
+    expect(scoreSheetIssue('cascadia', await savedScores())).toBeNull();
+    component.updateChoice(0, 1);
+    await update();
+    expect(element.querySelectorAll('.setup select')).toHaveSize(3);
+    expect(component.totals[0]).toBe(16 + 12);
+    expect(scoreSheetIssue('cascadia', await savedScores())).toBeNull();
+  });
+
+  for (let count = 2; count <= 5; count++) {
+    it(`scores three rounds of Sushi Go! with ${count} players`, async () => {
+      const { component, element, update, fill, savedScores } = await open('sushi-go');
+      component.updateCount(count);
+      await update();
+      await fill('Player 1, Round 1 points, Maki roll icons', 4);
+      await fill('Player 2, Round 1 points, Tempura', 2);
+      element.querySelectorAll<HTMLButtonElement>('.tabs button')[2].click();
+      await update();
+      expect(element.querySelector('[aria-label="Player 1, Round 1 points, Maki roll icons"]')).toBeNull();
+      await fill('Player 2, Round 3 points, Squid nigiri on wasabi', 1);
+      await fill('Player 1, Puddings', 2);
+      const others = count === 2 ? 0 : Math.trunc(-6 / (count - 1));
+      expect(component.totals).toEqual(Array.from({ length: count }, (_, player) => player === 0 ? 12 : (player === 1 ? 14 : 0) + others));
+      expect(scoreSheetIssue('sushi-go', await savedScores())).toBeNull();
+    });
+  }
 });

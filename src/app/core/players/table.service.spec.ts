@@ -7,6 +7,7 @@ import { CastlesOfBurgundyComponent } from '../../features/castles-of-burgundy/c
 import { emptyBurgundyPlayer } from '../../features/castles-of-burgundy/castles-of-burgundy.models';
 import { CastlesOfBurgundyService } from '../../features/castles-of-burgundy/castles-of-burgundy.service';
 import { ConcordiaComponent } from '../../features/concordia/concordia.component';
+import { FantasyRealmsComponent } from '../../features/fantasy-realms/fantasy-realms.component';
 import { DominionComponent } from '../../features/dominion/dominion.component';
 import { LostCitiesComponent } from '../../features/lost-cities/lost-cities.component';
 import { RoundSheetsComponent } from '../../features/round-sheets/round-sheets.component';
@@ -92,6 +93,9 @@ describe('TableService', () => {
     ['catan', ScoreSheetsComponent, 3, 6], ['zenith', ScoreSheetsComponent, 2, 2], ['mlem', ScoreSheetsComponent, 2, 5],
     ['7-wonders', ScoreSheetsComponent, 3, 7], ['7-wonders-duel', ScoreSheetsComponent, 2, 2], ['flip-7', RoundSheetsComponent, 3, 8],
     ['skyjo', RoundSheetsComponent, 2, 8], ['scattergories', RoundSheetsComponent, 2, 6],
+    ['agricola', ScoreSheetsComponent, 1, 4], ['scythe', ScoreSheetsComponent, 1, 5], ['cascadia', ScoreSheetsComponent, 1, 4],
+    ['sushi-go', ScoreSheetsComponent, 2, 5], ['fantasy-realms', FantasyRealmsComponent, 2, 6], ['skull-king', RoundSheetsComponent, 2, 8],
+    ['wizard', RoundSheetsComponent, 3, 6],
   ];
 
   async function headings(sheet: Type<unknown>): Promise<Array<string | null>> {

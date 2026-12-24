@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
+import { REALM_CARDS, SUITS } from '../../features/fantasy-realms/fantasy-realms.models';
+import { ROUND_SHEETS } from '../../features/round-sheets/round-sheets.models';
+import { SCORE_SHEETS } from '../../features/score-sheets/score-sheets.models';
+import { CASCADIA_CALCULATOR, HARMONIES_CALCULATOR, SUSHI_GO_CALCULATOR } from '../../features/score-sheets/sheet-calculators';
 import { I18nService, LOCALE_OPTIONS } from './i18n.service';
+import { DE } from './translations/de';
+import { ES } from './translations/es';
+import { FR } from './translations/fr';
 
 describe('I18nService', () => {
   beforeEach(() => {
@@ -52,6 +59,19 @@ describe('I18nService', () => {
     service.setLocale('fr-CA');
     expect(service.errorMessage(new Error('Enter a player name.'), 'Unable to create this player. Please try again.'))
       .toBe('Saisissez un nom de joueur.');
+  });
+
+  it('translates everything the score sheets show', () => {
+    const labels = [
+      ...Object.values(SCORE_SHEETS).flatMap(({ fields, note, calculator }) => [note, ...fields.map(({ label }) => label),
+        ...(calculator?.choices ?? []).flatMap(({ label, options }) => [label, ...options.filter((option) => option.length > 1)])]),
+      ...Object.values(ROUND_SHEETS).map(({ note }) => note),
+      ...REALM_CARDS.map(({ name }) => name), ...SUITS,
+      ...[0, 1, 2, 3].flatMap((card) => CASCADIA_CALCULATOR.groups([0, card, card, card, card, card]).flat().map(({ label }) => label)),
+      ...[0, 1].flatMap((side) => HARMONIES_CALCULATOR.groups([side]).flat().map(({ label }) => label)),
+      ...SUSHI_GO_CALCULATOR.groups([]).flat().map(({ label }) => label),
+    ];
+    for (const dictionary of [FR, ES, DE]) expect(labels.filter((label) => !(label in dictionary))).toEqual([]);
   });
 
   it('uses the selected regional locale for dates and persists it', () => {

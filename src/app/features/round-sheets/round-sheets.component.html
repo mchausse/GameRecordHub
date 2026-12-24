@@ -5,6 +5,27 @@
   <tbody>
     @for (round of rounds(); track $index; let roundIndex = $index) {
       @let label = 'Round {{number}}' | translate:{ number: roundIndex + 1 };
+      @if (definition.bidding) {
+        @let played = playedRound(roundIndex);
+        <tr class="group">
+          <th scope="row"><button type="button" class="toggle" [attr.aria-expanded]="openRound() === roundIndex" (click)="openRound.set(roundIndex)">{{ label }}</button></th>
+          @for (name of activeNames; track $index) { <td><output>{{ played?.scores?.[$index] ?? '–' }}</output></td> }
+        </tr>
+        @if (openRound() === roundIndex) {
+          @for (row of entryRows; track row.key) {
+            <tr>
+              <th scope="row">{{ row.label | translate }}</th>
+              @for (name of activeNames; track $index) {
+                @let value = round.entries?.[$index]?.[row.key];
+                <!-- Rascal wagers can be lost, so the bonus keeps the keypad with a minus sign. -->
+                <td><input appClearOnFocus clearOnlyZero type="number" [attr.inputmode]="row.key === 'bonus' ? null : 'numeric'"
+                  [step]="row.key === 'bonus' ? 10 : 1" [ngModel]="value" (ngModelChange)="updateEntry(roundIndex, $index, row.key, $event)"
+                  [attr.aria-invalid]="invalidEntry(roundIndex, row.key, value ?? null)" [attr.aria-label]="name + ', ' + label + ', ' + (row.label | translate)"></td>
+              }
+            </tr>
+          }
+        }
+      } @else {
       <tr>
         <th scope="row">{{ label }}</th>
         @for (name of activeNames; track $index) {
@@ -16,6 +37,7 @@
             @if (doubledScore !== null) { <small class="doubled">×2 = {{ doubledScore }}</small> }</td>
         }
       </tr>
+      }
       @if (definition.lowestWins) {
         <tr class="ender">
           <th scope="row">{{ 'Ended the round' | translate }}</th>
@@ -31,7 +53,7 @@
     }
   </tbody>
   <div after class="round-actions">
-    <button type="button" class="secondary" (click)="addRound()" [disabled]="rounds().length >= maxRounds">{{ '+ Add round' | translate }}</button>
+    <button type="button" class="secondary" (click)="addRound()" [disabled]="rounds().length >= maxRounds || (!!definition.bidding && !playedRound(rounds().length - 1))">{{ '+ Add round' | translate }}</button>
     <button type="button" class="secondary" (click)="removeRound()" [disabled]="rounds().length === 1">{{ 'Remove round' | translate }}</button>
   </div>
   <p note>{{ definition.note | translate }}</p>

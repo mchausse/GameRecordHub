@@ -88,7 +88,7 @@ export class GameRecordsService {
       throw new Error('Correct the invalid score fields.');
     }
     const totals = roundTotals(game.gameSlug, game.roundScores);
-    if (!isRoundSheetComplete(game.gameSlug, totals)) throw new Error('Correct the invalid score fields.');
+    if (!isRoundSheetComplete(game.gameSlug, totals, game.roundScores.length)) throw new Error('Correct the invalid score fields.');
     const winnerIndex = roundSheetWinner(game.gameSlug, totals);
     const reference = await firebaseFirestoreApi.addDoc(
       firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
