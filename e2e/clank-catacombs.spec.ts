@@ -1,7 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
-const qaEmail = process.env['QA_E2E_EMAIL'];
-const qaPassword = process.env['QA_E2E_PASSWORD'];
+import { test } from './qa-session';
 
 async function scorePlayers(page: Page, count: number) {
   const first = page.locator('.pad tbody tr').nth(0).locator('input');
@@ -31,15 +30,9 @@ for (const count of [2, 3, 4]) {
     await expect(page.locator('.complete-bar')).toContainText('Correct the invalid score fields.');
   });
 
-  test(`Clank! Catacombs saves and reloads ${count} players in QA`, async ({ page }) => {
-    test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
+  test(`Clank! Catacombs saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA Clank ${count} ${Date.now()}`;
-    await page.goto('/login');
-    await expect(page.getByText('QA sign-in', { exact: true })).toBeVisible();
-    await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-    await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-    await page.getByRole('button', { name: 'Sign in to QA' }).click();
-    await expect(page).toHaveURL(/\/games$/);
     await page.goto('/games/clank-catacombs');
     await page.locator('.setup select').selectOption({ label: `${count} players` });
     await page.getByLabel('Player 1', { exact: true }).fill(name);

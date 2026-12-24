@@ -1,7 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
-const qaEmail = process.env['QA_E2E_EMAIL'];
-const qaPassword = process.env['QA_E2E_PASSWORD'];
+import { test } from './qa-session';
 
 interface Sheet {
   slug: string;
@@ -88,17 +87,6 @@ async function enter(page: Page, sheet: Sheet, count: number) {
   }
 }
 
-async function signIn(page: Page) {
-  test.skip(!qaEmail || !qaPassword, 'Set QA_E2E_EMAIL and QA_E2E_PASSWORD to test persistence.');
-  await page.goto('/login');
-  // Only the QA build has this form, so these tests can never write to production.
-  await expect(page.getByText('QA sign-in', { exact: true })).toBeVisible();
-  await page.getByLabel('Email', { exact: true }).fill(qaEmail!);
-  await page.getByLabel('Password', { exact: true }).fill(qaPassword!);
-  await page.getByRole('button', { name: 'Sign in to QA' }).click();
-  await expect(page).toHaveURL(/\/games$/);
-}
-
 /** Adds players to the account until it has enough to fill the table. */
 async function ensureSavedPlayers(page: Page, count: number) {
   await page.goto('/players');
@@ -141,8 +129,8 @@ for (const sheet of sheets) {
       await expect(page.locator('.complete-bar')).toContainText('Correct the invalid score fields.');
     });
 
-    test(`${sheet.name}: saves and reloads ${count} players in QA`, async ({ page }) => {
-      await signIn(page);
+    test(`${sheet.name}: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+      await signIn();
       const name = `QA ${sheet.slug} ${count} ${Date.now()}`;
       await open(page, sheet.slug, count);
       await enter(page, sheet, count);
@@ -189,8 +177,8 @@ for (let count = 2; count <= 8; count++) {
     await expect(page.locator('.pad tfoot .best')).toHaveText('10');
   });
 
-  test(`Skyjo: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Skyjo: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA skyjo ${count} ${Date.now()}`;
     await open(page, 'skyjo', count);
     await enterSkyjo(page, count);
@@ -220,8 +208,8 @@ for (let count = 3; count <= 8; count++) {
     await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
   });
 
-  test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Flip 7: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA flip-7 ${count} ${Date.now()}`;
     await enterFlip7(page, count);
     await page.getByLabel('Player 1', { exact: true }).fill(name);
@@ -244,8 +232,8 @@ for (let count = 2; count <= 6; count++) {
     await expect(page.locator('.complete-bar')).toContainText('Player 2 wins');
   });
 
-  test(`Scattergories: saves and reloads ${count} players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`Scattergories: saves and reloads ${count} players in QA`, async ({ page, signIn }) => {
+    await signIn();
     const name = `QA scattergories ${count} ${Date.now()}`;
     await open(page, 'scattergories', count);
     for (const [round, score] of [8, 6, 9].entries()) await cell(page, 1, `Round ${round + 1}`).fill(String(score));
@@ -305,8 +293,8 @@ const fullTables = [
   } },
 ];
 for (const table of fullTables) {
-  test(`${table.name}: saves a full table of ${table.count} saved players in QA`, async ({ page }) => {
-    await signIn(page);
+  test(`${table.name}: saves a full table of ${table.count} saved players in QA`, async ({ page, signIn }) => {
+    await signIn();
     await ensureSavedPlayers(page, table.count);
     await table.enter(page);
     await seatSavedPlayers(page, table.count);
@@ -315,8 +303,8 @@ for (const table of fullTables) {
   });
 }
 
-test('lists the lowest Skyjo totals first on its leaderboard', async ({ page }) => {
-  await signIn(page);
+test('lists the lowest Skyjo totals first on its leaderboard', async ({ page, signIn }) => {
+  await signIn();
   await page.goto('/games/skyjo');
   await enterSkyjo(page, 2);
   await page.getByRole('button', { name: 'Complete & save game' }).click();
