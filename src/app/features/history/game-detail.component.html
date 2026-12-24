@@ -125,9 +125,38 @@
         }
       }
       @case ('scattergories')
-      @case ('flip-7') {
+      @case ('flip-7')
+      @case ('6-nimmt')
+      @case ('uno')
+      @case ('qwirkle') {
         @for (round of game.roundScores; track $index) {
           <div class="detail-row"><strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong><b>{{ round.scores[player()] }}</b></div>
+        }
+      }
+      @case ('hearts')
+      @case ('rummikub')
+      @case ('phase-10') {
+        @for (round of game.roundScores; track $index) {
+          @let points = roundPoints(game.gameSlug, round, player());
+          <div class="detail-row">
+            <strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong>
+            @if (round.phases?.[player()]) { <span>{{ 'Completed their phase' | translate }}</span> }
+            @else if (points !== round.scores[player()]) { <span>{{ 'Entered: {{count}}' | translate:{ count: round.scores[player()] } }}</span> }
+            <b>{{ points }}</b>
+          </div>
+        }
+        @if (game.phases; as phases) {
+          <div class="detail-row"><strong>{{ 'Phases completed' | translate }}</strong><b>{{ phases[player()] }}</b></div>
+        }
+      }
+      @case ('tarot')
+      @case ('belote') {
+        @for (round of game.roundScores; track $index) {
+          <div class="detail-row">
+            <strong>{{ 'Round {{number}}' | translate:{ number: $index + 1 } }}</strong>
+            <span>{{ dealSummary(game, round) }}</span>
+            <b>{{ round.scores[player()] }}</b>
+          </div>
         }
       }
       @case ('skull-king')

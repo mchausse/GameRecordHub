@@ -33,7 +33,7 @@ describe('Base-game score sheets', () => {
       const create = (items: number[]): ScoreSheetScore => ({ ...score(items, tieBreak?.(items) ?? 0), ...(slug === 'clank-catacombs' ? { outcome: 'lost' as const } : {}) });
       expect(validScoreSheetScore(slug, create(values))).toBeTrue();
       expect(validScoreSheetScore(slug, create(values.slice(1)))).toBeFalse();
-      expect(validScoreSheetScore(slug, create(values.map((value, index) => index === 0 ? -1 : value)))).toBeFalse();
+      expect(validScoreSheetScore(slug, create(values.map((value, index) => index === 0 ? (fields[0].min ?? 0) - 1 : value)))).toBeFalse();
       expect(validScoreSheetScore(slug, create(values.map((value, index) => index === 0 ? 1.5 : value)))).toBeFalse();
     });
   }
@@ -195,5 +195,55 @@ describe('Base-game score sheets', () => {
   it('allows at most three Targi rows', () => {
     expect(validScoreSheetScore('targi', computed('targi', [0, 0, 0, 2, 2, 0, 0]))).toBeFalse();
     expect(validScoreSheetScore('targi', computed('targi', [0, 0, 0, 2, 1, 0, 0]))).toBeTrue();
+  });
+
+  // Worked examples of the later games: slug, values, total and tie-break.
+  const examples: Array<[ScoreSheetSlug, number[], number, number]> = [
+    ['splendor', [12, 1, 14], 15, 76],
+    ['splendor-duel', [12, 10, 5], 12, 1], ['splendor-duel', [19, 9, 9], 19, 0], ['splendor-duel', [10, 0, 10], 10, 1], ['splendor-duel', [20, 0, 0], 20, 1],
+    ['kingdomino', [24, 12, 0, 8, 6, 3, 15, 9, 11], 68, 911],
+    ['qwixx', [12, 5, 3, 1, 1], 95, 0],
+    ['yahtzee', [3, 6, 9, 12, 15, 18, 35, 20, 24, 1, 1, 1, 1, 2, 30], 517, 0], ['yahtzee', [3, 6, 9, 12, 15, 12, 0, 0, 0, 0, 0, 0, 0, 0, 5], 62, 0],
+    ['patchwork', [20, 1, 5, 1], 17, 1], ['patchwork', [3, 0, 81, 0], -159, 0],
+    ['forest-shuffle', [80, 45, 30, 120, 14], 289, 0],
+    ['calico', [30, 2, 1, 1, 1, 1, 5], 83, 605],
+    ['point-salad', [-16, 14, 10, 6], 8, 6],
+    ['faraway', [10, 12, 8, 9, 0, 14, 4, 24, 11, 3], 92, 96],
+    ['great-western-trail', [23, 8, 12, 6, 9, 20, 7, 3, 2, 1, 1], 82, 0], ['great-western-trail', [4, 0, -6, 0, 0, 0, -9, 0, 0, 0, 0], -15, 0],
+    ['lost-ruins-of-arnak', [18, 11, 4, 3, 3, 14, 2, 1, 2], 69, 3018], ['lost-ruins-of-arnak', [1, 0, 0, 0, 0, 0, 9, 1, 0], -10, 1],
+    ['brass-birmingham', [12, 24, 30, 61, 5, 17, 42], 132, 27042], ['brass-birmingham', [0, 0, 0, 0, -9, -10, 0], -9, 0],
+    ['viticulture', [22, 5, 9, 11], 22, 5009011],
+    ['earth', [60, 5, 22, 30, 41, 15, 12, 17, 8, 3, 25], 202, 803025030022],
+    ['seti', [120, 14, 22, 9], 165, 0],
+  ];
+  for (const [slug, values, total, tieBreak] of examples) {
+    it(`scores ${slug} with ${values.join(', ')}`, () => {
+      const result = score(values, SCORE_SHEETS[slug].tieBreak!(values));
+      expect(validScoreSheetScore(slug, result)).toBeTrue();
+      expect(scoreSheetTotal(slug, result)).toBe(total);
+      expect(result.tieBreak).toBe(tieBreak);
+    });
+  }
+
+  it('rejects entries that the later games do not allow', () => {
+    const valid = (slug: ScoreSheetSlug, values: number[]) => validScoreSheetScore(slug, score(values, SCORE_SHEETS[slug].tieBreak!(values)));
+    expect(valid('yahtzee', [0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).toBeFalse();
+    expect(valid('yahtzee', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0])).toBeFalse();
+    expect(valid('yahtzee', [0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0])).toBeFalse();
+    expect(valid('splendor-duel', [5, 0, 6])).toBeFalse();
+    expect(valid('kingdomino', [0, 0, 0, 0, 0, 0, 7, 0, 0])).toBeFalse();
+  });
+
+  it('finds the winner of the later games from their own rules', () => {
+    const entry = (slug: ScoreSheetSlug, values: number[]) => score(values, SCORE_SHEETS[slug].tieBreak!(values));
+    // 10 crowns beat 19 points, and two winning conditions or none cannot be saved.
+    expect(scoreSheetWinner('splendor-duel', [entry('splendor-duel', [19, 9, 9]), entry('splendor-duel', [5, 10, 2])])).toBe(1);
+    expect(scoreSheetIssue('splendor-duel', [entry('splendor-duel', [19, 9, 9]), entry('splendor-duel', [5, 9, 2])])).not.toBeNull();
+    // Fewer cards win Splendor, and the later player wins Point Salad.
+    expect(scoreSheetWinner('splendor', [entry('splendor', [15, 0, 14]), entry('splendor', [15, 0, 12])])).toBe(1);
+    expect(scoreSheetIssue('splendor', [entry('splendor', [14, 0, 14]), entry('splendor', [13, 0, 12])])).not.toBeNull();
+    expect(scoreSheetWinner('point-salad', [entry('point-salad', [30, 0, 0, 1]), entry('point-salad', [30, 0, 0, 2])])).toBe(1);
+    expect(scoreSheetWinner('faraway', [entry('faraway', [9, 0, 0, 0, 0, 0, 0, 0, 0, 4]), entry('faraway', [9, 0, 0, 0, 0, 0, 0, 0, 0, 12])])).toBe(0);
+    expect(scoreSheetWinner('yahtzee', [entry('yahtzee', Array(15).fill(0)), entry('yahtzee', Array(15).fill(0))])).toBeNull();
   });
 });

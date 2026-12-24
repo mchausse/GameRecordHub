@@ -15,12 +15,12 @@ import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
 import { selectPlayer } from '../../shared/select-player';
 import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
 import {
-  MAX_ROUNDS, ROUND_SHEETS, RoundSheetSlug, SheetRound, TrickEntry, isRoundSheetComplete, roundPoints, roundSheetWinner, roundTotals, trickRound,
-  validRounds, validTricks,
+  ROUND_SHEETS, RoundSheetSlug, SheetRound, TrickEntry, completedPhases, consistentRound, dealRound, isRoundSheetComplete, maxRounds, roundPoints,
+  roundSheetLeaders, roundSheetWinner, roundTotals, trickRound, validRounds, validTricks,
 } from './round-sheets.models';
 
 type EditableEntry = Record<keyof TrickEntry, number | null>;
-type EditableRound = { scores: Array<number | null>; ender: number | null; entries?: EditableEntry[] };
+type EditableRound = { scores: Array<number | null>; ender: number | null; entries?: EditableEntry[]; phases?: number[]; deal?: Array<number | null> };
 
 @Component({
   selector: 'app-round-sheets',
@@ -51,7 +51,7 @@ export class RoundSheetsComponent implements OnInit {
   readonly names = signal(Array.from({ length: this.definition.maxPlayers }, (_, index) => `Player ${index + 1}`));
   readonly playerIds = signal<Array<string | null>>(Array(this.definition.maxPlayers).fill(null));
   readonly rounds = signal<EditableRound[]>(Array.from({ length: this.definition.startingRounds }, () => this.emptyRound()));
-  /** The round of a trick-taking game that shows its bids and tricks. */
+  /** The round that shows its bids and tricks, or how its deal went. */
   readonly openRound = signal(0);
   readonly savedPlayers = signal<SavedPlayer[]>([]);
   readonly saving = signal(false);
@@ -68,21 +68,27 @@ export class RoundSheetsComponent implements OnInit {
     await loadSavedPlayers(this, this.playersService);
   }
 
-  get maxRounds(): number { return this.definition.bidding?.rounds(this.playerCount()) ?? MAX_ROUNDS; }
+  get maxRounds(): number { return maxRounds(this.slug, this.playerCount()); }
+
+  /** Whether scores are worked out from other entries, which only show for one round at a time. */
+  get worksOutScores(): boolean { return !!this.definition.bidding || !!this.definition.deal; }
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
 
   /** The rounds of the players at the table, or null while a score is missing. */
   private get enteredRounds(): SheetRound[] | null {
     const rounds: SheetRound[] = [];
-    if (this.definition.bidding) {
+    if (this.worksOutScores) {
       const played = this.rounds().map((_, index) => this.playedRound(index));
       return played.every((round) => round !== null) ? played : null;
     }
-    for (const { scores, ender } of this.rounds()) {
+    for (const { scores, ender, phases } of this.rounds()) {
       const active = scores.slice(0, this.playerCount()).filter((score): score is number => score !== null);
       if (active.length !== this.playerCount()) return null;
-      rounds.push({ scores: active, ender: ender !== null && ender < this.playerCount() ? ender : null });
+      rounds.push({
+        scores: active, ender: ender !== null && ender < this.playerCount() ? ender : null,
+        ...(phases ? { phases: phases.slice(0, this.playerCount()) } : {}),
+      });
     }
     return rounds;
   }
@@ -93,11 +99,30 @@ export class RoundSheetsComponent implements OnInit {
     return entries.every((entry): entry is TrickEntry => Object.values(entry).every((value) => value !== null)) ? entries : null;
   }
 
-  /** A round of a trick-taking game with its points, or null until its bids and tricks are possible. */
+  /** A round with the points worked out from its entries, or null until they are possible. */
   playedRound(round: number): SheetRound | null {
-    const { bidding } = this.definition;
+    const { bidding, deal: dealRules } = this.definition;
+    if (dealRules) {
+      const deal = this.visibleDeal(round);
+      return deal && dealRules.valid(deal, this.playerCount()) ? dealRound(dealRules, deal, this.playerCount()) : null;
+    }
     const entries = this.roundEntries(round);
     return bidding && entries && validTricks(bidding, entries, round + 1) ? trickRound(bidding, entries, round + 1) : null;
+  }
+
+  /** The fields of a deal in use, with the values their list or number can take. */
+  dealFields(round: number) {
+    const deal = this.rounds()[round].deal!.map((value) => value ?? 0);
+    return this.definition.deal!.fields.map((field, index) => ({ ...field, index }))
+      .filter(({ visible }) => visible?.(deal, this.playerCount()) ?? true);
+  }
+
+  /** Hidden fields keep what was entered, but do not count. */
+  private visibleDeal(round: number): number[] | null {
+    const deal = this.rounds()[round].deal!;
+    const shown = this.dealFields(round).map(({ index }) => index);
+    const values = deal.map((value, index) => shown.includes(index) ? value : 0);
+    return values.every((value): value is number => value !== null) ? values : null;
   }
 
   tricksIn(round: number): number { return this.definition.bidding!.tricks(round + 1, this.playerCount()); }
@@ -116,28 +141,33 @@ export class RoundSheetsComponent implements OnInit {
   }
 
   get totals(): Array<number | null> {
-    // Trick-taking games keep a running total: rounds still being entered do not count yet.
-    const rounds = this.definition.bidding
+    // These games keep a running total: rounds still being entered do not count yet.
+    const rounds = this.worksOutScores
       ? this.rounds().map((_, index) => this.playedRound(index)).filter((round) => round !== null) : this.enteredRounds;
     return rounds?.length ? roundTotals(this.slug, rounds) : this.activeNames.map(() => null);
   }
 
   get canSave(): boolean {
     const rounds = this.validRounds;
-    return !!rounds && isRoundSheetComplete(this.slug, roundTotals(this.slug, rounds), rounds.length);
+    return !!rounds && isRoundSheetComplete(this.slug, roundTotals(this.slug, rounds), rounds.length, completedPhases(this.slug, rounds));
   }
 
   get highlighted(): number[] {
     const totals = this.totals.filter((total): total is number => total !== null);
-    if (!totals.some((total) => total !== 0)) return [];
-    const best = this.definition.lowestWins ? Math.min(...totals) : Math.max(...totals);
-    return totals.flatMap((total, index) => total === best ? [index] : []);
+    const phases = this.definition.phases ? this.activeNames.map((_, player) => this.phasesBefore(this.rounds().length, player)) : undefined;
+    if (!totals.length || ![...totals, ...phases ?? []].some((value) => value !== 0)) return [];
+    return roundSheetLeaders(this.slug, totals, phases);
   }
 
-  /** What the player who ended the round scores instead, when their points double. */
-  doubled(round: number, player: number): number | null {
+  /** The phases a player completed before a round. */
+  phasesBefore(round: number, player: number): number {
+    return this.rounds().slice(0, round).reduce((sum, { phases }) => sum + (phases?.[player] ?? 0), 0);
+  }
+
+  /** What a player scores for the round, when it is not what they entered. */
+  adjusted(round: number, player: number): number | null {
     const entered = this.enteredRounds?.[round];
-    if (!entered) return null;
+    if (!entered || !consistentRound(this.slug, entered.scores)) return null;
     const points = roundPoints(this.slug, entered, player);
     return points === entered.scores[player] ? null : points;
   }
@@ -147,8 +177,13 @@ export class RoundSheetsComponent implements OnInit {
     if (!this.counts.includes(count)) throw new Error('Invalid player count.');
     this.playerCount.set(count);
     this.rounds.update((rounds) => rounds.slice(0, this.maxRounds).map((round) =>
-      round.ender !== null && round.ender >= count ? { ...round, ender: null } : round));
+      ({ ...round, ender: round.ender !== null && round.ender >= count ? null : round.ender, ...(round.deal ? { deal: this.seatedDeal(round.deal, count) } : {}) })));
     this.openRound.update((round) => Math.min(round, this.rounds().length - 1));
+  }
+
+  /** Nobody stands in for the players of a deal who left the table. */
+  private seatedDeal(deal: Array<number | null>, count: number): Array<number | null> {
+    return deal.map((value, index) => this.definition.deal!.fields[index].nobody && (value ?? 0) > count ? 0 : value);
   }
 
   updateName(index: number, name: string): void {
@@ -169,6 +204,16 @@ export class RoundSheetsComponent implements OnInit {
       ? { ...entry, entries: entry.entries?.map((played, i) => i === player ? { ...played, [key]: value } : played) } : entry));
   }
 
+  updatePhase(round: number, player: number, completed: boolean): void {
+    this.rounds.update((rounds) => rounds.map((entry, index) => index === round
+      ? { ...entry, phases: entry.phases?.map((phase, i) => i === player ? Number(completed) : phase) } : entry));
+  }
+
+  updateDeal(round: number, field: number, value: number | null): void {
+    this.rounds.update((rounds) => rounds.map((entry, index) => index === round
+      ? { ...entry, deal: entry.deal?.map((old, i) => i === field ? value : old) } : entry));
+  }
+
   updateEnder(round: number, ender: number | null): void {
     this.rounds.update((rounds) => rounds.map((entry, index) => index === round ? { ...entry, ender } : entry));
   }
@@ -187,20 +232,22 @@ export class RoundSheetsComponent implements OnInit {
 
   result(): string {
     const entered = this.enteredRounds;
-    if (entered && this.definition.lowestWins && entered.some(({ ender }) => ender === null)) {
+    if (entered && this.definition.ender && entered.some(({ ender }) => ender === null)) {
       return this.i18n.translate('Choose who ended each round.');
     }
     const rounds = this.validRounds;
-    if (!rounds) return this.definition.bidding ? this.trickIssue() : this.i18n.translate('Correct the invalid score fields.');
+    if (!rounds) return this.definition.bidding ? this.trickIssue() : this.definition.deal ? this.dealIssue() : this.entryIssue(entered);
     const totals = roundTotals(this.slug, rounds);
-    if (!isRoundSheetComplete(this.slug, totals, rounds.length)) {
+    const phases = completedPhases(this.slug, rounds);
+    if (!isRoundSheetComplete(this.slug, totals, rounds.length, phases)) {
+      if (phases) return this.i18n.translate('The game ends when a player completes phase {{count}}.', { count: this.definition.phases! });
       if (this.definition.bidding) return this.i18n.translate('Round {{number}} of {{count}} played', { number: rounds.length, count: this.maxRounds });
       if (totals.some((total) => total >= this.definition.target)) return this.i18n.translate('Play another round to break the tie.');
       return this.definition.target > 1
         ? this.i18n.translate('{{count}} points needed to finish', { count: this.definition.target })
         : this.i18n.translate('Enter the points of each round.');
     }
-    const winner = roundSheetWinner(this.slug, totals);
+    const winner = roundSheetWinner(this.slug, totals, phases);
     return winner === null ? this.i18n.translate('Match tied') : this.i18n.translate('{{name}} wins', { name: this.activeNames[winner] });
   }
 
@@ -230,6 +277,25 @@ export class RoundSheetsComponent implements OnInit {
     }
   }
 
+  /** What is wrong with the first deal that cannot be scored. */
+  private dealIssue(): string {
+    const round = this.rounds().findIndex((_, index) => !this.playedRound(index));
+    return round >= 0 && !this.rounds()[round].deal![0]
+      ? this.i18n.translate('Choose the taker of round {{number}}.', { number: round + 1 }) : this.i18n.translate('Correct the invalid score fields.');
+  }
+
+  /** What is wrong with the entries of rounds that players score themselves. */
+  private entryIssue(rounds: SheetRound[] | null): string {
+    const { roundSum, minScore, maxScore } = this.definition;
+    const round = rounds?.findIndex(({ scores }) => !consistentRound(this.slug, scores)) ?? -1;
+    if (!rounds || round < 0 || rounds.some(({ scores }) => scores.some((score) => !Number.isInteger(score) || score < minScore || score > maxScore))) {
+      return this.i18n.translate('Correct the invalid score fields.');
+    }
+    return roundSum === undefined
+      ? this.i18n.translate('One player must have the fewest points left in round {{number}}.', { number: round + 1 })
+      : this.i18n.translate('The points of round {{number}} must add up to {{count}}.', { number: round + 1, count: roundSum });
+  }
+
   /** What is wrong with the first round that cannot be scored. */
   private trickIssue(): string {
     const round = this.rounds().findIndex((_, index) => !this.playedRound(index));
@@ -246,6 +312,8 @@ export class RoundSheetsComponent implements OnInit {
     return {
       scores: Array(this.definition.maxPlayers).fill(0), ender: null,
       ...(this.definition.bidding ? { entries: Array.from({ length: this.definition.maxPlayers }, () => ({ bid: null, tricks: null, bonus: 0 })) } : {}),
+      ...(this.definition.phases ? { phases: Array(this.definition.maxPlayers).fill(0) } : {}),
+      ...(this.definition.deal ? { deal: this.definition.deal.fields.map(() => 0) } : {}),
     };
   }
 }

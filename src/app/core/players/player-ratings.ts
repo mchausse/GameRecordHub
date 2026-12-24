@@ -1,4 +1,5 @@
-import { SUPREMACY } from '../../features/score-sheets/score-sheets.models';
+import { compareRoundSheets, isRoundSheetSlug } from '../../features/round-sheets/round-sheets.models';
+import { SCORE_SHEETS, SUPREMACY, SavedScoreSheetGame, isScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
 import { gameTotals } from '../games/game-outcome';
 import { GameSlug, SavedGame } from '../games/game-records.service';
 
@@ -18,6 +19,14 @@ function tieBreak(game: SavedGame, left: number, right: number): number {
     case 'flip-7':
     case 'skull-king':
     case 'wizard':
+    case '6-nimmt':
+    case 'hearts':
+    case 'uno':
+    case 'rummikub':
+    case 'qwirkle':
+    case 'phase-10':
+    case 'tarot':
+    case 'belote':
       return 0;
     case 'sea-salt-paper': {
       const last = game.roundScores.at(-1);
@@ -67,9 +76,10 @@ function applyGame(
       if (i === j) continue;
       const opponent = ids[j] ? (ratings.get(ids[j]!) ?? STARTING_RATING) : STARTING_RATING;
       const difference = totals[i] - totals[j];
-      const outright = game.gameSlug === 'zenith'
-        || (game.gameSlug === '7-wonders-duel' && game.scores.some((score) => score.tieBreak >= SUPREMACY));
-      const lead = outright ? 0 : game.gameSlug === 'skyjo' ? -difference : difference;
+      const outright = isScoreSheetSlug(game.gameSlug) && (SCORE_SHEETS[game.gameSlug].suddenVictory
+        || (SCORE_SHEETS[game.gameSlug].supremacy && (game as SavedScoreSheetGame).scores.some((score) => score.tieBreak >= SUPREMACY)));
+      const lead = outright ? 0 : isRoundSheetSlug(game.gameSlug)
+        ? compareRoundSheets(game.gameSlug, totals, 'phases' in game ? game.phases : undefined, i, j) : difference;
       const comparison = lead || tieBreak(game, i, j);
       if (!Number.isFinite(comparison)) throw new Error(`Invalid saved game tie-break: ${game.id}`);
       const result = Math.sign(comparison);

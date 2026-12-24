@@ -71,11 +71,15 @@ describe('GamesComponent', () => {
       entry.querySelector('.game-card')?.getAttribute('href'),
       entry.querySelector('.leaderboard-link')?.getAttribute('href'),
     ])).toEqual([
+      ['6 nimmt!', '/games/6-nimmt', '/leaderboards/6-nimmt'],
       ['7 Wonders', '/games/7-wonders', '/leaderboards/7-wonders'],
       ['7 Wonders Duel', '/games/7-wonders-duel', '/leaderboards/7-wonders-duel'],
       ['Agricola', '/games/agricola', '/leaderboards/agricola'],
       ['Ark Nova', '/games/ark-nova', '/leaderboards/ark-nova'],
       ['Azul', '/games/azul', '/leaderboards/azul'],
+      ['Belote', '/games/belote', '/leaderboards/belote'],
+      ['Brass: Birmingham', '/games/brass-birmingham', '/leaderboards/brass-birmingham'],
+      ['Calico', '/games/calico', '/leaderboards/calico'],
       ['Carcassonne', '/games/carcassonne', '/leaderboards/carcassonne'],
       ['Cascadia', '/games/cascadia', '/leaderboards/cascadia'],
       ['Castle Combo', '/games/castle-combo', '/leaderboards/castle-combo'],
@@ -86,29 +90,49 @@ describe('GamesComponent', () => {
       ['Dice Hospital', '/games/dice-hospital', '/leaderboards/dice-hospital'],
       ['Dominion', '/games/dominion', '/leaderboards/dominion'],
       ['Dune: Imperium – Uprising', '/games/dune-imperium-uprising', '/leaderboards/dune-imperium-uprising'],
+      ['Earth', '/games/earth', '/leaderboards/earth'],
       ['Everdell', '/games/everdell', '/leaderboards/everdell'],
       ['Fantasy Realms', '/games/fantasy-realms', '/leaderboards/fantasy-realms'],
+      ['Faraway', '/games/faraway', '/leaderboards/faraway'],
       ['Flip 7', '/games/flip-7', '/leaderboards/flip-7'],
+      ['Forest Shuffle', '/games/forest-shuffle', '/leaderboards/forest-shuffle'],
+      ['Great Western Trail', '/games/great-western-trail', '/leaderboards/great-western-trail'],
       ['Hansa Teutonica', '/games/hansa-teutonica', '/leaderboards/hansa-teutonica'],
       ['Harmonies', '/games/harmonies', '/leaderboards/harmonies'],
+      ['Hearts', '/games/hearts', '/leaderboards/hearts'],
       ['It’s a Wonderful World', '/games/its-a-wonderful-world', '/leaderboards/its-a-wonderful-world'],
+      ['Kingdomino', '/games/kingdomino', '/leaderboards/kingdomino'],
       ['Lost Cities', '/games/lost-cities', '/leaderboards/lost-cities'],
+      ['Lost Ruins of Arnak', '/games/lost-ruins-of-arnak', '/leaderboards/lost-ruins-of-arnak'],
       ['MLEM: Space Agency', '/games/mlem', '/leaderboards/mlem'],
+      ['Patchwork', '/games/patchwork', '/leaderboards/patchwork'],
+      ['Phase 10', '/games/phase-10', '/leaderboards/phase-10'],
+      ['Point Salad', '/games/point-salad', '/leaderboards/point-salad'],
+      ['Qwirkle', '/games/qwirkle', '/leaderboards/qwirkle'],
+      ['Qwixx', '/games/qwixx', '/leaderboards/qwixx'],
+      ['Rummikub', '/games/rummikub', '/leaderboards/rummikub'],
       ['Scattergories', '/games/scattergories', '/leaderboards/scattergories'],
       ['Scythe', '/games/scythe', '/leaderboards/scythe'],
       ['Sea Salt & Paper', '/games/sea-salt-paper', '/leaderboards/sea-salt-paper'],
+      ['SETI', '/games/seti', '/leaderboards/seti'],
       ['Skull King', '/games/skull-king', '/leaderboards/skull-king'],
       ['Skyjo', '/games/skyjo', '/leaderboards/skyjo'],
+      ['Splendor', '/games/splendor', '/leaderboards/splendor'],
+      ['Splendor Duel', '/games/splendor-duel', '/leaderboards/splendor-duel'],
       ['Sushi Go!', '/games/sushi-go', '/leaderboards/sushi-go'],
       ['Targi', '/games/targi', '/leaderboards/targi'],
+      ['Tarot', '/games/tarot', '/leaderboards/tarot'],
       ['Terraforming Mars', '/games/terraforming-mars', '/leaderboards/terraforming-mars'],
       ['The Castles of Burgundy', '/games/castles-of-burgundy', '/leaderboards/castles-of-burgundy'],
       ['Ticket to Ride', '/games/ticket-to-ride', '/leaderboards/ticket-to-ride'],
+      ['UNO', '/games/uno', '/leaderboards/uno'],
+      ['Viticulture', '/games/viticulture', '/leaderboards/viticulture'],
       ['Wingspan', '/games/wingspan', '/leaderboards/wingspan'],
       ['Wizard', '/games/wizard', '/leaderboards/wizard'],
+      ['Yahtzee', '/games/yahtzee', '/leaderboards/yahtzee'],
       ['Zenith', '/games/zenith', '/leaderboards/zenith'],
     ]);
-    expect(entries[21].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
+    expect(entries[31].querySelector('.leaderboard-link')?.getAttribute('aria-label')).toBe('Best scores: Lost Cities');
     expect(entries.every((entry) => entry.querySelector('app-game-icon svg'))).toBeTrue();
   });
 
@@ -127,7 +151,7 @@ describe('GamesComponent', () => {
     ]);
     await create();
 
-    expect(names()).toHaveSize(36);
+    expect(names()).toHaveSize(60);
     expect(names()).toEqual([...names()].sort((a, b) => a!.localeCompare(b!, 'en')));
     expect(element.querySelector('.game-card[href="/games/wingspan"] .meta')?.textContent)
       .toContain('1–5 players · Played Jan 9, 2026');
@@ -141,13 +165,13 @@ describe('GamesComponent', () => {
   const saved = (...ids: string[]) => ids.map((id) => ({ id, name: id })) as SavedPlayer[];
   const chips = () => Array.from(element.querySelectorAll<HTMLButtonElement>('.table button'));
 
-  it('fills the table at eight players', async () => {
+  it('fills the table at ten players', async () => {
     user.set({ uid: 'owner' });
-    players.list.and.resolveTo(saved('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'));
+    players.list.and.resolveTo(saved('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'));
     await create();
-    chips().slice(0, 8).forEach((chip) => chip.click());
+    chips().slice(0, 10).forEach((chip) => chip.click());
     fixture.detectChanges();
-    expect(chips().map((chip) => chip.disabled)).toEqual([...Array(8).fill(false), true]);
+    expect(chips().map((chip) => chip.disabled)).toEqual([...Array(10).fill(false), true]);
   });
 
   it('picks who is at the table and flags games that are too small', async () => {
@@ -161,11 +185,11 @@ describe('GamesComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('#table-label')?.textContent).toBe('At the table · 3');
     expect(chips().map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false', 'true']);
-    expect(crowded()).toEqual(['7 Wonders Duel', 'Catan Duel', 'Lost Cities', 'Targi', 'Zenith']);
+    expect(crowded()).toEqual(['7 Wonders Duel', 'Belote', 'Catan Duel', 'Lost Cities', 'Patchwork', 'Splendor Duel', 'Targi', 'Zenith']);
     expect(element.querySelector('.crowded .meta')?.textContent).toContain('2 players · Too many players');
     for (const index of [2, 3]) chips()[index].click();
     fixture.detectChanges();
-    expect(crowded()).toHaveSize(18);
+    expect(crowded()).toHaveSize(29);
     expect(chips().every((chip) => !chip.disabled)).toBeTrue();
     chips()[0].click();
     fixture.detectChanges();
@@ -184,7 +208,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'another' });
     await update();
     expect(element.querySelector('.table[role="alert"]')?.textContent).toContain('Unable to load your saved players');
-    expect(names()).toHaveSize(36);
+    expect(names()).toHaveSize(60);
   });
 
   it('filters by name and says when nothing matches', async () => {
@@ -195,7 +219,7 @@ describe('GamesComponent', () => {
     expect(names()).toEqual([]);
     expect(element.querySelector('.library')?.textContent).toContain('No game matches your search.');
     search('');
-    expect(names()).toHaveSize(36);
+    expect(names()).toHaveSize(60);
   });
 
   it('keeps the games usable when recent games fail to load', async () => {
@@ -203,7 +227,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.rejectWith(new Error('failed'));
     await create();
-    expect(names()).toHaveSize(36);
+    expect(names()).toHaveSize(60);
     expect(element.querySelector('.recent [role="alert"]')?.textContent).toContain('Unable to load');
   });
 
@@ -225,7 +249,7 @@ describe('GamesComponent', () => {
     resolve([summary('private', 'wingspan', 9)]);
     await update();
     expect(fixture.componentInstance.recent()).toEqual([]);
-    expect(names()[0]).toBe('7 Wonders');
+    expect(names()[0]).toBe('6 nimmt!');
   });
 
   for (const [locale, heading] of [

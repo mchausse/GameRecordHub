@@ -67,6 +67,11 @@
   .pad.crowded :is(tbody, tfoot) th { padding-left: 6px; font-size: .75rem; }
   .pad.crowded td input { padding: 0; font-size: 1rem; letter-spacing: -.03em; }
   .pad.crowded tfoot td { font-size: 1rem; }
+  /* Nine or ten columns still need three digits per round and four in total. */
+  .pad.packed thead td { width: 16%; }
+  .pad.packed thead th { font-size: .625rem; }
+  .pad.packed :is(tbody, tfoot) th { padding-right: 2px; font-size: .6875rem; }
+  .pad.packed tfoot td { font-size: .75rem; }
   .pad .holder { min-height: 48px; }
   .complete-bar .actions, .complete-bar .actions > * { flex: 1 1 100%; }
 }

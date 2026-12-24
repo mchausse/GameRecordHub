@@ -51,11 +51,11 @@ describe('TableService', () => {
     seats.forEach((seat) => table.toggle(seat));
   }
 
-  it('keeps the order players were chosen in and stops at eight', () => {
-    choose('mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight', 'grace');
-    expect(table.seats()).toEqual(['mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight']);
+  it('keeps the order players were chosen in and stops at ten', () => {
+    choose('mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight', 'nine', 'ten', 'grace');
+    expect(table.seats()).toEqual(['mia', GUEST, 'ada', 'sam', 'zoe', 'six', 'seven', 'eight', 'nine', 'ten']);
     choose('ada', 'grace');
-    expect(table.seats()).toEqual(['mia', GUEST, 'sam', 'zoe', 'six', 'seven', 'eight', 'grace']);
+    expect(table.seats()).toEqual(['mia', GUEST, 'sam', 'zoe', 'six', 'seven', 'eight', 'nine', 'ten', 'grace']);
   });
 
   it('keeps the table on reload, without players that no longer exist', async () => {
@@ -95,7 +95,9 @@ describe('TableService', () => {
     ['skyjo', RoundSheetsComponent, 2, 8], ['scattergories', RoundSheetsComponent, 2, 6],
     ['agricola', ScoreSheetsComponent, 1, 4], ['scythe', ScoreSheetsComponent, 1, 5], ['cascadia', ScoreSheetsComponent, 1, 4],
     ['sushi-go', ScoreSheetsComponent, 2, 5], ['fantasy-realms', FantasyRealmsComponent, 2, 6], ['skull-king', RoundSheetsComponent, 2, 8],
-    ['wizard', RoundSheetsComponent, 3, 6],
+    ['wizard', RoundSheetsComponent, 3, 6], ['yahtzee', ScoreSheetsComponent, 1, 6], ['forest-shuffle', ScoreSheetsComponent, 2, 5],
+    ['patchwork', ScoreSheetsComponent, 2, 2], ['6-nimmt', RoundSheetsComponent, 2, 10], ['tarot', RoundSheetsComponent, 3, 5],
+    ['phase-10', RoundSheetsComponent, 2, 6], ['belote', RoundSheetsComponent, 2, 2],
   ];
 
   async function headings(sheet: Type<unknown>): Promise<Array<string | null>> {

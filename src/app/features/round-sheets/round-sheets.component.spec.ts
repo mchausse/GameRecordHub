@@ -48,7 +48,7 @@ describe('RoundSheetsComponent', () => {
       component.updateEnder(0, 0);
       await update();
       expect(component.totals[0]).toBe(120);
-      expect(element.querySelector('.doubled')?.textContent).toContain('120');
+      expect(element.querySelector('.adjusted')?.textContent).toContain('120');
       expect(element.querySelector('.pad .best')?.textContent).toBe('11');
       expect(component.result()).toBe('Player 2 wins');
       component.selectSavedPlayer(1, 'ada');

@@ -1,6 +1,6 @@
 import { SCORE_SHEETS, ScoreSheetScore, ScoreSheetSlug, completeScores, scoreSheetIssue, scoreSheetTotal, startingValue } from './score-sheets.models';
 import {
-  CASCADIA_CALCULATOR, HARMONIES_CALCULATOR, SUSHI_GO_CALCULATOR, SheetCalculator, habitatBonus, makiPoints, puddingPoints,
+  CASCADIA_CALCULATOR, FOREST_SHUFFLE_CALCULATOR, HARMONIES_CALCULATOR, KINGDOMINO_CALCULATOR, SUSHI_GO_CALCULATOR, SheetCalculator, habitatBonus, makiPoints, puddingPoints,
 } from './sheet-calculators';
 
 describe('sheet calculators', () => {
@@ -111,5 +111,60 @@ describe('sheet calculators', () => {
       expect(scoreSheetIssue(slug, [empty(slug, true), empty(slug, false)])).not.toBeNull();
     }
     expect(scoreSheetIssue('azul', [{ ...empty('azul', false), inputs: [] }])).not.toBeNull();
+  });
+
+  it('multiplies the squares and crowns of every Kingdomino property', () => {
+    expect(points(KINGDOMINO_CALCULATOR, [], 2, 5, 2, 3, 1, 4, 0)).toBe(13);
+    expect(KINGDOMINO_CALCULATOR.size).toBe(36);
+  });
+
+  describe('Forest Shuffle', () => {
+    const ROWS = FOREST_SHUFFLE_CALCULATOR.groups([]);
+    /** A forest from the counts of its rows, by label. */
+    const forest = (counts: Record<string, number>) => {
+      const entry = Array(FOREST_SHUFFLE_CALCULATOR.size).fill(0);
+      const slots = FOREST_SHUFFLE_CALCULATOR.size / 4;
+      for (const [label, count] of Object.entries(counts)) {
+        const group = ROWS.findIndex((rows) => rows.some((row) => row.label === label));
+        expect(group).withContext(label).not.toBe(-1);
+        entry[group * slots + ROWS[group].findIndex((row) => row.label === label)] = count;
+      }
+      return entry;
+    };
+    const total = (counts: Record<string, number>, ...others: Array<Record<string, number>>) => {
+      const entries = [counts, ...others].map(forest);
+      expect(FOREST_SHUFFLE_CALCULATOR.valid(entries)).toBeTrue();
+      return FOREST_SHUFFLE_CALCULATOR.points(entries)[0].reduce((sum, value) => sum + value, 0);
+    };
+    const species = { 'Linden Trees': 1, Oaks: 1, 'Silver Firs': 1, Birches: 1, Beeches: 1, Sycamores: 1, 'Douglas Firs': 1, 'Horse Chestnuts': 1 };
+
+    const cases: Array<[string, Record<string, number>, Record<string, number>, number]> = [
+      ['three Beeches', { Beeches: 3 }, {}, 0], ['four Beeches', { Beeches: 4 }, {}, 20],
+      ['three Beeches and a bee', { Beeches: 3, 'Violet Carpenter Bees on Beeches': 1 }, {}, 15],
+      ['Horse Chestnuts', { 'Horse Chestnuts': 4 }, {}, 16], ['many Horse Chestnuts', { 'Horse Chestnuts': 9 }, {}, 49],
+      ['a Horse Chestnut with a bee', { 'Horse Chestnuts': 2, 'Violet Carpenter Bees on Horse Chestnuts': 1 }, {}, 9],
+      ['the most Lindens', { 'Linden Trees': 3 }, { 'Linden Trees': 3 }, 9], ['fewer Lindens', { 'Linden Trees': 3 }, { 'Linden Trees': 4 }, 3],
+      ['Oaks without every tree', { Oaks: 2 }, {}, 0],
+      // 3 + 10 + 1 + 0 + 8 + 5 + 1, with 8 trees of 8 species.
+      ['every tree species', species, {}, 28],
+      ['Wild Strawberries with every tree species', { ...species, 'Wild Strawberries': 1 }, {}, 38],
+      ['Sycamores and saplings', { Sycamores: 2, 'Tree saplings': 3 }, {}, 10],
+      ['butterfly sets', { 'Peacock Butterflies': 2, 'Purple Emperors': 2, 'Large Tortoiseshells': 1 }, {}, 9],
+      ['Hedgehogs', { Hedgehogs: 2, 'Peacock Butterflies': 1 }, {}, 4],
+      ['Fireflies and Fire Salamanders', { Fireflies: 3, 'Fire Salamanders': 2 }, {}, 30],
+      ['two kinds of bats', { 'Barbastelle Bats': 2, 'Bechstein’s Bats': 1 }, {}, 0],
+      ['three kinds of bats and a Gnat', { 'Barbastelle Bats': 2, 'Bechstein’s Bats': 1, 'Greater Horseshoe Bats': 1, Gnats: 1 }, {}, 24],
+      ['Hares and Red Foxes', { 'European Hares': 3, 'Red Foxes': 2 }, {}, 21],
+      ['Boar without and with a Squeaker', { 'Wild Boar': 2, Squeakers: 1 }, {}, 21],
+      ['deer', { 'Red Deer': 1, 'Fallow Deer': 1, 'Roe Deer': 1, Wolves: 1, Lynxes: 1, 'Plant symbols': 4 }, {}, 38],
+      ['the most trees', { 'Great Spotted Woodpeckers': 1, Birches: 2 }, { Birches: 2 }, 12], ['fewer trees', { 'Great Spotted Woodpeckers': 1, Birches: 2 }, { Birches: 3 }, 2],
+      ['Mosses', { Mosses: 1, Birches: 9, 'Tree saplings': 1 }, {}, 19], ['Beech Martens', { 'Beech Martens': 2, 'Trees with a card on all 4 sides': 3 }, {}, 30],
+      ['animals that count symbols', { Goshawks: 1, 'Bird symbols': 4, Bullfinches: 2, 'Insect symbols': 3, 'Tree Ferns': 1, 'Amphibian symbols': 2 }, {}, 36],
+    ];
+    for (const [name, counts, other, expected] of cases) {
+      it(`scores ${name}`, () => expect(total(counts, other)).toBe(expected));
+    }
+
+    it('keeps the number of inputs that the security rules expect', () => expect(FOREST_SHUFFLE_CALCULATOR.size).toBe(76));
   });
 });
