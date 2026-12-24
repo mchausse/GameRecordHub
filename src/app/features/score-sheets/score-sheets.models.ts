@@ -109,7 +109,7 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
       { label: 'Animal points', max: 999, multiplier: 1 },
     ],
     tieLabel: 'Animal cubes placed',
-    note: 'Enter the points for each landscape and animal category.',
+    note: 'Enter the points for each landscape and animal category. Mountains with no mountain next to them score nothing.',
     calculator: HARMONIES_CALCULATOR,
   },
   wingspan: {

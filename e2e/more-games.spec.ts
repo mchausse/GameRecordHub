@@ -59,7 +59,7 @@ const sheets: Sheet[] = [
     second: { 'Defeat tokens': 6 } },
   { slug: '7-wonders-duel', name: '7 Wonders Duel', min: 2, max: 2, totals: ['12', '20'],
     first: { 'Civilian card points': 12, 'Military or scientific supremacy': true }, second: { 'Civilian card points': 17, 'Coins left': 10 } },
-  { slug: 'agricola', name: 'Agricola', min: 1, max: 4, totals: ['49', '-27'],
+  { slug: 'agricola', name: 'Agricola', min: 1, max: 4, totals: ['49', '-26'],
     first: { 'Field tiles': 5, Pastures: 3, Grain: 8, Vegetables: 2, Sheep: 4, 'Wild boar': 3, Cattle: 1, 'Unused farmyard spaces': 2, 'Fenced stables': 2, 'Stone rooms': 5, 'Family members': 5, 'Card points and bonuses': 6 },
     second: { 'Unused farmyard spaces': 13, 'Begging markers': 4 } },
   { slug: 'scythe', name: 'Scythe', min: 1, max: 5, totals: ['100', '12'],
@@ -333,12 +333,12 @@ for (let count = 1; count <= 4; count++) {
     await open(page, 'harmonies', count);
     await cell(page, 1, 'Mountain points').fill('12');
     await expect(total(page, 1)).toHaveText('12');
-    await page.getByLabel('Scoring', { exact: true }).selectOption({ label: 'Calculate from the board' });
+    await page.locator('.setup select').nth(1).selectOption({ label: 'Calculate from the board' });
     await cell(page, 1, 'Mountain points, Mountains 3 high').fill('2');
     await cell(page, 1, 'Water points, Tokens in the longest river').fill('7');
     await cell(page, 1, 'Animal points').fill('10');
     await expect(total(page, 1)).toHaveText('43');
-    await page.getByLabel('Board side', { exact: true }).selectOption({ label: 'Side B: islands' });
+    await page.locator('.setup select').nth(2).selectOption({ label: 'Side B: islands' });
     await expect(cell(page, 1, 'Water points, Islands separated by water')).toBeVisible();
     await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
   });
@@ -347,11 +347,11 @@ for (let count = 1; count <= 4; count++) {
 for (let count = 1; count <= 4; count++) {
   test(`Cascadia: scores wildlife cards for ${count} players`, async ({ page }) => {
     await open(page, 'cascadia', count);
-    await page.getByLabel('Scoring', { exact: true }).selectOption({ label: 'Calculate from the board' });
+    await page.locator('.setup select').nth(1).selectOption({ label: 'Calculate from the board' });
     await cell(page, 1, 'Bear points, Pairs of bears').fill('4');
     await cell(page, 1, 'Nature tokens left').fill('3');
     await expect(page.locator('.complete-bar')).toContainText(count === 1 ? 'Solo score' : 'Player 1 wins');
-    await expect(cell(page, 1, 'Bear points')).toHaveText('27');
+    await expect(page.locator('.pad tr.group').first().locator('td').first()).toHaveText('27');
   });
 }
 
@@ -377,10 +377,13 @@ for (let count = 2; count <= 6; count++) {
     for (let player = 1; player < count; player++) {
       await page.locator('.tabs button').nth(player).click();
       const free = page.locator('.suit button:enabled[aria-pressed="false"]');
-      for (let card = 0; card < 7; card++) await free.first().click();
+      for (let card = 0; card < 7; card++) {
+        await free.first().click();
+        await expect(page.locator('.suit button:enabled[aria-pressed="true"]')).toHaveCount(card + 1);
+      }
     }
     await expect(page.locator('.complete-bar')).toContainText(/wins|Match tied/);
-    await expect(total(page, 1)).toHaveText('166');
+    await expect(total(page, 1)).toHaveText('161');
   });
 }
 

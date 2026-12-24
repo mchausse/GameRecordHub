@@ -76,7 +76,7 @@ export const ES: TranslationDictionary = {
   'Used to break tied scores.': 'Se usa para desempatar.',
   'Solo score': 'Puntuación en solitario',
   'Enter the track score after all round penalties, before final bonuses.': 'Introduce la puntuación tras las penalizaciones y antes de las bonificaciones finales.',
-  'Enter the points for each landscape and animal category.': 'Introduce los puntos de cada categoría de paisaje y animales.',
+  'Enter the points for each landscape and animal category. Mountains with no mountain next to them score nothing.': 'Introduce los puntos de cada categoría de paisaje y animales. Una montaña sin otra al lado no puntúa.',
   'Enter the points on your score pad. Solo scores do not include an Automa result.': 'Introduce los puntos de tu hoja. La puntuación en solitario no incluye el resultado del Automa.',
   'Azul Score Calculator | GameRecordHub': 'Calculadora de puntuación de Azul | GameRecordHub',
   'Calculate Azul final scores with bonuses for completed rows, columns and color sets, for two to four players.': 'Calcula las puntuaciones finales de Azul con las bonificaciones por filas, columnas y colores completos, para dos a cuatro jugadores.',

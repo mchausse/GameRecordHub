@@ -74,7 +74,7 @@ export const ENGLISH = {
   'Used to break tied scores.': 'Used to break tied scores.',
   'Solo score': 'Solo score',
   'Enter the track score after all round penalties, before final bonuses.': 'Enter the track score after all round penalties, before final bonuses.',
-  'Enter the points for each landscape and animal category.': 'Enter the points for each landscape and animal category.',
+  'Enter the points for each landscape and animal category. Mountains with no mountain next to them score nothing.': 'Enter the points for each landscape and animal category. Mountains with no mountain next to them score nothing.',
   'Enter the points on your score pad. Solo scores do not include an Automa result.': 'Enter the points on your score pad. Solo scores do not include an Automa result.',
   'Azul Score Calculator | GameRecordHub': 'Azul Score Calculator | GameRecordHub',
   'Calculate Azul final scores with bonuses for completed rows, columns and color sets, for two to four players.': 'Calculate Azul final scores with bonuses for completed rows, columns and color sets, for two to four players.',
