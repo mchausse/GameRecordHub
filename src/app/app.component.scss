@@ -67,19 +67,6 @@
   gap: 14px;
 }
 
-.user-name {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.account button {
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  cursor: pointer;
-  font-weight: 750;
-}
-
 .app-content {
   flex: 1;
   width: min(1180px, calc(100% - 40px));
@@ -186,9 +173,7 @@
   .site-footer.above-nav { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   .account { display: flex; align-items: stretch; flex-direction: column; gap: 10px; padding: 14px 4px 2px; }
   .account app-locale-select { flex-basis: auto; text-align: left; }
-  .account button,.sign-in-link { min-height: 44px; text-align: left; }
-  .account button { padding: 10px 0; }
-  .user-name { overflow-wrap: anywhere; }
+  .sign-in-link { min-height: 44px; text-align: left; }
 
   .app-content {
     width: min(1180px, calc(100% - 28px));

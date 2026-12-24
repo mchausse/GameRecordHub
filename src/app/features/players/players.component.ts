@@ -45,7 +45,7 @@ export class PlayersComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [players, games] = await Promise.all([this.playersService.list(), this.records.history()]);
+      const [players, games] = await Promise.all([this.playersService.list(), this.records.gamesForRatings()]);
       this.ratings.set(calculatePlayerRatings(games));
       this.players.set(players);
       this.games.set(games);

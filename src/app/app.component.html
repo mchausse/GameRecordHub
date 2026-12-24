@@ -1,3 +1,5 @@
+<!-- First, so keyboard users reach the question first. -->
+@if (consent.asking()) { <app-consent-banner /> }
 @if (!isLoginPage()) {
   <header class="app-bar" [class.authenticated]="!!auth.user()" [class.on-sheet]="isScoreSheet()">
     <a class="brand" routerLink="/games" (click)="closeMenu()"><img src="logo.svg" alt="" width="36" height="36"> GameRecordHub</a>
@@ -17,9 +19,8 @@
     </nav>
     <div id="header-menu" class="header-menu" [class.open]="menuOpen()">
     <div class="account">
-      @if (auth.user(); as user) {
-        <span class="user-name">{{ user.displayName || 'Player' }}</span>
-        <button type="button" (click)="closeMenu(); auth.signOut()" [disabled]="auth.busy()">{{ 'Sign out' | translate }}</button>
+      @if (auth.user()) {
+        <app-account-menu (chosen)="closeMenu()" />
       } @else {
         <a class="sign-in-link" routerLink="/login" (click)="closeMenu()">{{ 'Sign in to save' | translate }}</a>
       }
@@ -44,6 +45,8 @@
         <a routerLink="/history">{{ 'History' | translate }}</a>
         <a routerLink="/players">{{ 'Players' | translate }}</a>
       }
+      <a routerLink="/privacy">{{ 'Privacy policy' | translate }}</a>
+      <app-cookie-settings />
       <a routerLink="/feedback">{{ 'Send feedback' | translate }}</a>
     </nav>
     <div class="footer-legal">

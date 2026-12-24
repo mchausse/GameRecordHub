@@ -1,7 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import {
-  Timestamp,
-} from 'firebase/firestore';
+import { QueryDocumentSnapshot, Timestamp } from 'firebase/firestore';
 
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -35,10 +33,49 @@ export interface LeaderboardEntry {
   completedAt: Date;
 }
 
+/** Games saved on another device show up after this, or after reloading the page. */
+const CACHE_TIME = 300_000;
+
+/** The scores that ratings need, when the game's own document already has them. */
+function storedTieBreaks(data: Record<string, unknown>): unknown[] | null {
+  if (isScoreSheetSlug(data['gameSlug'] as string) && Array.isArray(data['tieBreaks'])) {
+    return data['tieBreaks'].map((tieBreak) => ({ tieBreak }));
+  }
+  const { emptySpaces, finalTurnOrders } = data;
+  if (data['gameSlug'] === 'castles-of-burgundy' && Array.isArray(emptySpaces) && Array.isArray(finalTurnOrders)) {
+    return emptySpaces.map((spaces, index) => ({ emptySpaces: spaces, finalTurnOrder: finalTurnOrders[index] }));
+  }
+  return null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GameRecordsService {
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly cache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+  /** Call after any change to the saved games, so the next page reads them again. */
+  forget(): void {
+    this.cache.clear();
+  }
+
+  private saved(slug: GameSlug): void {
+    this.forget();
+    this.analytics.saved(slug);
+  }
+
+  /** Keeps games for a few minutes, so moving between pages does not read a whole history each time. */
+  private cached<T>(uid: string, key: string, load: () => Promise<T>): Promise<T> {
+    const name = `${uid}/${key}`;
+    const found = this.cache.get(name);
+    if (found && Date.now() - found.at < CACHE_TIME) return found.value as Promise<T>;
+    const value = load();
+    const entry = { at: Date.now(), value };
+    this.cache.set(name, entry);
+    // A failure is never kept, so the next visit tries again.
+    value.catch(() => { if (this.cache.get(name) === entry) this.cache.delete(name); });
+    return value;
+  }
 
   async saveScoreSheetGame(game: NewScoreSheetGame): Promise<string> {
     const user = this.auth.user();
@@ -71,7 +108,7 @@ export class GameRecordsService {
       score, index, total: totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
     }));
     await batch.commit();
-    this.analytics.saved(game.gameSlug);
+    this.saved(game.gameSlug);
     return reference.id;
   }
 
@@ -97,7 +134,7 @@ export class GameRecordsService {
         winnerPlayerId: winnerIndex === null ? null : game.playerIds[winnerIndex],
         createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),
       });
-    this.analytics.saved(game.gameSlug);
+    this.saved(game.gameSlug);
     return reference.id;
   }
 
@@ -142,7 +179,7 @@ export class GameRecordsService {
     } else {
       id = (await firebaseFirestoreApi.addDoc(collection, data)).id;
     }
-    this.analytics.saved('lost-cities');
+    this.saved('lost-cities');
     return id;
   }
 
@@ -164,7 +201,7 @@ export class GameRecordsService {
       createdAt: firebaseFirestoreApi.serverTimestamp(),
       completedAt: firebaseFirestoreApi.serverTimestamp(),
     });
-    this.analytics.saved('sea-salt-paper');
+    this.saved('sea-salt-paper');
     return reference.id;
   }
 
@@ -193,7 +230,7 @@ export class GameRecordsService {
       });
     });
     await batch.commit();
-    this.analytics.saved('castle-combo');
+    this.saved('castle-combo');
     return reference.id;
   }
 
@@ -224,7 +261,7 @@ export class GameRecordsService {
       }
     });
     await batch.commit();
-    this.analytics.saved('concordia');
+    this.saved('concordia');
     return reference.id;
   }
 
@@ -254,72 +291,78 @@ export class GameRecordsService {
       score, index, total: game.totals[index], createdAt: firebaseFirestoreApi.serverTimestamp(),
     }));
     await batch.commit();
-    this.analytics.saved('dominion');
+    this.saved('dominion');
     return reference.id;
   }
 
-  async history(): Promise<SavedGame[]> {
-    const user = this.auth.user();
-    if (!user) return [];
-
-    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
-      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
-      firebaseFirestoreApi.orderBy('completedAt', 'desc'),
-    ));
-
-    return Promise.all(result.docs
-      .map(async (snapshot) => {
-        const data = snapshot.data();
-        const roundScores = data['roundScores'] as StoredSeaSaltRound[];
-        const usesScoreDocuments = data['gameSlug'] === 'concordia' || data['gameSlug'] === 'castles-of-burgundy' || data['gameSlug'] === 'dominion'
-          || isScoreSheetSlug(data['gameSlug'])
-          || (data['gameSlug'] === 'castle-combo' && !('scores' in data));
-        const playerScores = usesScoreDocuments
-          ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
-            const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
-            if (!score.exists()) {
-              const label = data['gameSlug'] === 'dominion' ? 'Dominion' : data['gameSlug'] === 'concordia' ? 'Concordia'
-                : data['gameSlug'] === 'castles-of-burgundy' ? 'Castles of Burgundy'
-                  : isScoreSheetSlug(data['gameSlug']) ? SCORE_SHEETS[data['gameSlug']].name : 'Castle Combo';
-              throw new Error(`A ${label} score is missing.`);
-            }
-
-            return score.data()['score'];
-          }))
-          : null;
-        return {
-          ...data,
-          ...(data['gameSlug'] === 'sea-salt-paper'
-            ? { roundScores: fromStoredSeaSaltRounds(roundScores) }
-            : {}),
-          ...(isRoundSheetSlug(data['gameSlug'])
-            ? { roundScores: fromStoredRounds(data as StoredRounds, data['playerNames'].length) } : {}),
-          ...(playerScores ? { scores: playerScores } : {}),
-          id: snapshot.id,
-          completedAt: (data['completedAt'] as Timestamp).toDate(),
-          createdAt: (data['createdAt'] as Timestamp).toDate(),
-        } as SavedGame;
-      }));
+  /** Every game without its score sheets, which takes one read per game. */
+  async summaries(): Promise<GameSummary[]> {
+    return (await this.gameDocuments()).map((snapshot) => this.summary(snapshot));
   }
 
-  /** Loads the latest games without their score sheets, which history() reads one by one. */
+  /**
+   * Every game with only the scores that ratings compare, so `scores` can be partial or missing.
+   * Use `game()` for a full score sheet.
+   */
+  async gamesForRatings(): Promise<SavedGame[]> {
+    const user = this.auth.user();
+    if (!user) return [];
+    return this.cached(user.uid, 'ratings', async () => Promise.all((await this.gameDocuments()).map(async (snapshot) => {
+      const data = snapshot.data();
+      const scores = storedTieBreaks(data) ?? (this.needsScoreDocuments(data)
+        ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
+          const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(snapshot.ref, 'scores', String(index)));
+          if (!score.exists()) throw new Error('A saved score sheet is missing.');
+          return score.data()['score'];
+        })) : null);
+      return {
+        ...this.summary(snapshot),
+        ...(data['gameSlug'] === 'sea-salt-paper'
+          ? { roundScores: fromStoredSeaSaltRounds(data['roundScores'] as StoredSeaSaltRound[]) } : {}),
+        ...(isRoundSheetSlug(data['gameSlug'])
+          ? { roundScores: fromStoredRounds(data as StoredRounds, data['playerNames'].length) } : {}),
+        ...(scores ? { scores } : {}),
+      } as SavedGame;
+    })));
+  }
+
+  /** Concordia and Dominion never compare scores, and Castle Combo only does for equal totals. */
+  private needsScoreDocuments(data: Record<string, unknown>): boolean {
+    if (data['gameSlug'] === 'castle-combo') {
+      const totals = data['totals'] as number[];
+      return !('scores' in data) && new Set(totals).size < totals.length;
+    }
+    return data['gameSlug'] === 'castles-of-burgundy' || isScoreSheetSlug(data['gameSlug'] as string);
+  }
+
+  private async gameDocuments(): Promise<QueryDocumentSnapshot[]> {
+    const user = this.auth.user();
+    if (!user) return [];
+    return this.cached(user.uid, 'games', async () => (await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
+      firebaseFirestoreApi.orderBy('completedAt', 'desc'),
+    ))).docs);
+  }
+
+  private summary(snapshot: QueryDocumentSnapshot): GameSummary {
+    const data = snapshot.data();
+    return {
+      ...data,
+      id: snapshot.id,
+      completedAt: (data['completedAt'] as Timestamp).toDate(),
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    } as GameSummary;
+  }
+
+  /** Loads the latest games without their score sheets, which are stored separately. */
   async recentGames(count: number): Promise<GameSummary[]> {
     const user = this.auth.user();
     if (!user) return [];
-    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+    return this.cached(user.uid, `recent/${count}`, async () => (await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
       firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
       firebaseFirestoreApi.orderBy('completedAt', 'desc'),
       firebaseFirestoreApi.limit(count),
-    ));
-    return result.docs.map((snapshot) => {
-      const data = snapshot.data();
-      return {
-        ...data,
-        id: snapshot.id,
-        completedAt: (data['completedAt'] as Timestamp).toDate(),
-        createdAt: (data['createdAt'] as Timestamp).toDate(),
-      } as GameSummary;
-    });
+    ))).docs.map((snapshot) => this.summary(snapshot)));
   }
 
   async game(gameId: string): Promise<SavedGame> {
@@ -379,10 +422,10 @@ export class GameRecordsService {
   async leaderboard(gameSlug: GameSlug): Promise<LeaderboardEntry[]> {
     const user = this.auth.user();
     if (!user) throw new Error('Sign in before loading a leaderboard.');
-    const result = await firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
+    const result = await this.cached(user.uid, `leaderboard/${gameSlug}`, () => firebaseFirestoreApi.getDocs(firebaseFirestoreApi.query(
       firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'),
       firebaseFirestoreApi.where('gameSlug', '==', gameSlug),
-    ));
+    )));
 
     return result.docs.flatMap((snapshot) => {
       const data = snapshot.data();

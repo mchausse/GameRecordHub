@@ -25,6 +25,7 @@ import {
 } from 'firebase/firestore';
 
 import { environment } from '../../../environments/environment';
+import { RequestGuard, guardedRead, guardedWrite } from './request-guard';
 
 export const firebaseApp = initializeApp(environment.firebase);
 export const auth = getAuth(firebaseApp);
@@ -36,19 +37,27 @@ export const firebaseAuthApi = {
   signInWithPopup,
   signOut,
 };
+// Far above what a person needs in ten minutes, and low enough that a loop costs almost nothing.
+const reads = new RequestGuard({ window: 600_000, requests: 300, documents: 10_000 });
+// Separate, so too many reads never stop someone from saving their game.
+const writes = new RequestGuard({ window: 600_000, requests: 200, documents: 200 });
+
 export const firebaseFirestoreApi = {
-  addDoc,
+  addDoc: guardedWrite(writes, addDoc),
   collection,
   doc,
-  getDoc,
-  getDocs,
+  getDoc: guardedRead(reads, getDoc),
+  getDocs: guardedRead(reads, getDocs),
   limit,
   orderBy,
   query,
-  runTransaction,
+  runTransaction: guardedWrite(writes, runTransaction),
   serverTimestamp,
-  setDoc,
-  updateDoc,
+  setDoc: guardedWrite(writes, setDoc),
+  updateDoc: guardedWrite(writes, updateDoc),
   where,
-  writeBatch,
+  writeBatch: ((...args) => {
+    writes.start();
+    return writeBatch(...args);
+  }) as typeof writeBatch,
 };

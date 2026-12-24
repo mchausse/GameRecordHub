@@ -6,13 +6,17 @@ import { filter } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { AdminAccessService } from './core/analytics/admin-access.service';
 import { AnalyticsService } from './core/analytics/analytics.service';
+import { ConsentBannerComponent } from './core/consent/consent-banner.component';
+import { ConsentService } from './core/consent/consent.service';
+import { CookieSettingsComponent } from './core/consent/cookie-settings.component';
 import { LocaleSelectComponent } from './core/i18n/locale-select.component';
 import { TranslatePipe } from './core/i18n/translate.pipe';
+import { AccountMenuComponent } from './shared/account-menu/account-menu.component';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
   selector: 'app-root',
-  imports: [LocaleSelectComponent, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [AccountMenuComponent, ConsentBannerComponent, CookieSettingsComponent, LocaleSelectComponent, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.component.scss',
@@ -22,6 +26,7 @@ export class AppComponent {
   readonly title = 'GameRecordHub';
   readonly auth = inject(AuthService);
   readonly admin = inject(AdminAccessService);
+  readonly consent = inject(ConsentService);
   private readonly analytics = inject(AnalyticsService);
   private readonly element = inject(ElementRef<HTMLElement>);
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;

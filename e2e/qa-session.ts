@@ -1,5 +1,7 @@
 import { BrowserContext, expect, test as base } from '@playwright/test';
 
+import { declinedCookies } from './consent';
+
 const qaEmail = process.env['QA_E2E_EMAIL'];
 const qaPassword = process.env['QA_E2E_PASSWORD'];
 
@@ -13,7 +15,8 @@ export const test = base.extend<{ signIn: () => Promise<void> }, { qaSession: ()
   qaSession: [async ({ browser }, use, workerInfo) => {
     let session: Promise<Session> | undefined;
     const create = async () => {
-      const context = await browser.newContext({ baseURL: workerInfo.project.use.baseURL });
+      const baseURL = workerInfo.project.use.baseURL!;
+      const context = await browser.newContext({ baseURL, storageState: declinedCookies(baseURL) });
       try {
         const page = await context.newPage();
         await page.goto('/login');
