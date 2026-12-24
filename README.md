@@ -185,8 +185,9 @@ coverage limits set in `karma.conf.js`, and builds the app.
 SonarQube Cloud checks each pull request separately with Automatic Analysis,
 which is configured in `.sonarcloud.properties`. It reports bugs,
 vulnerabilities, code smells, duplication and technical debt, but not test
-coverage. Translation dictionaries and the game list in `src/app/shared/games.ts`
-are excluded from duplication detection because their repeated structure is
+coverage. Translation dictionaries, the game list in `src/app/shared/games.ts` and
+the translated privacy policy in `src/app/features/privacy/privacy.content.ts` are
+excluded from duplication detection because their repeated structure is
 intentional; they remain included in code analysis.
 
 Generated reports in `coverage/` are not committed.
