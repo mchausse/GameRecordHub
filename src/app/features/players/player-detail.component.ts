@@ -45,7 +45,7 @@ export class PlayerDetailComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       const id = this.route.snapshot.paramMap.get('playerId');
-      const [players, games] = await Promise.all([this.playersService.list(), this.records.history()]);
+      const [players, games] = await Promise.all([this.playersService.list(), this.records.gamesForRatings()]);
       const player = players.find((item) => item.id === id);
       if (!player) {
         this.error.set(this.i18n.translate('Player not found.'));
@@ -64,7 +64,8 @@ export class PlayerDetailComponent implements OnInit {
 
   async renamePlayer(): Promise<void> {
     const player = this.player();
-    if (!player) return;
+    if (!player || this.saving()) return;
+    if (this.draftName.trim() === player.name) return;
     this.saving.set(true);
     this.error.set(null);
     try {

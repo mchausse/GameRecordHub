@@ -8,8 +8,8 @@ describe('HistoryComponent', () => {
   let records: jasmine.SpyObj<GameRecordsService>;
 
   beforeEach(async () => {
-    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['history']);
-    records.history.and.resolveTo([]);
+    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['summaries']);
+    records.summaries.and.resolveTo([]);
     await TestBed.configureTestingModule({
       imports: [HistoryComponent],
       providers: [provideRouter([]), { provide: GameRecordsService, useValue: records }],
@@ -52,7 +52,7 @@ describe('HistoryComponent', () => {
   });
 
   it('reports history loading failures', async () => {
-    records.history.and.rejectWith(new Error('failed'));
+    records.summaries.and.rejectWith(new Error('failed'));
     const fixture = TestBed.createComponent(HistoryComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -64,16 +64,11 @@ describe('HistoryComponent', () => {
   });
 
   it('renders loaded games', async () => {
-    records.history.and.resolveTo([{
+    records.summaries.and.resolveTo([{
       id: 'game-id',
       gameSlug: 'lost-cities',
       expeditionCount: 6,
       playerNames: ['Ada', 'Grace'],
-      roundScores: [
-        { player1: 10, player2: 2 },
-        { player1: 0, player2: 0 },
-        { player1: 0, player2: 0 },
-      ],
       totals: { player1: 10, player2: 2 },
       winnerName: 'Ada',
       ownerUid: 'user-1',
@@ -96,9 +91,9 @@ describe('HistoryComponent', () => {
       totals: [1, 0], leaderIndex: 0, winnerIndex: 0, winnerName: 'Tie', winnerPlayerId: null,
       completedAt: new Date(), createdAt: new Date(),
     };
-    records.history.and.resolveTo([
+    records.summaries.and.resolveTo([
       { ...base, id: 'win', playerNames: ['Tie', 'Solo'] },
-      { ...base, id: 'solo', playerNames: ['Solo'], playerIds: [null], scores: [base.scores[0]], totals: [1], winnerIndex: null, winnerName: 'Solo' },
+      { ...base, id: 'solo', playerNames: ['Solo'], playerIds: [null], totals: [1], winnerIndex: null, winnerName: 'Solo' },
     ]);
     const fixture = TestBed.createComponent(HistoryComponent);
     fixture.detectChanges();
@@ -130,7 +125,7 @@ describe('HistoryComponent', () => {
       winnerName: playerNames[0], winnerPlayerId: null,
       completedAt: new Date(2026, 0, day, 20), createdAt: new Date(2026, 0, day, 20),
     }) as unknown as SavedGame;
-    records.history.and.resolveTo([
+    records.summaries.and.resolveTo([
       game('c', 9, ['Ada L.', 'Player 2'], ['ada', null]),
       game('b', 9, ['Grace', 'Ada'], ['grace', 'ada']),
       game('a', 3, ['Player 1', 'Player 2']),

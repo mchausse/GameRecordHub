@@ -198,13 +198,17 @@ coverage limits set in `karma.conf.js`, and builds the app.
 SonarQube Cloud checks each pull request separately with Automatic Analysis,
 which is configured in `.sonarcloud.properties`. It reports bugs,
 vulnerabilities, code smells, duplication and technical debt, but not test
-coverage. Translation dictionaries and the game list in `src/app/shared/games.ts`
-are excluded from duplication detection because their repeated structure is
+coverage. Translation dictionaries, the game list in `src/app/shared/games.ts` and
+the translated privacy policy in `src/app/features/privacy/privacy.content.ts` are
+excluded from duplication detection because their repeated structure is
 intentional; they remain included in code analysis.
 
 Generated reports in `coverage/` are not committed.
 
 ## Deploy Firebase resources
+
+Hosting tells browsers never to cache pages (every address without a file extension),
+so a release applies on the next visit. Keep `firebase.json` and `firebase.qa.json` in step.
 
 The Firebase project alias is configured in `.firebaserc`.
 
@@ -309,7 +313,13 @@ Before deploying production:
    this claim to trusted administrators; the callable checks it server-side.
    The console does not grant access to private game records.
 
-The app collects events for signed-in and guest visitors, plus automatically
+Google Analytics is only loaded after a visitor accepts it in the cookie banner,
+so the statistics leave out everyone who declines or does not answer. Visitors can
+change their answer with "Cookie settings" in the footer, which also removes the
+`_ga` cookies when they decline. The answer is kept in the browser for 180 days.
+QA shows the banner too, but never collects anything.
+
+For visitors who accept, signed in or not, the app collects its events plus automatically
 collected GA4 data. Review the applicable privacy notice, consent requirements,
 retention, and GA4 settings before enabling collection; this setup alone does
 not establish legal compliance. Analytics blockers and unsupported browsers
@@ -335,6 +345,27 @@ Before deploying production:
    `functions/.env.gamerecordhub-ce47c` file, or enter it when the deployment asks.
 
 Deploy the function before Hosting, so the page never appears without it.
+
+### Data export, account deletion and privacy policy
+
+`/account` lets users download their saved data as a JSON file. The browser reads it
+with the user's own permissions, so it works in QA too. When a new collection is
+added under `users/{uid}`, add it to `data-export.service.ts`.
+
+Users delete their account on `/account`. The `deleteAccount` function deletes the
+`users/{uid}` document with everything under it, then the Firebase sign-in, for the
+caller only. If the data cannot be deleted, the sign-in is kept so the user can try
+again. The page is open to guests, so app stores can link to it. QA has no
+functions, so accounts cannot be deleted there.
+
+The function runs as the default compute service account, which needs permission to
+delete Firestore documents (Cloud Datastore User) and users (Firebase Authentication
+Admin). After deploying, delete a test account in production to check both. Deploy
+the function before Hosting. Store user data only under `users/{uid}`, or extend
+the function.
+
+The policy on `/privacy` is in `src/app/features/privacy/privacy.content.ts`, in every
+language. Update it, and its date, whenever the app collects or shares something new.
 
 Deploy with `npm run deploy` or `npm run deploy:qa`, which run Angular and
 Functions tests and the appropriate production build first. The Functions

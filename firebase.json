@@ -16,15 +16,11 @@
     ],
     "headers": [
       {
-        "source": "/games",
+        "regex": "^/[^.]*$",
         "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
       },
       {
-        "source": "/games/**",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
-      },
-      {
-        "source": "/{login,history,players,admin,feedback}",
+        "source": "/{login,history,players,admin,feedback,account}",
         "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
       },
       {

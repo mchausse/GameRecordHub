@@ -12,10 +12,10 @@ describe('PlayersComponent', () => {
 
   beforeEach(async () => {
     players = jasmine.createSpyObj<PlayersService>('PlayersService', ['list', 'create']);
-    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['history']);
+    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['gamesForRatings']);
     players.list.and.resolveTo([player]);
     players.create.and.callFake(async ({ name }) => ({ ...player, id: 'grace', name }));
-    records.history.and.resolveTo([]);
+    records.gamesForRatings.and.resolveTo([]);
     await TestBed.configureTestingModule({
       imports: [PlayersComponent],
       providers: [provideRouter([]), { provide: PlayersService, useValue: players }, { provide: GameRecordsService, useValue: records }],
@@ -38,7 +38,7 @@ describe('PlayersComponent', () => {
   it('ranks rated players by Elo and leaves unrated players without a place', async () => {
     const person = (id: string, name: string) => ({ ...player, id, name });
     players.list.and.resolveTo([person('ada', 'Ada'), person('grace', 'Grace'), person('new', 'Aaron')]);
-    records.history.and.resolveTo([{
+    records.gamesForRatings.and.resolveTo([{
       id: 'g', gameSlug: 'castle-combo', playerNames: ['Ada', 'Grace'], playerIds: ['ada', 'grace'],
       scores: [{ gold: 0 }, { gold: 0 }], totals: [10, 40], winnerName: 'Grace', winnerPlayerId: 'grace',
       completedAt: new Date(), createdAt: new Date(),

@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase/firestore';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi } from '../firebase/firebase';
+import { GAME_STORE_KEY } from './game-store';
 import { GameRecordsService, GameSlug, NewLostCitiesGame, NewSeaSaltPaperGame } from './game-records.service';
 import { emptyConcordiaManualScore, emptyConcordiaScore } from '../../features/concordia/concordia.models';
 import { emptyRound } from '../../features/lost-cities/lost-cities.models';
@@ -16,7 +17,10 @@ describe('GameRecordsService', () => {
   const authUser = signal<{ uid: string } | null>({ uid: 'user-1' });
   const analytics = jasmine.createSpyObj('analytics', ['saved']);
 
+  afterEach(() => localStorage.removeItem(GAME_STORE_KEY));
+
   beforeEach(() => {
+    localStorage.removeItem(GAME_STORE_KEY);
     authUser.set({ uid: 'user-1' });
     analytics.saved.calls.reset();
     spyOn(firebaseFirestoreApi, 'collection').and.returnValue({ path: 'games' } as never);
@@ -105,7 +109,7 @@ describe('GameRecordsService', () => {
       spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
       spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ id: 'skyjo-id', exists: () => true, data: () => stored } as never);
       (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'skyjo-id', data: () => stored }] });
-      for (const loaded of [await service.game('skyjo-id'), (await service.history())[0]]) {
+      for (const loaded of [await service.game('skyjo-id'), (await service.gamesForRatings())[0]]) {
         expect('roundScores' in loaded && loaded.roundScores).toEqual(game.roundScores);
       }
       await expectAsync(service.saveRoundSheetGame({ ...game, roundScores: [{ scores: [40, 20], ender: 0 }] })).toBeRejected();
@@ -299,6 +303,7 @@ describe('GameRecordsService', () => {
     expect(game.gameSlug === 'lost-cities' && game.rounds).toEqual(rounds);
     getDoc.calls.reset();
     parent.roundScores[0].player1 = 0;
+    service.forget();
     await expectAsync(service.game('game')).toBeRejectedWithError('Saved score sheet does not match the recorded scores.');
   });
 
@@ -570,7 +575,7 @@ describe('GameRecordsService', () => {
     authUser.set(null);
     const service = TestBed.inject(GameRecordsService);
 
-    expect(await service.history()).toEqual([]);
+    expect(await service.gamesForRatings()).toEqual([]);
     expect(firebaseFirestoreApi.getDocs).not.toHaveBeenCalled();
   });
 
@@ -639,36 +644,6 @@ describe('GameRecordsService', () => {
     }
   });
 
-  it('hydrates Concordia deity scores from player documents in seat order', async () => {
-    const now = Timestamp.fromDate(new Date('2026-01-01'));
-    const scores = [{ ...emptyConcordiaManualScore(), vesta: 1 }, { ...emptyConcordiaManualScore(), mars: 2 }];
-    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
-      docs: [{ id: 'concordia', ref: {}, data: () => ({
-        gameSlug: 'concordia', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
-      }) }],
-    });
-
-    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
-    spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
-      exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
-    }) as never);
-    const [game] = await TestBed.inject(GameRecordsService).history();
-    expect(game.gameSlug).toBe('concordia');
-    if (game.gameSlug === 'concordia') expect(game.scores).toEqual(scores);
-  });
-
-  it('reports a missing Concordia score instead of returning incomplete history', async () => {
-    const now = Timestamp.fromDate(new Date('2026-01-01'));
-    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
-      docs: [{ id: 'concordia', ref: {}, data: () => ({
-        gameSlug: 'concordia', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
-      }) }],
-    });
-    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
-    spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
-    await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Concordia score is missing.');
-  });
-
   it('loads recent games with one limited query and no score sheets', async () => {
     const limit = spyOn(firebaseFirestoreApi, 'limit').and.returnValue({ limit: true } as never);
     const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
@@ -686,23 +661,138 @@ describe('GameRecordsService', () => {
     expect(await service.recentGames(50)).toEqual([]);
   });
 
-  it('hydrates Dominion player scores when loading history', async () => {
-    const now = Timestamp.fromDate(new Date('2026-01-01'));
-    const scores = [
-      { estates: 3, duchies: 0, provinces: 0, curses: 0, gardens: 1, deckSize: 19, adjustment: -2, turns: 10 },
-      { estates: 2, duchies: 1, provinces: 0, curses: 1, gardens: 0, deckSize: 0, adjustment: 0, turns: null },
-    ];
-    (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
-      docs: [{ id: 'dominion', ref: {}, data: () => ({
-        gameSlug: 'dominion', playerNames: ['A', 'B'], completedAt: now, createdAt: now,
-      }) }],
+  for (const [gameSlug, extra] of [
+    ['concordia', { praefectusHolder: 0 }],
+    ['dominion', { turns: [8, 10] }],
+    ['castle-combo', {}],
+    ['azul', { tieBreaks: [1, 0] }],
+    ['castles-of-burgundy', { emptySpaces: [2, 3], finalTurnOrders: [1, 2] }],
+  ] as const) {
+    it(`rates and lists ${gameSlug} games without reading their score sheets`, async () => {
+      const now = Timestamp.fromDate(new Date('2026-01-01'));
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'game', ref: {}, data: () => ({
+        gameSlug, playerNames: ['A', 'B'], playerIds: ['a', 'b'], totals: gameSlug === 'castle-combo' ? [21, 20] : [20, 20],
+        completedAt: now, createdAt: now, ...extra,
+      }) }] });
+      const getDoc = spyOn(firebaseFirestoreApi, 'getDoc');
+      const service = TestBed.inject(GameRecordsService);
+      expect(calculatePlayerRatings(await service.gamesForRatings()).get('a')!.overall).toBeGreaterThan(1000);
+      expect((await service.summaries())[0].id).toBe('game');
+      expect(getDoc).not.toHaveBeenCalled();
+      expect(firebaseFirestoreApi.getDocs).toHaveBeenCalledTimes(1);
     });
-    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
-    spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
-      exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
-    }) as never);
-    const [game] = await TestBed.inject(GameRecordsService).history();
-    expect(game.gameSlug === 'dominion' && game.scores).toEqual(scores);
+  }
+
+  describe('after a page reload', () => {
+    const at = (seconds: number) => new Timestamp(seconds, 0);
+    const game = (id: string, seconds: number, gameSlug = 'skyjo') => ({ id, data: () => ({
+      gameSlug, playerNames: ['A', 'B'], playerIds: [null, null], totals: [1, 2], completedAt: at(seconds), createdAt: at(seconds),
+      roundScores: [1, 2], roundEnders: [0],
+    }) });
+    const reload = () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [
+        { provide: AuthService, useValue: { user: authUser.asReadonly() } }, { provide: AnalyticsService, useValue: analytics },
+      ] });
+      return TestBed.inject(GameRecordsService);
+    };
+    let getDocs: jasmine.Spy;
+
+    beforeEach(async () => {
+      getDocs = firebaseFirestoreApi.getDocs as jasmine.Spy;
+      getDocs.and.resolveTo({ docs: [game('b', 2), game('a', 1, 'wizard')] });
+      await TestBed.inject(GameRecordsService).summaries();
+      getDocs.calls.reset();
+      (firebaseFirestoreApi.where as jasmine.Spy).calls.reset();
+    });
+
+    it('asks only for new games, on every page', async () => {
+      getDocs.and.resolveTo({ docs: [game('c', 3), game('b', 2)] });
+      const service = reload();
+      expect((await service.summaries()).map(({ id }) => id)).toEqual(['c', 'b', 'a']);
+      expect(firebaseFirestoreApi.where).toHaveBeenCalledOnceWith('completedAt', '>=', at(2));
+      expect((await service.recentGames(2)).map(({ id }) => id)).toEqual(['c', 'b']);
+      expect((await service.leaderboard('wizard')).map(({ gameId }) => gameId)).toEqual(['a', 'a']);
+      await service.gamesForRatings();
+      expect(getDocs).toHaveBeenCalledTimes(1);
+
+      getDocs.and.resolveTo({ docs: [game('c', 3)] });
+      expect((await reload().summaries()).map(({ id }) => id)).toEqual(['c', 'b', 'a']);
+      expect(firebaseFirestoreApi.where).toHaveBeenCalledWith('completedAt', '>=', at(3));
+    });
+
+    it('reads everything again when the newest known game is gone', async () => {
+      getDocs.and.returnValues(Promise.resolve({ docs: [] }), Promise.resolve({ docs: [game('a', 1)] }));
+      expect((await reload().summaries()).map(({ id }) => id)).toEqual(['a']);
+      expect(getDocs).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the known games offline, and asks again once online', async () => {
+      getDocs.and.resolveTo({ docs: [], metadata: { fromCache: true } });
+      const service = reload();
+      expect((await service.summaries()).length).toBe(2);
+      getDocs.and.resolveTo({ docs: [game('c', 3), game('b', 2)] });
+      expect((await service.summaries()).length).toBe(3);
+    });
+
+    it('never uses the games of another account', async () => {
+      authUser.set({ uid: 'user-2' });
+      getDocs.and.resolveTo({ docs: [] });
+      expect(await reload().summaries()).toEqual([]);
+      expect(firebaseFirestoreApi.where).not.toHaveBeenCalled();
+    });
+
+    it('does not keep games of someone who signed out while they loaded', async () => {
+      localStorage.removeItem(GAME_STORE_KEY);
+      getDocs.and.callFake(async () => { authUser.set(null); return { docs: [game('b', 2)] }; });
+      await reload().summaries();
+      expect(localStorage.getItem(GAME_STORE_KEY)).toBeNull();
+    });
+  });
+
+  it('does not keep an empty answer given without a connection', async () => {
+    const getDocs = (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [], metadata: { fromCache: true } });
+    const service = TestBed.inject(GameRecordsService);
+    await service.summaries();
+    await service.summaries();
+    expect(getDocs).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(GAME_STORE_KEY)).toBeNull();
+  });
+
+  it('reads an opened game once', async () => {
+    const now = Timestamp.fromDate(new Date());
+    spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
+    const getDoc = spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ id: 'one', exists: () => true, data: () => ({
+      gameSlug: 'castle-combo', scores: [], playerNames: ['A'], completedAt: now, createdAt: now,
+    }) } as never);
+    const service = TestBed.inject(GameRecordsService);
+    await service.game('one');
+    await service.game('one');
+    expect(getDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the games again after a save, a failure, five minutes or an account change', async () => {
+    const getDocs = firebaseFirestoreApi.getDocs as jasmine.Spy;
+    const now = spyOn(Date, 'now').and.returnValue(0);
+    const service = TestBed.inject(GameRecordsService);
+    getDocs.and.rejectWith(new Error('offline'));
+    await expectAsync(service.summaries()).toBeRejected();
+    getDocs.and.resolveTo({ docs: [] });
+    await service.summaries();
+    await service.summaries();
+    expect(getDocs).toHaveBeenCalledTimes(2);
+    now.and.returnValue(300_000);
+    await service.summaries();
+    expect(getDocs).toHaveBeenCalledTimes(3);
+    authUser.set({ uid: 'user-2' });
+    await service.summaries();
+    expect(getDocs).toHaveBeenCalledTimes(4);
+    (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'new' });
+    await service.saveRoundSheetGame({
+      gameSlug: 'skyjo', playerNames: ['A', 'B'], playerIds: [null, null], roundScores: [{ scores: [100, 20], ender: 1 }],
+    });
+    await service.summaries();
+    expect(getDocs).toHaveBeenCalledTimes(5);
   });
 
   it('hydrates new Castle Combo scores and preserves legacy inline scores', async () => {
@@ -721,12 +811,12 @@ describe('GameRecordsService', () => {
         }) },
       ],
     });
-    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args[2]) }) as never);
+    spyOn(firebaseFirestoreApi, 'doc').and.callFake((...args: unknown[]) => ({ index: Number(args.at(-1)) }) as never);
     spyOn(firebaseFirestoreApi, 'getDoc').and.callFake(async (ref: unknown) => ({
       exists: () => true, data: () => ({ score: scores[(ref as { index: number }).index] }),
     }) as never);
 
-    const games = await TestBed.inject(GameRecordsService).history();
+    const games = await TestBed.inject(GameRecordsService).gamesForRatings();
     expect(games[0].gameSlug === 'castle-combo' && games[0].scores).toEqual(scores);
     expect(games[1].gameSlug === 'castle-combo' && games[1].scores).toEqual(scores);
     expect(firebaseFirestoreApi.getDoc).toHaveBeenCalledTimes(2);
@@ -739,12 +829,12 @@ describe('GameRecordsService', () => {
     const now = Timestamp.fromDate(new Date('2026-01-01'));
     (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({
       docs: [{ id: 'castle', ref: {}, data: () => ({
-        gameSlug: 'castle-combo', playerNames: ['A'], completedAt: now, createdAt: now,
+        gameSlug: 'castle-combo', playerNames: ['A', 'B'], totals: [20, 20], completedAt: now, createdAt: now,
       }) }],
     });
     spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
     spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ exists: () => false } as never);
-    await expectAsync(TestBed.inject(GameRecordsService).history()).toBeRejectedWithError('A Castle Combo score is missing.');
+    await expectAsync(TestBed.inject(GameRecordsService).gamesForRatings()).toBeRejectedWithError('A saved score sheet is missing.');
   });
 
   it('hydrates both stored game formats and converts timestamps', async () => {
@@ -776,7 +866,7 @@ describe('GameRecordsService', () => {
       ],
     });
 
-    const games = await service.history();
+    const games = await service.gamesForRatings();
 
     expect(games[0].id).toBe('lost-id');
     expect(games[0].completedAt).toEqual(completedAt);

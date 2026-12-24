@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { GameRecordsService } from '../../core/games/game-records.service';
 import { firebaseFirestoreApi, firestore } from '../../core/firebase/firebase';
 import {
   BurgundyDraft, BurgundyPlayer, burgundyResults, determineBurgundyWinner,
@@ -11,6 +12,7 @@ import {
 export class CastlesOfBurgundyService {
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly records = inject(GameRecordsService);
 
   async loadDraft(): Promise<BurgundyDraft | null> {
     const uid = this.requireUser();
@@ -82,6 +84,7 @@ export class CastlesOfBurgundyService {
         }
       }
     });
+    this.records.forget();
     this.analytics.saved('castles-of-burgundy');
     return reference.id;
   }

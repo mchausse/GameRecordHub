@@ -366,6 +366,12 @@
       "name": "Belote",
       "title": "Belote Score Calculator | GameRecordHub",
       "description": "Calculate Belote rounds to 1000 points, with belote, rebelote and capot, for two teams."
+    },
+    {
+      "path": "/privacy",
+      "name": "Privacy policy",
+      "title": "Privacy Policy | GameRecordHub",
+      "description": "What GameRecordHub saves, why, who processes it, and how to delete your account and data."
     }
   ]
 }

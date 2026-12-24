@@ -133,6 +133,7 @@ export class ConcordiaComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.saving()) return;
     const names = this.activeNames.map((name) => name.trim());
     const ids = this.playerIds().slice(0, this.playerCount());
     const savedIds = ids.filter((id): id is string => id !== null);

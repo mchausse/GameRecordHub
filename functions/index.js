@@ -2,13 +2,15 @@
 
 const { BetaAnalyticsDataClient } = require('@google-analytics/data');
 const { initializeApp } = require('firebase-admin/app');
+const authAdmin = require('firebase-admin/auth');
 const firestoreAdmin = require('firebase-admin/firestore');
 const nodemailer = require('nodemailer');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { reportRequests, dailyReportRequests, transformReports, transformDailyReports, transformRealtimeReport } = require('./reports');
-const { savedGamesReport } = require('./saved-games');
+const { savedGamesReport, keepFor } = require('./saved-games');
+const { deleteAccountData } = require('./account');
 const { parseFeedback, feedbackEmail, createLimiter } = require('./feedback');
 
 initializeApp();
@@ -38,10 +40,12 @@ function adminProperty(request) {
   return `properties/${id}`;
 }
 
+const recentSavedGamesReport = keepFor(600_000, () => savedGamesReport(firestoreAdmin.getFirestore()));
+
 async function savedGamesReportHandler(request) {
   requireAdmin(request);
   try {
-    return await savedGamesReport(firestoreAdmin.getFirestore());
+    return await recentSavedGamesReport();
   } catch (error) {
     logger.error('Saved games report failed', error);
     throw new HttpsError('unavailable', 'Unable to load saved games report.');
@@ -109,6 +113,17 @@ async function sendFeedbackHandler(request) {
   }
 }
 
+/** Deletes the caller's own account. The user ID only ever comes from their verified sign-in. */
+async function deleteAccountHandler(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to delete your account.');
+  try {
+    await deleteAccountData(request.auth.uid, firestoreAdmin.getFirestore(), authAdmin.getAuth());
+  } catch (error) {
+    logger.error('Account deletion failed', error);
+    throw new HttpsError('unavailable', 'Unable to delete this account.');
+  }
+}
+
 const callableOptions = {
   region: 'us-central1',
   minInstances: 0,
@@ -123,3 +138,6 @@ exports.savedGamesReport = onCall(callableOptions, savedGamesReportHandler);
 exports.sendFeedback = onCall({
   region: 'us-central1', minInstances: 0, maxInstances: 1, secrets: [feedbackPassword],
 }, sendFeedbackHandler);
+exports.deleteAccount = onCall({
+  region: 'us-central1', minInstances: 0, maxInstances: 1, timeoutSeconds: 300,
+}, deleteAccountHandler);

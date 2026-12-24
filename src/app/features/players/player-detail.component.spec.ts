@@ -14,10 +14,10 @@ describe('PlayerDetailComponent', () => {
   beforeEach(async () => {
     playerId = 'ada';
     players = jasmine.createSpyObj<PlayersService>('PlayersService', ['list', 'rename']);
-    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['history']);
+    records = jasmine.createSpyObj<GameRecordsService>('GameRecordsService', ['gamesForRatings']);
     players.list.and.resolveTo([player]);
     players.rename.and.resolveTo();
-    records.history.and.resolveTo([]);
+    records.gamesForRatings.and.resolveTo([]);
     await TestBed.configureTestingModule({
       imports: [PlayerDetailComponent],
       providers: [
@@ -38,7 +38,7 @@ describe('PlayerDetailComponent', () => {
   }
 
   it('renders the selected player’s Elo, score, statistics and game link', async () => {
-    records.history.and.resolveTo([{
+    records.gamesForRatings.and.resolveTo([{
       id: 'game-1', gameSlug: 'lost-cities', playerNames: ['Guest', 'Ada'], playerIds: [null, 'ada'],
       totals: { player1: 80, player2: 100 }, completedAt: new Date(), winnerPlayerId: 'ada',
     } as SavedGame]);
@@ -75,7 +75,7 @@ describe('PlayerDetailComponent', () => {
           totals: slug === 'lost-cities' ? { player1: totals[0], player2: totals[1] } : totals,
           completedAt: new Date(), winnerPlayerId: 'ada',
         } as SavedGame;
-        records.history.and.resolveTo([game]);
+        records.gamesForRatings.and.resolveTo([game]);
         const fixture = await render();
         const card = fixture.nativeElement.querySelector('.game') as HTMLAnchorElement;
         expect(card.querySelector('.score')!.textContent).toContain(String(count * 10));
@@ -114,7 +114,11 @@ describe('PlayerDetailComponent', () => {
     expect(failed.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to load');
     players.list.and.resolveTo([player]);
     const fixture = await render();
+    // An unchanged name is not sent.
+    await fixture.componentInstance.renamePlayer();
+    expect(players.rename).not.toHaveBeenCalled();
     players.rename.and.rejectWith(new Error('failed'));
+    fixture.componentInstance.draftName = 'Someone new';
     await fixture.componentInstance.renamePlayer();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to rename');

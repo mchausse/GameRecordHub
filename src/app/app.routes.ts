@@ -76,6 +76,10 @@ export const routes: Routes = [
   },
   { path: 'feedback', loadComponent: () => import('./features/feedback/feedback.component')
     .then(({ FeedbackComponent }) => FeedbackComponent) },
+  { path: 'account', loadComponent: () => import('./features/account/account.component')
+    .then(({ AccountComponent }) => AccountComponent) },
+  { path: 'privacy', loadComponent: () => import('./features/privacy/privacy.component')
+    .then(({ PrivacyComponent }) => PrivacyComponent) },
   { path: '', pathMatch: 'full', redirectTo: 'games' },
   { path: '**', redirectTo: 'games' },
 ];
