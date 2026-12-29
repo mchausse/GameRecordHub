@@ -1,15 +1,14 @@
 <app-score-pad [slug]="slug" [rulesUrl]="definition.rulesUrl" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
   [savedPlayers]="savedPlayers()" [counts]="counts" [totals]="totals" [highlighted]="highlighted" [result]="result()" [error]="error()"
   [saving]="saving()" [canSave]="canSave" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <tbody>
     @for (round of rounds(); track $index; let roundIndex = $index) {
       @let label = 'Round {{number}}' | translate:{ number: roundIndex + 1 };
       @if (worksOutScores) {
-        @let played = playedRound(roundIndex);
         <tr class="group">
           <th scope="row"><button type="button" class="toggle" [attr.aria-expanded]="openRound() === roundIndex" (click)="openRound.set(roundIndex)">{{ label }}</button></th>
-          @for (name of activeNames; track $index) { <td><output>{{ played?.scores?.[$index] ?? '–' }}</output></td> }
+          @for (name of activeNames; track $index) { <td><output>{{ playedScore(roundIndex, $index) ?? '–' }}</output></td> }
         </tr>
         @if (openRound() === roundIndex && definition.deal) {
           @for (field of dealFields(roundIndex); track field.index) {
@@ -25,7 +24,7 @@
                     [attr.aria-label]="label + ', ' + (field.label | translate)">
                     @if (field.nobody) {
                       <option [ngValue]="0" [disabled]="field.index === 0">{{ field.nobody | translate }}</option>
-                      @for (name of activeNames; track $index) { <option [ngValue]="$index + 1">{{ name }}</option> }
+                      @for (seat of seatsIn(roundIndex); track seat) { <option [ngValue]="seat + 1">{{ activeNames[seat] }}</option> }
                     }
                     @for (option of field.options; track option) { <option [ngValue]="$index">{{ option | translate }}</option> }
                   </select>
@@ -39,10 +38,12 @@
               <th scope="row">{{ row.label | translate }}</th>
               @for (name of activeNames; track $index) {
                 @let value = round.entries?.[$index]?.[row.key];
+                @if (forfeits.leftBy($index, roundIndex)) { <td><output>–</output></td> } @else {
                 <!-- Rascal wagers can be lost, so the bonus keeps the keypad with a minus sign. -->
                 <td><input appClearOnFocus clearOnlyZero type="number" [attr.inputmode]="row.key === 'bonus' ? null : 'numeric'"
                   [step]="row.key === 'bonus' ? 10 : 1" [ngModel]="value" (ngModelChange)="updateEntry(roundIndex, $index, row.key, $event)"
                   [attr.aria-invalid]="invalidEntry(roundIndex, row.key, value ?? null)" [attr.aria-label]="name + ', ' + label + ', ' + (row.label | translate)"></td>
+                }
               }
             </tr>
           }
@@ -52,11 +53,13 @@
         <th scope="row">{{ label }}</th>
         @for (name of activeNames; track $index) {
           @let adjustedScore = adjusted(roundIndex, $index);
+          @if (forfeits.leftBy($index, roundIndex)) { <td><output>–</output></td> } @else {
           <!-- Phones leave the minus sign out of the numeric keypad, so Skyjo keeps the default one. -->
           <td><input appClearOnFocus clearOnlyZero type="number" [attr.inputmode]="definition.minScore < 0 ? null : 'numeric'"
             [min]="definition.minScore" [max]="definition.maxScore" step="1" [ngModel]="round.scores[$index]"
             (ngModelChange)="updateScore(roundIndex, $index, $event)" [attr.aria-label]="name + ', ' + label">
             @if (adjustedScore !== null) { <small class="adjusted" [class.good]="adjustedScore > 0 !== definition.lowestWins">{{ definition.ender ? '×2 ' : '' }}= {{ adjustedScore }}</small> }</td>
+          }
         }
       </tr>
       @if (round.phases; as phases) {
@@ -64,9 +67,11 @@
           <th scope="row">{{ 'Completed their phase' | translate }}</th>
           @for (name of activeNames; track $index) {
             @let phase = phasesBefore(roundIndex, $index) + 1;
+            @if (forfeits.leftBy($index, roundIndex)) { <td><output>–</output></td> } @else {
             <td><label class="holder"><input type="checkbox" [ngModel]="phases[$index] === 1" [disabled]="phase > definition.phases! && phases[$index] === 0"
               (ngModelChange)="updatePhase(roundIndex, $index, $event)" [attr.aria-label]="name + ', ' + label + ', ' + ('Completed their phase' | translate)"></label>
               <small>{{ phase > definition.phases! ? '✓' : ('Phase {{number}}' | translate:{ number: phase }) }}</small></td>
+            }
           }
         </tr>
       }
@@ -78,7 +83,7 @@
             <select [ngModel]="round.ender" (ngModelChange)="updateEnder(roundIndex, $event)"
               [attr.aria-label]="label + ', ' + ('Ended the round' | translate)">
               <option [ngValue]="null" disabled>{{ 'Choose a player' | translate }}</option>
-              @for (name of activeNames; track $index) { <option [ngValue]="$index">{{ name }}</option> }
+              @for (seat of seatsIn(roundIndex); track seat) { <option [ngValue]="seat">{{ activeNames[seat] }}</option> }
             </select>
           </td>
         </tr>

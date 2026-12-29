@@ -2,7 +2,7 @@
   [playerIds]="playerIds().slice(0, playerCount())" [counts]="[2, 3, 4, 5]" [totals]="activeTotals"
   [result]="winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Select the Praefectus Magnus holder' | translate)"
   (countChange)="updatePlayerCount($event)" [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <label setup>{{ 'Score entry' | translate }}
     <select [ngModel]="scoringMode()" (ngModelChange)="scoringMode.set($event)">
       <option value="calculated">{{ 'Calculate from game pieces' | translate }}</option>

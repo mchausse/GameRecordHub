@@ -11,9 +11,10 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
-import { SCORE_SHEETS, ScoreSheetScore, completeScores, scoreSheetTotal, scoreSheetWinner } from '../score-sheets/score-sheets.models';
+import { SCORE_SHEETS, ScoreSheetScore, compareScoreSheets, completeScores, scoreSheetTotal, scoreSheetWinner } from '../score-sheets/score-sheets.models';
 import {
   CHANGE_SUITS, MAX_HAND, REALM_CARDS, RealmHand, RealmName, SUITS, emptyHand, handIssue, realmId, realmTargets, scoreHand, tidyHand, toHandInputs,
 } from './fantasy-realms.models';
@@ -55,10 +56,18 @@ export class FantasyRealmsComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: SLUG, names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.totals,
+    issue: () => this.standingIssue,
+    compare: (a, b) => compareScoreSheets(SLUG, this.scores[a], this.scores[b]),
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
   private readonly sheet = keepSheet(SLUG, {
     seats: { count: this.playerCount, names: this.names, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
     setup: { player: this.player },
-    scores: { hands: this.hands },
+    scores: { hands: this.hands, forfeits: this.forfeits.list },
   });
 
   constructor() {
@@ -86,6 +95,11 @@ export class FantasyRealmsComponent implements OnInit {
   get totals(): number[] { return this.scores.map((score) => scoreSheetTotal(SLUG, score)); }
   get issue(): string | null {
     return this.hands().slice(0, this.playerCount()).map(handIssue).find((issue) => issue !== null) ?? null;
+  }
+
+  private get standingIssue(): string | null {
+    const issue = this.forfeits.standing.map((seat) => handIssue(this.hands()[seat])).find((found) => found !== null);
+    return issue ? this.i18n.translate(issue) : null;
   }
 
   /** The player who holds a card, or -1. */
@@ -138,6 +152,7 @@ export class FantasyRealmsComponent implements OnInit {
   }
 
   async saveGame(): Promise<void> {
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());
     const issue = this.issue ?? playersIssue(names, playerIds);

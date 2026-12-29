@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import { determineWinner, sumScores, targetScoreFor } from './sea-salt-paper.models';
 
@@ -38,9 +39,18 @@ export class SeaSaltPaperComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'sea-salt-paper', names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.activeTotals,
+    issue: () => this.forfeits.standing.some((seat) => this.activeTotals[seat] >= this.targetScore) ? null
+      : this.i18n.translate('{{count}} points needed to finish', { count: this.targetScore }),
+    compare: (a, b) => this.activeTotals[a] - this.activeTotals[b] || this.rounds().at(-1)![a] - this.rounds().at(-1)![b],
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
   private readonly sheet = keepSheet('sea-salt-paper', {
     seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
-    scores: { rounds: this.rounds },
+    scores: { rounds: this.rounds, forfeits: this.forfeits.list },
   });
 
   constructor() {
@@ -94,6 +104,7 @@ export class SeaSaltPaperComponent implements OnInit {
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.activeNames.map((name) => name.trim());
     const activePlayerIds = this.playerIds().slice(0, this.playerCount());
     const savedIds = activePlayerIds.filter((id): id is string => id !== null);

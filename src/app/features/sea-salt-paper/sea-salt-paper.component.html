@@ -2,7 +2,7 @@
   [playerIds]="playerIds().slice(0, playerCount())" [counts]="[2, 3, 4]" [totals]="activeTotals" [canSave]="isComplete"
   [result]="isComplete ? ('{{name}} wins' | translate:{ name: winner }) : ('{{count}} points needed to finish' | translate:{ count: targetScore })"
   (countChange)="updatePlayerCount($event)" [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <tbody>
     @for (round of rounds(); track $index; let roundIndex = $index) {
       @let label = 'Round {{number}}' | translate:{ number: roundIndex + 1 };

@@ -28,7 +28,7 @@
             </span>
             <span class="scores">
               @for (total of gameTotals(game); track $index) {
-                <span><span class="name">{{ game.playerNames[$index] }}</span>&ngsp;<b>{{ total }}</b></span>
+                <span><span class="name">{{ game.playerNames[$index] }}</span>&ngsp;<b>{{ total ?? '–' }}</b>@if (isForfeited(game) && game.forfeited.includes($index)) {&ngsp;<span class="tag">({{ 'Forfeited' | translate }})</span>}</span>
               }
             </span>
           </a>

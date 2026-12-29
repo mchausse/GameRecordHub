@@ -1,4 +1,5 @@
 import { isScoreSheetSlug } from '../../features/score-sheets/score-sheets.models';
+import { isForfeited } from './forfeits';
 import type { SavedGame } from './game-records.service';
 
 type WithoutScores<T> = T extends unknown ? Omit<T, 'scores' | 'roundScores'> : never;
@@ -12,11 +13,14 @@ export interface GameOutcome {
   name: string;
 }
 
-export function gameTotals(game: GameSummary): number[] {
+/** A total is null when a player gave up before their entries were complete. */
+export function gameTotals(game: GameSummary): Array<number | null> {
+  if (isForfeited(game)) return game.totals;
   return game.gameSlug === 'lost-cities' ? [game.totals.player1, game.totals.player2] : game.totals;
 }
 
 function isTied(game: GameSummary): boolean {
+  if (isForfeited(game)) return game.winnerIndex === null;
   // Newer games record the winner's seat, so a player named "Tie" is not mistaken for one.
   if ('winnerIndex' in game && game.gameSlug !== 'dominion') return game.winnerIndex === null;
   switch (game.gameSlug) {

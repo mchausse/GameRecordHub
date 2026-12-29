@@ -10,7 +10,8 @@
 .setup select { display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0 12px; }
 
 .name-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); align-items: start; gap: 12px 20px; margin: 20px 0 24px; }
-.player-choice { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.player-choice { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.player-choice app-player-initial { margin-top: 5px; }
 .player-fields { display: grid; flex: 1; gap: 6px; min-width: 0; }
 .player-fields input, .player-fields select { width: 100%; height: 46px; padding: 0 12px; }
 
@@ -37,6 +38,12 @@
 .pad tfoot th { height: 72px; font-size: 1.125rem; font-weight: 700; }
 .pad tfoot td { font: 800 clamp(1.25rem, 4vw, 2.125rem)/1 var(--display); }
 .pad tfoot .best { background: var(--gold); }
+
+.pad .out { opacity: .55; text-decoration: line-through; }
+.forfeit { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: .875rem; }
+.forfeit b { color: var(--danger); }
+.forfeit button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.forfeit button:first-child { margin-left: -8px; }
 
 .pad-sheet [note] { max-width: 46rem; margin: 16px 0 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
 .complete-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }

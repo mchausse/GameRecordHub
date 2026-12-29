@@ -70,6 +70,15 @@ difference divided by the greater absolute score (at least 1), capped at 2.
 Equal scores use the game's tie-break rules; a remaining tie counts as a draw.
 Solo games do not affect ratings. Unlinked opponents are always treated as
 1000-rated guests; older records without linked profiles cannot update a profile.
+
+Any player can forfeit from the score sheet of a multiplayer game. With two players,
+the other one wins and the game ends. With more, the others play on, and everyone
+who forfeited shares last place. The last player standing wins. Forfeits can be undone
+until the game is saved, and are kept with the unfinished game on the device. The
+history keeps the totals and places of such a game, not its full score sheets. Forfeits
+count as losses for Elo, without a score margin, and players who all forfeited tie with
+each other. Leaderboards list only the scores of players who finished, and none when a
+single player was left. `src/app/shared/sheet-forfeits.ts` holds this logic.
 Editing or deleting history can change subsequent ratings.
 Select a player on the Players page to open their profile, see their scores and
 game history, or rename them. Select a game to open that player's score sheet.
@@ -176,6 +185,7 @@ locally without accessing a production project:
 firebase emulators:exec --project demo-score-sheets --only firestore 'node e2e/score-sheets-rules.mjs'
 firebase emulators:exec --project demo-more-games --only firestore 'node e2e/more-games-rules.mjs'
 firebase emulators:exec --project demo-clank-catacombs --only firestore 'node e2e/clank-catacombs-rules.mjs'
+firebase emulators:exec --project demo-forfeits --only firestore 'node e2e/forfeit-rules.mjs'
 ```
 
 ## Search engine optimization

@@ -31,4 +31,11 @@ describe('game outcome', () => {
       expect(gameTotals(game({ totals }))).toEqual(totals);
     }
   });
+
+  it('reads games in which someone gave up', () => {
+    const forfeit = game({ gameSlug: 'lost-cities', forfeited: [0], places: [2, 1], totals: [null, 12], winnerIndex: 1, winnerName: 'Grace' });
+    expect(gameOutcome(forfeit)).toEqual({ key: '{{name}} won', name: 'Grace' });
+    expect(gameTotals(forfeit)).toEqual([null, 12]);
+    expect(gameOutcome(game({ gameSlug: 'dominion', forfeited: [2], winnerIndex: null, winnerName: 'Tie' })).key).toBe('Match tied');
+  });
 });

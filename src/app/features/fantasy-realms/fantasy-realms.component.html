@@ -1,7 +1,7 @@
 <app-score-pad slug="fantasy-realms" [rulesUrl]="definition.rulesUrl" [names]="activeNames" [playerIds]="playerIds().slice(0, playerCount())"
   [savedPlayers]="savedPlayers()" [counts]="counts" [totals]="totals" [result]="result()" [error]="error()" [saving]="saving()"
   [canSave]="!issue" (countChange)="updateCount($event)" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <section board class="hands">
     <div class="tabs" role="group" [attr.aria-label]="'Hands' | translate">
       @for (name of activeNames; track $index) {
