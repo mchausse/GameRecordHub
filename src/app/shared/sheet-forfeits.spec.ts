@@ -26,11 +26,13 @@ describe('forfeits', () => {
   let discardDraft: jasmine.Spy;
   let ask: jasmine.Spy;
   let draft: object | null;
+  let ready: Promise<void>;
 
   beforeEach(() => {
     localStorage.removeItem(UNFINISHED_KEY);
     user.set({ uid: 'user' });
     draft = null;
+    ready = Promise.resolve();
     save = jasmine.createSpy('saveForfeitedGame').and.resolveTo('game');
     discardDraft = jasmine.createSpy('discardDraft').and.resolveTo();
     ask = spyOn(window, 'confirm').and.returnValue(true);
@@ -44,7 +46,7 @@ describe('forfeits', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { data: { game: slug }, queryParamMap: new Map(Object.entries(params)) } } },
-      { provide: AuthService, useValue: { user, ready: Promise.resolve() } },
+      { provide: AuthService, useValue: { user, ready } },
       { provide: PlayersService, useValue: { list: () => Promise.resolve([]) } },
       { provide: GameRecordsService, useValue: { saveForfeitedGame: save } },
       { provide: CastlesOfBurgundyService, useValue: { loadDraft: () => Promise.resolve(draft), discardDraft } },
@@ -157,6 +159,30 @@ describe('forfeits', () => {
     expect(signedIn.canSave()).toBeTrue();
     expect(sheet.forfeits.seats).toEqual([1]);
     expect(canSave).toBeDefined();
+  });
+
+  it('waits to know who is signed in before saving', async () => {
+    user.set(null);
+    let resolve!: () => void;
+    ready = new Promise((done) => resolve = done);
+    const { forfeits } = await open('lost-cities');
+    const forfeit = forfeits.forfeit(0);
+    expect(forfeits.seats).toEqual([0]);
+    expect(save).not.toHaveBeenCalled();
+    user.set({ uid: 'user' });
+    resolve();
+    await forfeit;
+    expect(save).toHaveBeenCalledTimes(1);
+
+    user.set(null);
+    ready = new Promise((done) => resolve = done);
+    const undone = (await open('lost-cities')).forfeits;
+    const second = undone.forfeit(0);
+    undone.undo(0);
+    user.set({ uid: 'user' });
+    resolve();
+    await second;
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to save the same player twice or an empty name', async () => {

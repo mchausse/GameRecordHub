@@ -85,8 +85,11 @@ export class SheetForfeits {
     if (last && !confirm(this.i18n.translate('{{name}} forfeits and {{winner}} wins. End the game?', { name: names[seat], winner: names[others[0]] }))) return;
     this.sheet.error.set(null);
     this.list.update((list) => [...list.filter((forfeit) => forfeit.seat !== seat), { seat, round: this.sheet.round?.() ?? 0 }]);
+    if (!last) return;
+    // Right after the page opens, it is not known yet who is signed in.
+    await this.auth.ready;
     // Visitors sign in first. The sheet keeps the forfeit until they return.
-    if (last && this.auth.user()) await this.save();
+    if (this.auth.user() && this.has(seat) && this.standing.length === 1) await this.save();
   }
 
   undo(seat: number): void {
