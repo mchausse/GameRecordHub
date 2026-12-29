@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -55,9 +55,14 @@ export class FantasyRealmsComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly sheet = keepSheet(SLUG, {
+    seats: { count: this.playerCount, names: this.names, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { player: this.player },
+    scores: { hands: this.hands },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn(`/games/${SLUG}`, { playerCount: this.playerCount, names: this.names, hands: this.hands });
-    if (!restored) this.table.seat(this, 2, 6, (count) => this.updateCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 6, (count) => this.updateCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -144,6 +149,7 @@ export class FantasyRealmsComponent implements OnInit {
     this.error.set(null);
     try {
       await this.records.saveScoreSheetGame({ gameSlug: SLUG, playerNames: names, playerIds, scores: this.scores });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

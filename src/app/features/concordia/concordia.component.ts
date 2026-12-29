@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -58,12 +58,14 @@ export class ConcordiaComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly sheet = keepSheet('concordia', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { scoringMode: this.scoringMode },
+    scores: { scores: this.scores, manualScores: this.manualScores, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/concordia', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-      manualScores: this.manualScores, scoringMode: this.scoringMode, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
-    });
-    if (!restored) this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -171,6 +173,7 @@ export class ConcordiaComponent implements OnInit {
           ? { calculatedScores: structuredClone(this.scores().slice(0, this.playerCount())) } : {}),
         totals: this.activeTotals, concordiaHolder, praefectusHolder,
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -49,11 +49,13 @@ export class DominionComponent implements OnInit {
     { key: 'turns', label: 'Turns played', min: 1, max: 9999, hint: 'Required only for players tied on the highest score.' },
   ];
 
+  private readonly sheet = keepSheet('dominion', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    scores: { scores: this.scores },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/dominion', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-    });
-    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.loaded.set(false);
@@ -181,6 +183,7 @@ export class DominionComponent implements OnInit {
         gameSlug: 'dominion', playerNames: names, playerIds: ids,
         scores: structuredClone(scores), totals: scores.map(dominionTotal),
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

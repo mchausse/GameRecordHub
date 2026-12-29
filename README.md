@@ -404,6 +404,13 @@ dependencies currently have moderate transitive npm audit findings; review
 
 ## Features
 
+- Scores are saved automatically in this browser's local storage after every change.
+  Home lists the unfinished games, to continue or discard them, and any number can be
+  open at once, also of the same game. Opening a game from the library starts a new
+  one. They work offline and without signing in, but do not follow an account to
+  another device. A game leaves the list once it is saved to the history. Score sheets
+  register their fields with `keepSheet` in `src/app/core/drafts/keep-sheet.ts`; add
+  any new field there, or it is lost when the game is continued.
 - Private per-game leaderboards list every player's saved score, including
   temporary players, ranked by points. Tied scores share a rank, and the next
   distinct score receives the next consecutive rank. The app reads
@@ -440,8 +447,8 @@ Enter each player's empty spaces and position in the final turn order. Ties go
 to the player with fewer empty spaces, then the one later in final turn order.
 
 Signed-in users can save one unfinished game to their private account and
-resume it on another device. Changes are **not** saved automatically: use
-Save progress after editing. If a number is invalid, saving selects its player
+resume it on another device with Save progress. Like every game, it is also saved
+automatically on the device it is scored on. If a number is invalid, saving selects its player
 and highlights the field; tie-break details may be left blank in a draft.
 A newer save on another device causes a conflict
 instead of silently overwriting it. Guests can calculate scores but cannot

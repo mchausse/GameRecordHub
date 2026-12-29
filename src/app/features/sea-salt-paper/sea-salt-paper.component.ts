@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -38,11 +38,13 @@ export class SeaSaltPaperComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly sheet = keepSheet('sea-salt-paper', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    scores: { rounds: this.rounds },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/sea-salt-paper', {
-      playerCount: this.playerCount, playerNames: this.playerNames, rounds: this.rounds,
-    });
-    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -122,6 +124,7 @@ export class SeaSaltPaperComponent implements OnInit {
         totals: this.activeTotals,
         targetScore: this.targetScore,
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       const message = error instanceof Error ? error.message : '';

@@ -215,23 +215,4 @@ describe('keeping a score sheet through sign-in', () => {
       expect(saveDraft.calls.mostRecent().args[0][0].running).toBe(43);
     });
   }
-
-  it('drops a rejected score when the visitor opens their unfinished game instead', async () => {
-    const saved = [emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)];
-    saved[0].running = 77;
-    spyOn(window, 'confirm').and.returnValue(false);
-    await open('castles-of-burgundy');
-    const score = () => element().querySelector<HTMLInputElement>('input[type="number"]')!;
-    score().value = '9001';
-    score().dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
-    element().querySelector<HTMLAnchorElement>('.sign-in-to-save')!.click();
-    await settle();
-    Object.assign(TestBed.inject(CastlesOfBurgundyService), { loadDraft: async () => ({ players: saved, revision: 3 }) });
-    element().querySelector<HTMLButtonElement>('.google-button')!.click();
-    await settle();
-
-    expect(score().value).toBe('77');
-    expect(score().getAttribute('aria-invalid')).toBeNull();
-  });
 });

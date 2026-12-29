@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { firebaseAuthApi } from '../../core/firebase/firebase';
+import { unfinishedStore } from '../../core/drafts/unfinished-store';
+import { auth, firebaseAuthApi } from '../../core/firebase/firebase';
 import { AccountComponent } from './account.component';
 import { accountApi, AccountService } from './account.service';
 import { EXPORT_LIMIT, DataExportService, fileApi } from './data-export.service';
@@ -196,6 +197,17 @@ describe('AccountService', () => {
     await new AccountService().delete();
     expect((accountApi.httpsCallable as unknown as jasmine.Spy).calls.mostRecent().args[1]).toBe('deleteAccount');
     expect(call).toHaveBeenCalledBefore(signOut);
+  });
+
+  it('removes the unfinished games of the account from this browser', async () => {
+    const game = { id: 'a', slug: 'azul' as const, updatedAt: 1, players: [], state: {} };
+    unfinishedStore.write([{ ...game, uid: 'user-1' }, { ...game, id: 'b', uid: null }]);
+    const signedIn = Object.getOwnPropertyDescriptor(auth, 'currentUser')!;
+    Object.defineProperty(auth, 'currentUser', { ...signedIn, value: { uid: 'user-1' } });
+    await new AccountService().delete();
+    Object.defineProperty(auth, 'currentUser', signedIn);
+    expect(unfinishedStore.read()!.map(({ id }) => id)).toEqual(['b']);
+    unfinishedStore.write([]);
   });
 
   it('stays signed in when the deletion fails', async () => {
