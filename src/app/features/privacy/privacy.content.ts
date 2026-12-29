@@ -4,7 +4,7 @@ export interface PolicySection {
 }
 
 /** Change this date, and every language, whenever the policy changes. */
-export const PRIVACY_UPDATED = new Date(2026, 11, 24);
+export const PRIVACY_UPDATED = new Date(2026, 11, 29);
 
 /** Kept out of the shared dictionaries, so the text is only downloaded with its page. */
 export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> = {
@@ -14,6 +14,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     ] },
     { title: 'Using the score sheets without an account', text: [
       'You can calculate scores without signing in. Names and scores you enter are then not sent to us. If you go to sign in from a score sheet, your browser keeps the sheet until you return.',
+      'Your browser also keeps the games you started but did not complete, with their player names and scores, so you can continue them. They stay until you complete or discard them, even after you sign out. Games you started while signed in are only shown to your account. The others are shown to anyone using this browser.',
     ] },
     { title: 'What is saved with an account', text: [
       'When you sign in with Google, we save your name, email address, profile picture link and a user ID. We never receive your Google password.',
@@ -49,6 +50,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     ] },
     { title: 'Utiliser les feuilles de score sans compte', text: [
       'Vous pouvez calculer des scores sans vous connecter. Les noms et les scores saisis ne nous sont alors pas envoyés. Si vous allez vous connecter depuis une feuille de score, votre navigateur la conserve jusqu’à votre retour.',
+      'Votre navigateur garde aussi les parties commencées mais non terminées, avec les noms des joueurs et les scores, pour que vous puissiez les continuer. Elles restent jusqu’à ce que vous les terminiez ou les abandonniez, même après votre déconnexion. Les parties commencées en étant connecté ne sont affichées que pour votre compte. Les autres sont affichées à toute personne utilisant ce navigateur.',
     ] },
     { title: 'Ce qui est enregistré avec un compte', text: [
       'Lorsque vous vous connectez avec Google, nous enregistrons votre nom, votre adresse courriel, le lien de votre photo de profil et un identifiant d’utilisateur. Nous ne recevons jamais votre mot de passe Google.',
@@ -84,6 +86,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     ] },
     { title: 'Usar las hojas de puntuación sin cuenta', text: [
       'Puedes calcular puntuaciones sin iniciar sesión. En ese caso, los nombres y las puntuaciones que escribes no se nos envían. Si vas a iniciar sesión desde una hoja de puntuación, tu navegador la conserva hasta que vuelvas.',
+      'Tu navegador también guarda las partidas que empezaste y no terminaste, con los nombres de los jugadores y las puntuaciones, para que puedas continuarlas. Permanecen hasta que las termines o las descartes, incluso después de cerrar sesión. Las partidas que empezaste con la sesión iniciada solo se muestran a tu cuenta. Las demás se muestran a cualquier persona que use este navegador.',
     ] },
     { title: 'Qué se guarda con una cuenta', text: [
       'Cuando inicias sesión con Google, guardamos tu nombre, tu correo electrónico, el enlace de tu foto de perfil y un identificador de usuario. Nunca recibimos tu contraseña de Google.',
@@ -119,6 +122,7 @@ export const PRIVACY_POLICY: Record<'en' | 'fr' | 'es' | 'de', PolicySection[]> 
     ] },
     { title: 'Wertungsbögen ohne Konto nutzen', text: [
       'Du kannst Punkte berechnen, ohne dich anzumelden. Eingegebene Namen und Punkte werden dann nicht an uns gesendet. Wenn du von einem Wertungsbogen zur Anmeldung gehst, bewahrt dein Browser ihn bis zu deiner Rückkehr auf.',
+      'Dein Browser speichert auch begonnene, aber nicht beendete Partien mit Spielernamen und Punkten, damit du sie fortsetzen kannst. Sie bleiben, bis du sie beendest oder verwirfst, auch nach dem Abmelden. Partien, die du angemeldet begonnen hast, werden nur deinem Konto angezeigt. Die anderen sieht jeder, der diesen Browser verwendet.',
     ] },
     { title: 'Was mit einem Konto gespeichert wird', text: [
       'Wenn du dich mit Google anmeldest, speichern wir deinen Namen, deine E-Mail-Adresse, den Link zu deinem Profilbild und eine Nutzer-ID. Dein Google-Passwort erhalten wir nie.',

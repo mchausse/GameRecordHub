@@ -123,6 +123,7 @@ describe('TableService', () => {
 
   it('leaves an unfinished Burgundy game as it was', async () => {
     choose('ada', 'mia');
+    spyOn(window, 'confirm').and.returnValue(true);
     loadDraft.and.resolveTo({ players: [{ ...emptyBurgundyPlayer(0), name: 'Unfinished' }, emptyBurgundyPlayer(1)], revision: 1 });
     expect(await headings(CastlesOfBurgundyComponent)).toEqual(['Unfinished', 'Player 2']);
   });

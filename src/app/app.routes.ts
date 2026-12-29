@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 
-import { adminGuard, authGuard, guestGuard } from './auth.guard';
+import { adminGuard, authGuard, guestGuard, scoreSheet } from './auth.guard';
 import { GamesComponent } from './features/games/games.component';
 import type { RoundSheetSlug } from './features/round-sheets/round-sheets.models';
 import type { ScoreSheetSlug } from './features/score-sheets/score-sheets.models';
@@ -16,10 +16,7 @@ const ROUND_SHEET_GAMES: RoundSheetSlug[] = [
   'scattergories', 'skyjo', 'flip-7', 'skull-king', 'wizard', '6-nimmt', 'hearts', 'uno', 'rummikub', 'qwirkle', 'phase-10', 'tarot', 'belote',
 ];
 
-export const routes: Routes = [
-  { path: 'login', canActivate: [guestGuard],
-    loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
-  { path: 'games', component: GamesComponent },
+const SHEETS: Routes = [
   ...SCORE_SHEET_GAMES.map((game): Route => ({ path: `games/${game}`, data: { game },
     loadComponent: () => import('./features/score-sheets/score-sheets.component').then(({ ScoreSheetsComponent }) => ScoreSheetsComponent) })),
   ...ROUND_SHEET_GAMES.map((game): Route => ({ path: `games/${game}`, data: { game },
@@ -39,10 +36,6 @@ export const routes: Routes = [
     .then(({ SeaSaltPaperComponent }) => SeaSaltPaperComponent) },
   {
     path: 'games/castles-of-burgundy',
-    canDeactivate: [(
-      component: import('./features/castles-of-burgundy/castles-of-burgundy.component').CastlesOfBurgundyComponent,
-      _route: unknown, _state: unknown, nextState?: { url: string },
-    ) => component.canLeave(nextState?.url)],
     loadComponent: () => import('./features/castles-of-burgundy/castles-of-burgundy.component')
       .then(({ CastlesOfBurgundyComponent }) => CastlesOfBurgundyComponent),
   },
@@ -51,6 +44,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/concordia/concordia.component')
       .then(({ ConcordiaComponent }) => ConcordiaComponent),
   },
+];
+
+export const routes: Routes = [
+  { path: 'login', canActivate: [guestGuard],
+    loadComponent: () => import('./features/login/login.component').then(({ LoginComponent }) => LoginComponent) },
+  { path: 'games', component: GamesComponent },
+  ...SHEETS.map(scoreSheet),
   { path: 'history', canActivate: [authGuard],
     loadComponent: () => import('./features/history/history.component').then(({ HistoryComponent }) => HistoryComponent) },
   { path: 'history/:gameId', canActivate: [authGuard],

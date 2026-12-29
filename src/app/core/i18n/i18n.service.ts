@@ -66,6 +66,10 @@ export class I18nService {
     return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium' }).format(value);
   }
 
+  formatDateTime(value: Date): string {
+    return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(value);
+  }
+
   private language(locale: SupportedLocale): string {
     return locale.slice(0, 2);
   }

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -49,12 +49,14 @@ export class LostCitiesComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly sheet = keepSheet('lost-cities', {
+    seats: { count: Object.assign(() => 2, { set: () => {} }), names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { expeditionCount: this.expeditionCount, currentRound: this.currentRound },
+    scores: { rounds: this.rounds },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/lost-cities', {
-      expeditionCount: this.expeditionCount, rounds: this.rounds, currentRound: this.currentRound,
-      playerNames: this.playerNames,
-    });
-    if (!restored) this.table.seat(this, 2, 2);
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 2);
   }
 
   async ngOnInit(): Promise<void> {
@@ -152,6 +154,7 @@ export class LostCitiesComponent implements OnInit {
         ],
         totals: { player1: this.matchTotal('player1'), player2: this.matchTotal('player2') },
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game.'));

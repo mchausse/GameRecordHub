@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, ActivatedRouteSnapshot, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { UNFINISHED_KEY, UnfinishedGame, unfinishedStore } from '../../core/drafts/unfinished-store';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { PlayersService } from '../../core/players/players.service';
 import { CastlesOfBurgundyComponent } from './castles-of-burgundy.component';
@@ -16,6 +17,7 @@ describe('CastlesOfBurgundyComponent', () => {
 
   beforeEach(() => {
     localStorage.removeItem('game-record-hub-locale');
+    localStorage.removeItem(UNFINISHED_KEY);
     user.set({ uid: 'owner' });
     records = jasmine.createSpyObj('records', ['loadDraft', 'saveDraft', 'complete', 'discardDraft']);
     savedPlayers = jasmine.createSpyObj('players', ['list']);
@@ -33,7 +35,10 @@ describe('CastlesOfBurgundyComponent', () => {
     });
   });
 
-  afterEach(() => localStorage.removeItem('game-record-hub-locale'));
+  afterEach(() => {
+    localStorage.removeItem('game-record-hub-locale');
+    localStorage.removeItem(UNFINISHED_KEY);
+  });
 
   function cell(element: HTMLElement, label: string, player: number): HTMLInputElement {
     const row = Array.from(element.querySelectorAll('.pad tbody tr')).find((item) => item.querySelector('th')?.textContent?.includes(label))!;
@@ -54,6 +59,7 @@ describe('CastlesOfBurgundyComponent', () => {
 
   it('restores the previous running score as the score-track value and saves a correction', async () => {
     const players = [emptyBurgundyPlayer(0), { ...emptyBurgundyPlayer(1), running: 9 }];
+    spyOn(window, 'confirm').and.returnValue(true);
     records.loadDraft.and.resolveTo({ players, revision: 2 });
     records.saveDraft.and.resolveTo(3);
     const fixture = TestBed.createComponent(CastlesOfBurgundyComponent);
@@ -258,6 +264,7 @@ describe('CastlesOfBurgundyComponent', () => {
   });
 
   it('does not expose the previous account after a switch', async () => {
+    spyOn(window, 'confirm').and.returnValue(true);
     records.loadDraft.and.resolveTo({ players: [
       { ...emptyBurgundyPlayer(0), name: 'Private name' }, emptyBurgundyPlayer(1),
     ], revision: 1 });
@@ -318,20 +325,21 @@ describe('CastlesOfBurgundyComponent', () => {
       expect(component.players()[0].name).not.toBe('Private name');
     });
 
-    it('asks before leaving only when there are unsaved changes', async () => {
+    it('warns before closing the page only when the browser cannot keep the changes', async () => {
       const component = await create();
-      const ask = spyOn(window, 'confirm').and.returnValue(false);
-      const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
-      component.beforeUnload(event);
-      expect(event.defaultPrevented).toBeFalse();
-      expect(component.canLeave()).toBeTrue();
-      expect(ask).not.toHaveBeenCalled();
-      component.updateName(0, 'Ada');
-      component.beforeUnload(event);
-      expect(event.defaultPrevented).toBeTrue();
-      expect(component.canLeave()).toBeFalse();
-      ask.and.returnValue(true);
-      expect(component.canLeave()).toBeTrue();
+      const closing = () => {
+        TestBed.tick();
+        const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
+        component.beforeUnload(event);
+        return event.defaultPrevented;
+      };
+      component.setField(0, 'running', 5);
+      expect(closing()).toBeFalse();
+      spyOn(console, 'error');
+      const storage = spyOn(Storage.prototype, 'setItem').and.throwError('Storage is full.');
+      component.setField(0, 'running', 6);
+      expect(closing()).toBeTrue();
+      storage.and.callThrough();
     });
 
     describe('with scores entered before signing in', () => {
@@ -351,22 +359,93 @@ describe('CastlesOfBurgundyComponent', () => {
         expect(ask).not.toHaveBeenCalled();
       });
 
-      it('replaces the unfinished game only after confirmation', async () => {
+      it('keeps them as another game than the one in the account', async () => {
         records.loadDraft.and.resolveTo({ players: unfinished, revision: 3 });
-        spyOn(window, 'confirm').and.returnValue(true);
+        const ask = spyOn(window, 'confirm').and.returnValue(false);
         const component = await create();
         expect(component.players()[0].running).toBe(42);
+        expect(ask).not.toHaveBeenCalled();
+        await component.saveDraft();
+        expect(records.saveDraft).not.toHaveBeenCalled();
+        ask.and.returnValue(true);
         await component.saveDraft();
         expect(records.saveDraft).toHaveBeenCalledWith(component.players(), 3);
       });
+    });
 
-      it('opens the unfinished game when replacing it is declined', async () => {
-        records.loadDraft.and.resolveTo({ players: unfinished, revision: 3 });
-        spyOn(window, 'confirm').and.returnValue(false);
+    describe('with an unfinished game in the account', () => {
+      const account = [{ ...emptyBurgundyPlayer(0), running: 7 }, emptyBurgundyPlayer(1)];
+      const local = (revision: number | null): UnfinishedGame => ({
+        id: 'local', uid: 'owner', slug: 'castles-of-burgundy', updatedAt: 1, players: ['Player 1', 'Player 2'],
+        state: { revision, players: [{ ...emptyBurgundyPlayer(0), running: 9 }, emptyBurgundyPlayer(1)] },
+      });
+      let ask: jasmine.Spy;
+
+      beforeEach(() => {
+        records.loadDraft.and.resolveTo({ players: account, revision: 3 });
+        ask = spyOn(window, 'confirm').and.returnValue(false);
+      });
+
+      async function resume(revision: number | null) {
+        unfinishedStore.write([local(revision)]);
+        TestBed.inject(ActivatedRoute).snapshot = { queryParamMap: convertToParamMap({ game: 'local' }) } as ActivatedRouteSnapshot;
+        return create();
+      }
+
+      it('continues it on request', async () => {
+        ask.and.returnValue(true);
         const component = await create();
         expect(component.players()[0].running).toBe(7);
         expect(component.revision()).toBe(3);
         expect(component.dirty()).toBeFalse();
+      });
+
+      it('can start a new game, and completes it without touching the other one', async () => {
+        const component = await create();
+        expect(component.players()[0].running).toBe(0);
+        resolveTieBreaks(component);
+        records.complete.and.resolveTo('id');
+        spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+        await component.complete();
+        expect(records.complete).toHaveBeenCalledWith(component.players(), null);
+      });
+
+      it('starts a new game without asking when this device already lists it', async () => {
+        unfinishedStore.write([local(3)]);
+        const component = await create();
+        expect(ask).not.toHaveBeenCalled();
+        expect(component.players()[0].running).toBe(0);
+      });
+
+      it('continues the copy on this device with its later changes', async () => {
+        const component = await resume(3);
+        expect(ask).not.toHaveBeenCalled();
+        expect(component.players()[0].running).toBe(9);
+        await component.saveDraft();
+        expect(records.saveDraft).toHaveBeenCalledWith(component.players(), 3);
+      });
+
+      for (const keep of [true, false]) {
+        it(`${keep ? 'keeps' : 'replaces'} the scores of this device when another one changed the game`, async () => {
+          ask.and.returnValue(keep);
+          const component = await resume(2);
+          expect(component.players()[0].running).toBe(keep ? 9 : 7);
+          expect(component.revision()).toBe(3);
+        });
+      }
+
+      it('continues another game next to it', async () => {
+        const component = await resume(null);
+        expect(ask).not.toHaveBeenCalled();
+        expect(component.players()[0].running).toBe(9);
+        expect(component.revision()).toBeNull();
+      });
+
+      it('forgets the account copy once it is gone', async () => {
+        records.loadDraft.and.resolveTo(null);
+        const component = await resume(3);
+        expect(component.players()[0].running).toBe(9);
+        expect(component.revision()).toBeNull();
       });
     });
 

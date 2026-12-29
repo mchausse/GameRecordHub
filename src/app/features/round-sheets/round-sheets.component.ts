@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -57,11 +57,14 @@ export class RoundSheetsComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly sheet = keepSheet(this.slug, {
+    seats: { count: this.playerCount, names: this.names, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { openRound: this.openRound },
+    scores: { rounds: this.rounds },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn(`/games/${this.slug}`, {
-      playerCount: this.playerCount, names: this.names, rounds: this.rounds,
-    });
-    if (!restored) this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -269,6 +272,7 @@ export class RoundSheetsComponent implements OnInit {
     this.error.set(null);
     try {
       await this.records.saveRoundSheetGame({ gameSlug: this.slug, playerNames: names, playerIds, roundScores: rounds });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

@@ -70,6 +70,14 @@ describe('CastlesOfBurgundyService', () => {
     });
   });
 
+  it('completes a game that is not in the account next to the unfinished one there', async () => {
+    transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 2, playerCount: 2 }) });
+    const players = [0, 1].map((index) => ({ ...emptyBurgundyPlayer(index), running: index, emptySpaces: 0, finalTurnOrder: index + 1 }));
+    await TestBed.inject(CastlesOfBurgundyService).complete(players, null);
+    expect(transaction.set).toHaveBeenCalledTimes(3);
+    expect(transaction.delete).not.toHaveBeenCalled();
+  });
+
   it('rejects a stale draft instead of overwriting changes from another device', async () => {
     transaction.get.and.resolveTo({ exists: () => true, data: () => ({ revision: 2, playerCount: 2 }) });
     await expectAsync(TestBed.inject(CastlesOfBurgundyService).saveDraft(

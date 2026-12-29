@@ -52,7 +52,7 @@
     <button actions type="button" (click)="saveDraft()">{{ 'Save progress' | translate }}</button>
   }
   <p note>
-    {{ 'Save progress to your account to resume on another device. Changes are not saved automatically.' | translate }}
-    @if (auth.user()) { <b>{{ (dirty() ? 'You have unsaved changes.' : 'No unsaved changes.') | translate }}</b> }
+    {{ 'Scores are saved automatically on this device. Save progress to your account to resume on another device.' | translate }}
+    @if (auth.user() && dirty()) { <b>{{ 'Your account does not have the latest changes.' | translate }}</b> }
   </p>
 </app-score-pad>

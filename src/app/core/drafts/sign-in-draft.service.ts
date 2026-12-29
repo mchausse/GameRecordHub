@@ -1,22 +1,17 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
-
-import { AuthService } from '../auth/auth.service';
+import { Injectable } from '@angular/core';
 
 const STORAGE_KEY = 'game-record-hub-sign-in-draft';
 
-/** A writable signal, or anything that reads and writes like one. */
-export interface DraftField<T> {
-  (): T;
-  set(value: T): void;
-}
-
 interface StoredDraft {
   url: string;
+  /** The unfinished game this sheet is kept as, so signing in does not make a second one. */
+  id?: string;
   state: Record<string, unknown>;
 }
 
 interface OpenSheet {
   url: string;
+  id: string;
   hasChanges: () => boolean;
   read: () => Record<string, unknown>;
 }
@@ -40,7 +35,7 @@ export class SignInDraftService {
   save(): void {
     const sheet = this.openSheet;
     if (!sheet?.hasChanges()) return;
-    this.memory = JSON.stringify({ url: sheet.url, state: sheet.read() });
+    this.memory = JSON.stringify({ url: sheet.url, id: sheet.id, state: sheet.read() });
     try {
       sessionStorage.setItem(STORAGE_KEY, this.memory);
     } catch (error) {
@@ -52,8 +47,8 @@ export class SignInDraftService {
     return this.stored()?.url ?? null;
   }
 
-  /** Returns the stored state for a sheet once, then forgets it. */
-  take(url: string): Record<string, unknown> | null {
+  /** Returns the stored sheet once, then forgets it. */
+  take(url: string): StoredDraft | null {
     const draft = this.stored();
     if (draft?.url !== url) return null;
     this.memory = null;
@@ -62,7 +57,7 @@ export class SignInDraftService {
     } catch (error) {
       console.error('Unable to clear the score sheet kept during sign-in.', error);
     }
-    return draft.state;
+    return draft;
   }
 
   private stored(): StoredDraft | null {
@@ -74,31 +69,4 @@ export class SignInDraftService {
       return null;
     }
   }
-}
-
-/**
- * Keeps these fields when a signed-out visitor goes to sign in, and restores them
- * on return. Call it from a field initializer, after the fields it lists.
- * Returns whether a sheet was restored.
- */
-export function keepThroughSignIn(url: string, fields: Record<string, DraftField<any>>): boolean {
-  const drafts = inject(SignInDraftService);
-  const auth = inject(AuthService);
-  const read = () => Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field()]));
-  const initial = JSON.stringify(read());
-
-  const state = drafts.take(url);
-  if (state) {
-    for (const [key, field] of Object.entries(fields)) {
-      if (key in state) field.set(state[key]);
-    }
-  }
-
-  // A sheet opened while signed in may name saved players, so it must not outlive a sign-out.
-  let openedAsGuest = false;
-  void auth.ready.then(() => { openedAsGuest = !auth.user(); });
-  const sheet: OpenSheet = { url, read, hasChanges: () => openedAsGuest && JSON.stringify(read()) !== initial };
-  drafts.open(sheet);
-  inject(DestroyRef).onDestroy(() => drafts.close(sheet));
-  return state !== null;
 }

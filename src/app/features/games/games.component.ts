@@ -2,6 +2,9 @@ import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } 
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { GAME_PARAM } from '../../core/drafts/keep-sheet';
+import { UnfinishedGame } from '../../core/drafts/unfinished-store';
+import { UnfinishedGamesService } from '../../core/drafts/unfinished-games.service';
 import { gameOutcome, GameSummary, gameTotals } from '../../core/games/game-outcome';
 import { GameRecordsService, GameSlug } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -22,6 +25,7 @@ const RECENT_GAMES = 50;
 })
 export class GamesComponent {
   private readonly records = inject(GameRecordsService);
+  private readonly unfinishedGames = inject(UnfinishedGamesService);
   readonly table = inject(TableService);
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
@@ -31,6 +35,8 @@ export class GamesComponent {
   readonly guest = GUEST;
   readonly maxSeats = MAX_SEATS;
   readonly playersError = signal(false);
+  readonly unfinished = computed(() => this.unfinishedGames.games().map((game) =>
+    ({ ...game, date: new Date(game.updatedAt), params: { [GAME_PARAM]: game.id } })));
   readonly query = signal('');
   readonly recent = signal<GameSummary[]>([]);
   readonly recentLoading = signal(false);
@@ -59,6 +65,10 @@ export class GamesComponent {
         void this.loadPlayers(uid);
       }
     });
+  }
+
+  discard(game: UnfinishedGame): void {
+    if (confirm(this.i18n.translate('Discard this unfinished game? This cannot be undone.'))) this.unfinishedGames.remove(game.id);
   }
 
   private async loadPlayers(uid: string): Promise<void> {
