@@ -94,7 +94,7 @@ describe('TableService', () => {
     ['7-wonders', ScoreSheetsComponent, 3, 7], ['7-wonders-duel', ScoreSheetsComponent, 2, 2], ['flip-7', RoundSheetsComponent, 3, 8],
     ['skyjo', RoundSheetsComponent, 2, 8], ['scattergories', RoundSheetsComponent, 2, 6],
     ['agricola', ScoreSheetsComponent, 1, 4], ['scythe', ScoreSheetsComponent, 1, 5], ['cascadia', ScoreSheetsComponent, 1, 4],
-    ['sushi-go', ScoreSheetsComponent, 2, 5], ['fantasy-realms', FantasyRealmsComponent, 2, 6], ['skull-king', RoundSheetsComponent, 2, 8],
+    ['sushi-go', ScoreSheetsComponent, 2, 5], ['sushi-go-party', ScoreSheetsComponent, 2, 8], ['fantasy-realms', FantasyRealmsComponent, 2, 6], ['skull-king', RoundSheetsComponent, 2, 8],
     ['wizard', RoundSheetsComponent, 3, 6], ['yahtzee', ScoreSheetsComponent, 1, 6], ['forest-shuffle', ScoreSheetsComponent, 2, 5],
     ['patchwork', ScoreSheetsComponent, 2, 2], ['6-nimmt', RoundSheetsComponent, 2, 10], ['tarot', RoundSheetsComponent, 3, 5],
     ['phase-10', RoundSheetsComponent, 2, 6], ['belote', RoundSheetsComponent, 2, 2],

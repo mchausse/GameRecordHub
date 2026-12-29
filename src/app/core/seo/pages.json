@@ -206,6 +206,12 @@
       "description": "Calculate Sushi Go! scores for three rounds of maki, nigiri, sets and puddings, for two to five players."
     },
     {
+      "path": "/games/sushi-go-party",
+      "name": "Sushi Go Party!",
+      "title": "Sushi Go Party! Score Calculator | GameRecordHub",
+      "description": "Add Sushi Go Party! points for three rounds and desserts, for two to eight players."
+    },
+    {
       "path": "/games/fantasy-realms",
       "name": "Fantasy Realms",
       "title": "Fantasy Realms Score Calculator | GameRecordHub",

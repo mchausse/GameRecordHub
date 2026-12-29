@@ -4,7 +4,7 @@ import { CASCADIA_CALCULATOR, FOREST_SHUFFLE_CALCULATOR, HARMONIES_CALCULATOR, K
 export type ScoreSheetSlug = 'azul' | 'harmonies' | 'wingspan' | 'clank-catacombs'
   | 'targi' | 'its-a-wonderful-world' | 'hansa-teutonica' | 'zenith' | 'catan-duel' | 'catan' | 'mlem' | 'dice-hospital'
   | 'ticket-to-ride' | 'carcassonne' | 'terraforming-mars' | 'ark-nova' | 'dune-imperium-uprising' | 'everdell'
-  | '7-wonders' | '7-wonders-duel' | 'agricola' | 'scythe' | 'cascadia' | 'sushi-go' | 'fantasy-realms'
+  | '7-wonders' | '7-wonders-duel' | 'agricola' | 'scythe' | 'cascadia' | 'sushi-go' | 'sushi-go-party' | 'fantasy-realms'
   | 'splendor' | 'splendor-duel' | 'kingdomino' | 'qwixx' | 'yahtzee' | 'patchwork' | 'forest-shuffle' | 'calico' | 'point-salad' | 'faraway'
   | 'great-western-trail' | 'lost-ruins-of-arnak' | 'brass-birmingham' | 'viticulture' | 'earth' | 'seti';
 export type ClankOutcome = 'escaped' | 'rescued' | 'lost';
@@ -462,10 +462,23 @@ export const SCORE_SHEETS: Record<ScoreSheetSlug, ScoreSheetDefinition> = {
       { label: 'Puddings', max: 10, multiplier: 0, hint: 'Count them after round 3.' },
       { label: 'Pudding points', min: -6, max: 6, multiplier: 1, computed: true, hint: 'Most: 6, fewest: −6' },
     ],
-    note: 'Enter the cards in front of each player at the end of each round. Tied players share the maki and pudding points, without the remainder. With two players, nobody loses pudding points. Tied scores are decided by puddings.',
+    note: 'Enter each player’s points for the round, without puddings, or set Scoring to count their cards instead. Tied players share the maki and pudding points, without the remainder. With two players, nobody loses pudding points. Tied scores are decided by puddings.',
     calculator: SUSHI_GO_CALCULATOR,
     shared: (values) => puddingPoints(values.map((entry) => entry[3])).map((points) => [points]),
     tieBreak: (values) => values[3],
+  },
+  'sushi-go-party': {
+    name: 'Sushi Go Party!', minPlayers: 2, maxPlayers: 8,
+    rulesUrl: 'https://officialgamerules.org/game-rules/sushi-go-party-rules/',
+    fields: [
+      // The fewest temaki lose 4 points and a single eel 3.
+      ...['Round 1 points', 'Round 2 points', 'Round 3 points'].map((label) => ({ label, min: -7, max: 199, multiplier: 1 })),
+      // Three missing fruits at worst, and 12 points for each 4 of the 15 green tea ice creams at best.
+      { label: 'Dessert points', min: -6, max: 36, multiplier: 1, hint: 'Pudding, green tea ice cream or fruit' },
+      { label: 'Dessert cards', max: 15, multiplier: 0, tieOnly: true },
+    ],
+    note: 'Enter each player’s points for the round, then the dessert points after round 3. A round can be negative with eel or temaki. Tied scores are decided by the most dessert cards.',
+    tieBreak: (values) => values[4],
   },
   'fantasy-realms': {
     name: 'Fantasy Realms', minPlayers: 2, maxPlayers: 6,

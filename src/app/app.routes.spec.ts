@@ -28,7 +28,7 @@ describe('game routes', () => {
     { path: 'games/wingspan', component: ScoreSheetsComponent },
     ...['targi', 'its-a-wonderful-world', 'hansa-teutonica', 'zenith', 'catan-duel', 'catan', 'mlem', 'dice-hospital',
       'ticket-to-ride', 'carcassonne', 'terraforming-mars', 'ark-nova', 'dune-imperium-uprising', 'everdell', '7-wonders', '7-wonders-duel',
-      'agricola', 'scythe', 'cascadia', 'sushi-go',
+      'agricola', 'scythe', 'cascadia', 'sushi-go', 'sushi-go-party',
       'splendor', 'splendor-duel', 'kingdomino', 'qwixx', 'yahtzee', 'patchwork', 'forest-shuffle', 'calico', 'point-salad', 'faraway',
       'great-western-trail', 'lost-ruins-of-arnak', 'brass-birmingham', 'viticulture', 'earth', 'seti']
       .map((slug) => ({ path: `games/${slug}`, component: ScoreSheetsComponent })),
