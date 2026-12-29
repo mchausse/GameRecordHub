@@ -6,7 +6,7 @@ import { LostCitiesComponent } from './features/lost-cities/lost-cities.componen
 import { SeaSaltPaperComponent } from './features/sea-salt-paper/sea-salt-paper.component';
 import { RoundSheetsComponent } from './features/round-sheets/round-sheets.component';
 import { ScoreSheetsComponent } from './features/score-sheets/score-sheets.component';
-import { adminGuard, authGuard, guestGuard } from './auth.guard';
+import { adminGuard, authGuard, guestGuard, unfinishedGameGuard } from './auth.guard';
 import { AccountComponent } from './features/account/account.component';
 import { PrivacyComponent } from './features/privacy/privacy.component';
 import { AdminComponent } from './features/admin/admin.component';
@@ -18,6 +18,7 @@ import { HistoryComponent } from './features/history/history.component';
 import { LeaderboardComponent } from './features/leaderboard/leaderboard.component';
 import { LoginComponent } from './features/login/login.component';
 import { PlayersComponent } from './features/players/players.component';
+import { GAME_SLUGS } from './shared/games';
 import { PlayerDetailComponent } from './features/players/player-detail.component';
 
 describe('game routes', () => {
@@ -78,10 +79,9 @@ describe('game routes', () => {
     }
   });
 
-  it('asks the Castles of Burgundy page before leaving it', () => {
-    const route = routes.find((candidate) => candidate.path === 'games/castles-of-burgundy');
-    const canDeactivate = route!.canDeactivate![0] as (component: { canLeave(): boolean }) => boolean;
-    expect(canDeactivate({ canLeave: () => false })).toBeFalse();
-    expect(canDeactivate({ canLeave: () => true })).toBeTrue();
+  it('checks the unfinished game in the address of every score sheet', () => {
+    const sheets = routes.filter(({ path }) => path?.startsWith('games/'));
+    expect(sheets.map(({ path }) => path!.slice('games/'.length)).sort()).toEqual([...GAME_SLUGS].sort());
+    expect(sheets.every(({ canActivate }) => canActivate?.includes(unfinishedGameGuard))).toBeTrue();
   });
 });

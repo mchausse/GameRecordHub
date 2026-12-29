@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -12,10 +12,11 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import { loadSavedPlayers, playersIssue } from '../../shared/sheet-players';
 import {
-  ROUND_SHEETS, RoundSheetSlug, SheetRound, TrickEntry, completedPhases, consistentRound, dealRound, isRoundSheetComplete, maxRounds, roundPoints,
+  ROUND_SHEETS, RoundSheetSlug, SheetRound, TrickEntry, compareRoundSheets, completedPhases, consistentRound, dealRound, isRoundSheetComplete, maxRounds, roundPoints,
   roundSheetLeaders, roundSheetWinner, roundTotals, trickRound, validRounds, validTricks,
 } from './round-sheets.models';
 
@@ -57,11 +58,23 @@ export class RoundSheetsComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: this.slug, names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.totals,
+    issue: () => this.issue(),
+    compare: (a, b) => compareRoundSheets(this.slug, this.totals.map((total) => total ?? 0), this.phases, a, b),
+    round: () => this.nextRound(),
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
+  private readonly sheet = keepSheet(this.slug, {
+    seats: { count: this.playerCount, names: this.names, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { openRound: this.openRound },
+    scores: { rounds: this.rounds, forfeits: this.forfeits.list },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn(`/games/${this.slug}`, {
-      playerCount: this.playerCount, names: this.names, rounds: this.rounds,
-    });
-    if (!restored) this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, this.definition.minPlayers, this.definition.maxPlayers, (count) => this.updateCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -75,27 +88,42 @@ export class RoundSheetsComponent implements OnInit {
 
   get activeNames(): string[] { return this.names().slice(0, this.playerCount()); }
 
-  /** The rounds of the players at the table, or null while a score is missing. */
+  /** The seats that play a round: everyone at the table who had not given up by then. */
+  seatsIn(round: number): number[] {
+    return this.activeNames.flatMap((_, seat) => this.forfeits.leftBy(seat, round) ? [] : [seat]);
+  }
+
+  /** The rounds of the players who took part in each of them, or null while a score is missing. */
   private get enteredRounds(): SheetRound[] | null {
-    const rounds: SheetRound[] = [];
-    if (this.worksOutScores) {
-      const played = this.rounds().map((_, index) => this.playedRound(index));
-      return played.every((round) => round !== null) ? played : null;
-    }
-    for (const { scores, ender, phases } of this.rounds()) {
-      const active = scores.slice(0, this.playerCount()).filter((score): score is number => score !== null);
-      if (active.length !== this.playerCount()) return null;
-      rounds.push({
-        scores: active, ender: ender !== null && ender < this.playerCount() ? ender : null,
-        ...(phases ? { phases: phases.slice(0, this.playerCount()) } : {}),
-      });
-    }
-    return rounds;
+    const rounds = this.rounds().map((_, index) => this.enteredRound(index));
+    return rounds.every((round) => round !== null) ? rounds : null;
+  }
+
+  private enteredRound(round: number): SheetRound | null {
+    if (this.worksOutScores) return this.playedRound(round);
+    const { scores, ender, phases } = this.rounds()[round];
+    const seats = this.seatsIn(round);
+    const active = seats.map((seat) => scores[seat]);
+    if (!active.every((score): score is number => score !== null)) return null;
+    return {
+      scores: active, ender: ender !== null && seats.includes(ender) ? seats.indexOf(ender) : null,
+      ...(phases ? { phases: seats.map((seat) => phases[seat]) } : {}),
+    };
+  }
+
+  /** The first round without a result. Someone who gives up now does not play it. */
+  private nextRound(): number {
+    const text = (round: EditableRound) => JSON.stringify(round, (_, value: unknown) => value ?? 0);
+    const empty = text(this.emptyRound());
+    const last = this.rounds().reduce((latest, round, index) => text(round) === empty ? latest : index, -1);
+    const round = last < 0 ? null : this.enteredRound(last);
+    const played = !!round && consistentRound(this.slug, round.scores) && (!this.definition.ender || round.ender !== null);
+    return played ? last + 1 : Math.max(0, last);
   }
 
   /** The bids and tricks of a round, or null while one is missing. */
   private roundEntries(round: number): TrickEntry[] | null {
-    const entries = this.rounds()[round].entries!.slice(0, this.playerCount());
+    const entries = this.seatsIn(round).map((seat) => this.rounds()[round].entries![seat]);
     return entries.every((entry): entry is TrickEntry => Object.values(entry).every((value) => value !== null)) ? entries : null;
   }
 
@@ -104,28 +132,37 @@ export class RoundSheetsComponent implements OnInit {
     const { bidding, deal: dealRules } = this.definition;
     if (dealRules) {
       const deal = this.visibleDeal(round);
-      return deal && dealRules.valid(deal, this.playerCount()) ? dealRound(dealRules, deal, this.playerCount()) : null;
+      const count = this.seatsIn(round).length;
+      return deal && dealRules.valid(deal, count) ? dealRound(dealRules, deal, count) : null;
     }
     const entries = this.roundEntries(round);
     return bidding && entries && validTricks(bidding, entries, round + 1) ? trickRound(bidding, entries, round + 1) : null;
+  }
+
+  /** What a round is worth to a player, for the games that work it out. */
+  playedScore(round: number, seat: number): number | null {
+    return this.playedRound(round)?.scores[this.seatsIn(round).indexOf(seat)] ?? null;
   }
 
   /** The fields of a deal in use, with the values their list or number can take. */
   dealFields(round: number) {
     const deal = this.rounds()[round].deal!.map((value) => value ?? 0);
     return this.definition.deal!.fields.map((field, index) => ({ ...field, index }))
-      .filter(({ visible }) => visible?.(deal, this.playerCount()) ?? true);
+      .filter(({ visible }) => visible?.(deal, this.seatsIn(round).length) ?? true);
   }
 
   /** Hidden fields keep what was entered, but do not count. */
   private visibleDeal(round: number): number[] | null {
     const deal = this.rounds()[round].deal!;
     const shown = this.dealFields(round).map(({ index }) => index);
-    const values = deal.map((value, index) => shown.includes(index) ? value : 0);
+    // Players are numbered among those who play the round, and nobody stands in for the others.
+    const seats = this.seatsIn(round);
+    const values = deal.map((value, index) => !shown.includes(index) ? 0
+      : this.definition.deal!.fields[index].nobody && value !== null ? seats.indexOf(value - 1) + 1 : value);
     return values.every((value): value is number => value !== null) ? values : null;
   }
 
-  tricksIn(round: number): number { return this.definition.bidding!.tricks(round + 1, this.playerCount()); }
+  tricksIn(round: number): number { return this.definition.bidding!.tricks(round + 1, this.seatsIn(round).length); }
 
   /** Whether a bid, trick count or bonus is possible on its own. */
   invalidEntry(round: number, key: keyof TrickEntry, value: number | null): boolean {
@@ -137,14 +174,22 @@ export class RoundSheetsComponent implements OnInit {
 
   get validRounds(): SheetRound[] | null {
     const rounds = this.enteredRounds;
-    return rounds && validRounds(this.slug, rounds, this.playerCount()) ? rounds : null;
+    return rounds && validRounds(this.slug, rounds, this.playerCount(), (round) => this.seatsIn(round).length) ? rounds : null;
   }
 
   get totals(): Array<number | null> {
     // These games keep a running total: rounds still being entered do not count yet.
-    const rounds = this.worksOutScores
-      ? this.rounds().map((_, index) => this.playedRound(index)).filter((round) => round !== null) : this.enteredRounds;
-    return rounds?.length ? roundTotals(this.slug, rounds) : this.activeNames.map(() => null);
+    const rounds = this.rounds().map((_, index) => this.enteredRound(index));
+    if (this.worksOutScores ? rounds.every((round) => round === null) : rounds.includes(null)) return this.activeNames.map(() => null);
+    return this.activeNames.map((_, seat) => rounds.reduce((sum, round, index) => {
+      const player = this.seatsIn(index).indexOf(seat);
+      return round && player >= 0 ? sum + roundPoints(this.slug, round, player) : sum;
+    }, 0));
+  }
+
+  /** The phases each player completed, or undefined in the games without any. */
+  private get phases(): number[] | undefined {
+    return this.definition.phases ? this.activeNames.map((_, player) => this.phasesBefore(this.rounds().length, player)) : undefined;
   }
 
   get canSave(): boolean {
@@ -154,22 +199,23 @@ export class RoundSheetsComponent implements OnInit {
 
   get highlighted(): number[] {
     const totals = this.totals.filter((total): total is number => total !== null);
-    const phases = this.definition.phases ? this.activeNames.map((_, player) => this.phasesBefore(this.rounds().length, player)) : undefined;
+    const { phases } = this;
     if (!totals.length || ![...totals, ...phases ?? []].some((value) => value !== 0)) return [];
     return roundSheetLeaders(this.slug, totals, phases);
   }
 
   /** The phases a player completed before a round. */
   phasesBefore(round: number, player: number): number {
-    return this.rounds().slice(0, round).reduce((sum, { phases }) => sum + (phases?.[player] ?? 0), 0);
+    return this.rounds().slice(0, round).reduce((sum, { phases }, index) => sum + (this.forfeits.leftBy(player, index) ? 0 : phases?.[player] ?? 0), 0);
   }
 
   /** What a player scores for the round, when it is not what they entered. */
   adjusted(round: number, player: number): number | null {
     const entered = this.enteredRounds?.[round];
-    if (!entered || !consistentRound(this.slug, entered.scores)) return null;
-    const points = roundPoints(this.slug, entered, player);
-    return points === entered.scores[player] ? null : points;
+    const index = this.seatsIn(round).indexOf(player);
+    if (!entered || index < 0 || !consistentRound(this.slug, entered.scores)) return null;
+    const points = roundPoints(this.slug, entered, index);
+    return points === entered.scores[index] ? null : points;
   }
 
   updateCount(value: number): void {
@@ -231,15 +277,25 @@ export class RoundSheetsComponent implements OnInit {
   }
 
   result(): string {
+    const issue = this.issue();
+    if (issue !== null) return issue;
+    const winner = roundSheetWinner(this.slug, this.totals.map((total) => total ?? 0), this.phases);
+    return winner === null ? this.i18n.translate('Match tied') : this.i18n.translate('{{name}} wins', { name: this.activeNames[winner] });
+  }
+
+  /** Why the game is not over for the players still in it, or null when it is. */
+  private issue(): string | null {
     const entered = this.enteredRounds;
     if (entered && this.definition.ender && entered.some(({ ender }) => ender === null)) {
       return this.i18n.translate('Choose who ended each round.');
     }
     const rounds = this.validRounds;
     if (!rounds) return this.definition.bidding ? this.trickIssue() : this.definition.deal ? this.dealIssue() : this.entryIssue(entered);
-    const totals = roundTotals(this.slug, rounds);
-    const phases = completedPhases(this.slug, rounds);
-    if (!isRoundSheetComplete(this.slug, totals, rounds.length, phases)) {
+    const { standing } = this.forfeits;
+    const totals = standing.map((seat) => this.totals[seat] ?? 0);
+    const phases = this.phases && standing.map((seat) => this.phases![seat]);
+    // The number of rounds with bids comes from everyone who started the game.
+    if (this.definition.bidding ? rounds.length !== this.maxRounds : !isRoundSheetComplete(this.slug, totals, rounds.length, phases)) {
       if (phases) return this.i18n.translate('The game ends when a player completes phase {{count}}.', { count: this.definition.phases! });
       if (this.definition.bidding) return this.i18n.translate('Round {{number}} of {{count}} played', { number: rounds.length, count: this.maxRounds });
       if (totals.some((total) => total >= this.definition.target)) return this.i18n.translate('Play another round to break the tie.');
@@ -247,12 +303,12 @@ export class RoundSheetsComponent implements OnInit {
         ? this.i18n.translate('{{count}} points needed to finish', { count: this.definition.target })
         : this.i18n.translate('Enter the points of each round.');
     }
-    const winner = roundSheetWinner(this.slug, totals, phases);
-    return winner === null ? this.i18n.translate('Match tied') : this.i18n.translate('{{name}} wins', { name: this.activeNames[winner] });
+    return null;
   }
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const rounds = this.validRounds;
     const names = this.activeNames.map((name) => name.trim());
     const playerIds = this.playerIds().slice(0, this.playerCount());
@@ -269,6 +325,7 @@ export class RoundSheetsComponent implements OnInit {
     this.error.set(null);
     try {
       await this.records.saveRoundSheetGame({ gameSlug: this.slug, playerNames: names, playerIds, roundScores: rounds });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

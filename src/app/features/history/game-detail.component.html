@@ -19,12 +19,19 @@
     @for (name of game.playerNames; track $index) {
       <button type="button" [class.active]="player() === $index" [attr.aria-pressed]="player() === $index" (click)="player.set($index)">
         <span>{{ name }}</span>
-        <strong>{{ game.gameSlug === 'lost-cities' ? ($index === 0 ? game.totals.player1 : game.totals.player2) : game.totals[$index] }}</strong>
+        <strong>{{ gameTotals(game)[$index] ?? '–' }}</strong>
       </button>
     }
   </nav>
   <section class="sheet">
     <h2>{{ game.playerNames[player()] }}</h2>
+    @if (isForfeited(game)) {
+      @let gaveUp = game.forfeited.includes(player());
+      <div class="detail-row"><strong>{{ 'Place' | translate }}</strong><b>{{ game.places[player()] }}</b></div>
+      <div class="detail-row"><strong>{{ (finalScoreSeats(game).includes(player()) ? 'Total' : 'Score when the game ended') | translate }}</strong><b>{{ game.totals[player()] ?? '–' }}</b></div>
+      @if (gaveUp) { <p>{{ '{{name}} forfeited this game.' | translate:{ name: game.playerNames[player()] } }}</p> }
+      <p>{{ 'Games with a forfeit keep the totals, not the full score sheets.' | translate }}</p>
+    } @else {
     @switch (game.gameSlug) {
       @case ('clank-catacombs') {
         <div class="detail-row"><strong>{{ 'Player outcome' | translate }}</strong><b>{{ (game.scores[player()].outcome === 'escaped' ? 'Escaped with an artifact' : game.scores[player()].outcome === 'rescued' ? 'Knocked out outside the Depths with an artifact' : 'No artifact or knocked out in the Depths') | translate }}</b></div>
@@ -199,6 +206,7 @@
           <div class="detail-row"><strong>{{ tieLabel | translate }}</strong><b>{{ score.tieBreak }}</b></div>
         }
       }
+    }
     }
   </section>
  }

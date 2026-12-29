@@ -3,10 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
+import { UnfinishedGamesService } from '../../core/drafts/unfinished-games.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
@@ -31,13 +33,17 @@ export class CastlesOfBurgundyComponent implements OnInit {
   private readonly records = inject(CastlesOfBurgundyService);
   private readonly playersService = inject(PlayersService);
   private readonly table = inject(TableService);
+  private readonly unfinished = inject(UnfinishedGamesService);
   private readonly router = inject(Router);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
 
   readonly players = signal<BurgundyPlayer[]>([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
   readonly savedPlayers = signal<SavedPlayer[]>([]);
+  /** The version of the game in the account that this sheet continues, or null when it is not there. */
   readonly revision = signal<number | null>(null);
+  /** The version of another game that is in the account instead. It only has room for one. */
+  private otherRevision: number | null = null;
   readonly loaded = signal(false);
   readonly saving = signal(false);
   readonly dirty = signal(false);
@@ -46,18 +52,45 @@ export class CastlesOfBurgundyComponent implements OnInit {
   readonly ownerUid = signal<string | null>(null);
   /** Rejected entries as typed, by "player:field". The player keeps the last valid value. */
   readonly invalidFields = signal<ReadonlyMap<string, number | null>>(new Map());
-  readonly restored = keepThroughSignIn('/games/castles-of-burgundy', {
-    players: this.players,
-    invalidFields: Object.assign(() => [...this.invalidFields()], {
-      set: (entries: Array<[string, number | null]>) => this.invalidFields.set(new Map(entries)),
-    }),
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'castles-of-burgundy', names: () => this.names, playerIds: () => this.playerIds, totals: () => this.totals,
+    issue: () => this.standingIssue(),
+    compare: (a, b) => this.totals[a] - this.totals[b]
+      || (this.players()[b].emptySpaces ?? 0) - (this.players()[a].emptySpaces ?? 0)
+      || (this.players()[a].finalTurnOrder ?? 0) - (this.players()[b].finalTurnOrder ?? 0),
+    blocked: () => !this.accountMatches(),
+    saved: () => this.finishForfeited(), saving: this.saving, error: this.error,
+  });
+  private readonly sheet = keepSheet('castles-of-burgundy', {
+    seats: {
+      count: Object.assign(() => this.players().length, { set: () => {} }),
+      names: Object.assign(() => this.names, {
+        set: (names: string[]) => this.players.update((players) => players.map((player, i) => ({ ...player, name: names[i] }))),
+      }),
+      playerIds: Object.assign(() => this.playerIds, {
+        set: (ids: Array<string | null>) => this.players.update((players) => players.map((player, i) => ({ ...player, playerId: ids[i] }))),
+      }),
+      savedPlayers: this.savedPlayers,
+    },
+    setup: { revision: this.revision },
+    scores: {
+      players: this.players,
+      forfeits: this.forfeits.list,
+      invalidFields: Object.assign(() => [...this.invalidFields()], {
+        set: (entries: Array<[string, number | null]>) => this.invalidFields.set(new Map(entries)),
+      }),
+    },
+    started: () => this.forfeits.any || this.invalidFields().size > 0 || this.players().some(({ running, finalScore, emptySpaces, finalTurnOrder }) =>
+      running > 0 || emptySpaces !== null || finalTurnOrder !== null || Object.values(finalScore).some((value) => value > 0)),
   });
 
   constructor() {
-    if (this.restored) this.dirty.set(true);
+    if (this.sheet.source !== 'new') this.dirty.set(true);
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
+        this.forfeits.list.set([]);
         this.invalidFields.set(new Map());
         this.revision.set(null);
         this.dirty.set(false);
@@ -69,13 +102,8 @@ export class CastlesOfBurgundyComponent implements OnInit {
 
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent): void {
-    if (this.dirty()) event.preventDefault();
-  }
-
-  canLeave(nextUrl?: string): boolean {
-    // Signed-out scores are kept through sign-in, so there is nothing to warn about.
-    if (nextUrl === '/login' && !this.auth.user()) return true;
-    return !this.dirty() || confirm(this.i18n.translate('You have unsaved changes. Leave this page?'));
+    // Every change is kept on this device, unless the browser blocks it.
+    if (this.dirty() && this.sheet.lost()) event.preventDefault();
   }
 
   readonly fields: ReadonlyArray<{ key: BurgundyField; label: string; max: number; group?: string }> = [
@@ -102,17 +130,18 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       const [draft, savedPlayers] = await Promise.all([this.records.loadDraft(), this.playersService.list()]);
       if (this.auth.user()?.uid !== uid) throw new Error('Your account changed. Reload this page.');
-      const keepEntered = this.restored && (!draft || confirm(this.i18n.translate(
-        'Your account already has an unfinished game. Replace it with the scores you just entered? Cancel opens the unfinished game instead.',
-      )));
-      if (draft) this.revision.set(draft.revision);
-      if (draft && !keepEntered) {
+      const continued = this.continuesDraft(draft?.revision ?? null);
+      const opened = !!draft && continued && this.opensDraft(draft.revision);
+      this.revision.set(draft && continued ? draft.revision : null);
+      this.otherRevision = draft && !continued ? draft.revision : null;
+      if (draft && opened) {
         this.players.set(draft.players);
+        this.forfeits.list.set([]);
         this.invalidFields.set(new Map());
         this.dirty.set(false);
         this.message.set(this.i18n.translate('Saved game restored.'));
       }
-      if (!draft && !this.restored) {
+      if (!opened && this.sheet.source === 'new') {
         this.table.seat(this, 2, 4, (count) => this.setPlayerCount(count));
         // Nothing has been scored yet, so leaving needs no warning.
         this.dirty.set(false);
@@ -122,6 +151,22 @@ export class CastlesOfBurgundyComponent implements OnInit {
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Unable to load your saved game. Reload to try again.'));
     }
+  }
+
+  /** Whether this sheet is the game in the account. Other unfinished games can be open next to it. */
+  private continuesDraft(revision: number | null): boolean {
+    if (revision === null) return false;
+    if (this.sheet.source !== 'new') return this.revision() !== null;
+    // The home page already lists it, so opening the sheet from the library starts a new game.
+    const listed = this.unfinished.games().some(({ slug, state }) => slug === 'castles-of-burgundy' && state['revision'] === revision);
+    return !listed && confirm(this.i18n.translate('Your account has an unfinished game. Continue it? Cancel starts a new game.'));
+  }
+
+  /** Whether to show the scores in the account instead of the ones on this device. */
+  private opensDraft(revision: number): boolean {
+    return this.sheet.source === 'new' || (this.revision() !== revision && !confirm(this.i18n.translate(
+      'This game was changed on another device. Keep the scores from this device? Cancel opens the other scores.',
+    )));
   }
 
   get playerCount(): BurgundyPlayerCount { return this.players().length as BurgundyPlayerCount; }
@@ -186,10 +231,14 @@ export class CastlesOfBurgundyComponent implements OnInit {
 
   async saveDraft(): Promise<void> {
     if (this.saving() || !this.canSave()) return;
+    if (this.otherRevision !== null && !confirm(this.i18n.translate(
+      'Your account can keep one unfinished game, and it already has another one. Replace it?',
+    ))) return;
     this.saving.set(true);
     this.error.set(null);
     try {
-      this.revision.set(await this.records.saveDraft(structuredClone(this.players()), this.revision()));
+      this.revision.set(await this.records.saveDraft(structuredClone(this.players()), this.otherRevision ?? this.revision()));
+      this.otherRevision = null;
       this.dirty.set(false);
       this.invalidFields.set(new Map());
       this.message.set(this.i18n.translate('Progress saved to your account.'));
@@ -200,8 +249,35 @@ export class CastlesOfBurgundyComponent implements OnInit {
     }
   }
 
+  /** Like determineBurgundyWinner, only the players still in the game need their tie-break details. */
+  private standingIssue(): string | null {
+    const { standing } = this.forfeits;
+    const players = standing.map((seat) => this.players()[seat]);
+    if (standing.some((seat) => [...this.invalidFields().keys()].some((key) => key.startsWith(`${seat}:`)))) {
+      return this.i18n.translate('Correct the invalid score fields.');
+    }
+    return players.some(({ emptySpaces, finalTurnOrder }) => emptySpaces === null || finalTurnOrder === null)
+      || new Set(players.map(({ finalTurnOrder }) => finalTurnOrder)).size !== players.length
+      ? this.i18n.translate('Enter tie-break details for every player') : null;
+  }
+
+  private async finishForfeited(): Promise<void> {
+    this.dirty.set(false);
+    this.sheet.finish();
+    const revision = this.revision();
+    if (revision === null) return;
+    try {
+      await this.records.discardDraft(revision);
+    } catch (error) {
+      // The game is in the history already, so saving it again would add it twice.
+      console.error('Unable to remove the unfinished game from the account.', error);
+    }
+  }
+
   async complete(): Promise<void> {
-    if (this.saving() || !this.canSave()) return;
+    if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
+    if (!this.canSave()) return;
     try {
       determineBurgundyWinner(burgundyResults(this.players()));
     } catch (error) {
@@ -213,6 +289,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       await this.records.complete(structuredClone(this.players()), this.revision());
       this.dirty.set(false);
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Unable to save this game. Please try again.'));
@@ -229,6 +306,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       if (this.revision() !== null) await this.records.discardDraft(this.revision()!);
       this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
+      this.forfeits.list.set([]);
       this.revision.set(null);
       this.dirty.set(false);
       this.invalidFields.set(new Map());

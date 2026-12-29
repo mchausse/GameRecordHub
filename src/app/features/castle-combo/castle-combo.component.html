@@ -2,7 +2,7 @@
   [counts]="[1, 2, 3, 4]" [totals]="activeTotals" (countChange)="updatePlayerCount($event)"
   [result]="winnerName() === 'Tie' ? ('Match tied' | translate) : ('{{name}} wins' | translate:{ name: winnerName() })"
   [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <tbody>
     @for (card of cards; track card) {
       @let label = 'Row {{row}}, column {{column}}' | translate:{ row: cardRow(card), column: cardColumn(card) };

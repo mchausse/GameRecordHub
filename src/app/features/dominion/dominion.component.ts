@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -11,6 +11,7 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import { DominionInput, DominionScore, determineDominionWinner, dominionTotal, emptyDominionScore, isValidDominionScore } from './dominion.models';
 
@@ -49,11 +50,22 @@ export class DominionComponent implements OnInit {
     { key: 'turns', label: 'Turns played', min: 1, max: 9999, hint: 'Required only for players tied on the highest score.' },
   ];
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'dominion', names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.activeTotals,
+    issue: () => this.sheetIssue(this.forfeits.standing),
+    compare: (a, b) => this.playerTotal(a)! - this.playerTotal(b)! || (this.scores()[b].turns ?? 0) - (this.scores()[a].turns ?? 0),
+    blocked: () => this.accountMoved(),
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
+  private readonly sheet = keepSheet('dominion', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    scores: { scores: this.scores, forfeits: this.forfeits.list },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/dominion', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-    });
-    if (!restored) this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 4, (count) => this.updatePlayerCount(count));
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.loaded.set(false);
@@ -138,6 +150,21 @@ export class DominionComponent implements OnInit {
     return isValidDominionScore(score) && this.playerScoreValid(index) ? dominionTotal(score) : null;
   }
 
+  private accountMoved(): boolean {
+    if (!this.accountChanged() && (this.auth.user()?.uid ?? null) === this.ownerUid()) return false;
+    this.error.set(this.i18n.translate('Your account changed. Reload this page.'));
+    return true;
+  }
+
+  /** What keeps these players from having a final result, already translated. */
+  private sheetIssue(seats: number[]): string | null {
+    const scores = seats.map((seat) => this.scores()[seat]);
+    if (seats.some((seat) => !this.playerScoreValid(seat)) || !scores.every(isValidDominionScore)) {
+      return this.i18n.translate('Correct the invalid score fields.');
+    }
+    return determineDominionWinner(scores) ? null : this.i18n.translate('Enter turns for players tied on the highest score.');
+  }
+
   result(): string {
     const scores = this.activeScores;
     if (scores.some((_, index) => !this.playerScoreValid(index)) || !scores.every(isValidDominionScore)) {
@@ -150,10 +177,8 @@ export class DominionComponent implements OnInit {
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
-    if (this.accountChanged() || (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
-      this.error.set(this.i18n.translate('Your account changed. Reload this page.'));
-      return;
-    }
+    if (this.forfeits.any) return this.forfeits.save();
+    if (this.accountMoved()) return;
     const names = this.activeNames.map((name) => name.trim());
     const ids = this.playerIds().slice(0, this.playerCount());
     const savedIds = ids.filter((id): id is string => id !== null);
@@ -181,6 +206,7 @@ export class DominionComponent implements OnInit {
         gameSlug: 'dominion', playerNames: names, playerIds: ids,
         scores: structuredClone(scores), totals: scores.map(dominionTotal),
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

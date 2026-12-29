@@ -1,5 +1,25 @@
 <div class="home">
   <section class="play">
+    @if (unfinished().length) {
+      <section class="unfinished" aria-labelledby="unfinished-label">
+        <h2 id="unfinished-label">{{ 'Unfinished games' | translate }}</h2>
+        @for (game of unfinished(); track game.id) {
+          <div class="unfinished-game">
+            <a [routerLink]="['/games', game.slug]" [queryParams]="game.params">
+              <app-game-icon [slug]="game.slug" [size]="40" />
+              <span class="result">
+                <strong>{{ gameName(game.slug) }}</strong>
+                <span class="meta">{{ game.players.join(', ') }}</span>
+                <span class="meta">{{ i18n.formatDateTime(game.date) }}</span>
+              </span>
+              <span class="continue">{{ 'Continue' | translate }}</span>
+            </a>
+            <button type="button" (click)="discard(game)"
+              [attr.aria-label]="('Discard unfinished game' | translate) + ': ' + gameName(game.slug) + ', ' + game.players.join(', ')">{{ 'Discard' | translate }}</button>
+          </div>
+        }
+      </section>
+    }
     <div class="page-head">
       <h1>{{ 'What are you playing?' | translate }}</h1>
       @if (playersError()) {
@@ -52,7 +72,7 @@
               <strong>{{ outcome.key | translate:{ name: outcome.name } }}</strong>
               <span class="meta">{{ gameName(game.gameSlug) }} · {{ i18n.formatDate(game.completedAt) }}</span>
             </span>
-            <span class="score">{{ gameTotals(game).join('–') }}</span>
+            <span class="score">{{ scoreLine(game) }}</span>
           </a>
         } @empty {
           <p class="state">{{ (recentLoading() ? 'Loading your games…' : 'No completed games yet') | translate }}</p>

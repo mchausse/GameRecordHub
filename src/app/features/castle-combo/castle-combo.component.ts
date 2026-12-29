@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import {
   CastleComboPlayerScore,
@@ -46,11 +47,21 @@ export class CastleComboComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'castle-combo', names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.activeTotals,
+    issue: () => null,
+    compare: (a, b) => this.playerTotal(a) - this.playerTotal(b) || this.scores()[a].gold - this.scores()[b].gold,
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
+  private readonly sheet = keepSheet('castle-combo', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    scores: { scores: this.scores, forfeits: this.forfeits.list },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/castle-combo', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-    });
-    if (!restored) this.table.seat(this, 1, 4, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 1, 4, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -126,6 +137,7 @@ export class CastleComboComponent implements OnInit {
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.activeNames.map((name) => name.trim());
     const activeIds = this.playerIds().slice(0, this.playerCount());
     const savedIds = activeIds.filter((id): id is string => id !== null);
@@ -148,6 +160,7 @@ export class CastleComboComponent implements OnInit {
         scores: structuredClone(this.activeScores),
         totals: this.activeTotals,
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));

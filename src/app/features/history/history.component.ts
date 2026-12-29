@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } 
 import { RouterLink } from '@angular/router';
 
 import { GameSummary, gameOutcome, gameTotals } from '../../core/games/game-outcome';
+import { isForfeited } from '../../core/games/forfeits';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -24,6 +25,7 @@ export class HistoryComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly gameOutcome = gameOutcome;
   readonly gameTotals = gameTotals;
+  readonly isForfeited = isForfeited;
   readonly playerId = signal<string | null>(null);
   /** Saved players only: a temporary name such as "Player 1" can be a different person each time. */
   readonly players = computed(() => {
@@ -48,7 +50,7 @@ export class HistoryComponent implements OnInit {
   });
 
   gameLabel(game: GameSummary): string {
-    if (game.gameSlug === 'lost-cities') {
+    if (game.gameSlug === 'lost-cities' && !isForfeited(game)) {
       return this.i18n.translate('Lost Cities · {{count}} expeditions', {
         count: game.expeditionCount ?? 5,
       });

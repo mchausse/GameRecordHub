@@ -24,6 +24,14 @@ input { flex: 0 1 260px; min-width: 0; height: 48px; padding: 0 16px; border: 1.
 .result .meta { font-size: .8125rem; }
 .score { max-width: 40%; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .all { display: inline-block; padding: 13px 0; color: var(--green); font-weight: 600; text-underline-offset: 3px; }
+.unfinished { margin-bottom: 32px; padding: 16px 20px 8px; border: 1.5px solid var(--line-strong); border-radius: 16px; background: var(--surface); }
+.unfinished h2 { margin: 0 0 4px; font: 750 1.25rem var(--display); }
+.unfinished-game { display: flex; align-items: center; gap: 8px; }
+.unfinished-game + .unfinished-game { border-top: 1px solid var(--line); }
+.unfinished-game a { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 11px 0; color: inherit; text-decoration: none; }
+.unfinished-game a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.continue { flex: none; padding: 9px 16px; border-radius: 22px; background: var(--green); color: #fff; font-size: .9375rem; font-weight: 600; }
+.unfinished-game button { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
 .state { color: var(--muted); }
 @media (min-width: 521px) { .table { order: 1; } }
 @media (max-width: 520px) { input { flex-basis: 100%; } .game-card { min-height: 76px; } }

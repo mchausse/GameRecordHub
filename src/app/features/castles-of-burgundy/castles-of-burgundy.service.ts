@@ -53,6 +53,7 @@ export class CastlesOfBurgundyService {
     });
   }
 
+  /** Without a revision, the game was never in the account, so an unfinished game there is another one and stays. */
   async complete(players: BurgundyPlayer[], expectedRevision: number | null): Promise<string> {
     const uid = this.requireUser();
     const results = burgundyResults(players);
@@ -60,8 +61,8 @@ export class CastlesOfBurgundyService {
     const reference = firebaseFirestoreApi.doc(firebaseFirestoreApi.collection(firestore, 'users', uid, 'games'));
     const draft = this.draftRef(uid);
     await firebaseFirestoreApi.runTransaction(firestore, async (transaction) => {
-      const current = await transaction.get(draft);
-      this.assertRevision(current.exists() ? current.data()['revision'] : null, expectedRevision);
+      const current = expectedRevision === null ? null : await transaction.get(draft);
+      if (current) this.assertRevision(current.exists() ? current.data()['revision'] : null, expectedRevision);
       transaction.set(reference, {
         ownerUid: uid, gameSlug: 'castles-of-burgundy',
         playerNames: players.map((player) => player.name),
@@ -77,7 +78,7 @@ export class CastlesOfBurgundyService {
           score, index, total: results[index].total, createdAt: firebaseFirestoreApi.serverTimestamp(),
         });
       });
-      if (current.exists()) {
+      if (current?.exists()) {
         transaction.delete(draft);
         for (let index = 0; index < current.data()['playerCount']; index++) {
           transaction.delete(firebaseFirestoreApi.doc(draft, 'players', String(index)));

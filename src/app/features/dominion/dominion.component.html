@@ -1,7 +1,7 @@
 <app-score-pad slug="dominion" rulesUrl="https://www.ultraboardgames.com/dominion/game-rules.php" [names]="activeNames"
   [playerIds]="playerIds().slice(0, playerCount())" [counts]="[2, 3, 4]" [totals]="activeTotals" [result]="result()"
   (countChange)="updatePlayerCount($event)" [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <tbody>
     @for (field of fields; track field.key) {
       <tr>

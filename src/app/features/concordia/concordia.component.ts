@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { keepThroughSignIn } from '../../core/drafts/sign-in-draft.service';
+import { keepSheet } from '../../core/drafts/keep-sheet';
 import { GameRecordsService } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import {
   ConcordiaCategory, ConcordiaManualScore, ConcordiaMode, God, Good, GOODS,
@@ -58,12 +59,22 @@ export class ConcordiaComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'concordia', names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.activeTotals,
+    issue: () => this.sheetIssue(this.forfeits.standing),
+    compare: (a, b) => this.playerTotal(a) - this.playerTotal(b) || this.praefectusDistance(b) - this.praefectusDistance(a),
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
+  private readonly sheet = keepSheet('concordia', {
+    seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
+    setup: { scoringMode: this.scoringMode },
+    scores: { scores: this.scores, manualScores: this.manualScores, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder, forfeits: this.forfeits.list },
+  });
+
   constructor() {
-    const restored = keepThroughSignIn('/games/concordia', {
-      playerCount: this.playerCount, playerNames: this.playerNames, scores: this.scores,
-      manualScores: this.manualScores, scoringMode: this.scoringMode, concordiaHolder: this.concordiaHolder, praefectusHolder: this.praefectusHolder,
-    });
-    if (!restored) this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
+    if (this.sheet.source === 'new') this.table.seat(this, 2, 5, (count) => this.updatePlayerCount(count));
   }
 
   async ngOnInit(): Promise<void> {
@@ -132,8 +143,26 @@ export class ConcordiaComponent implements OnInit {
     return this.activeNames[determineConcordiaWinner(this.activeTotals, holder)];
   }
 
+  /** What keeps these players from having a final result, already translated. */
+  private sheetIssue(seats: number[]): string | null {
+    if (this.concordiaHolder() === null || this.praefectusHolder() === null) {
+      return this.i18n.translate('Select both card holders before saving.');
+    }
+    if (this.scoringMode() !== 'calculated') return null;
+    const over = (field: 'houses' | 'goods', limit: number) =>
+      seats.some((seat) => GOODS.reduce((sum, good) => sum + this.scores()[seat][field][good], 0) > limit);
+    return over('houses', 15) ? this.i18n.translate('A player cannot have more than 15 houses.')
+      : over('goods', 12) ? this.i18n.translate('A player cannot have more than 12 goods.') : null;
+  }
+
+  /** The Praefectus Magnus passes counterclockwise, and the first tied player to have it wins. */
+  private praefectusDistance(seat: number): number {
+    return ((this.praefectusHolder() ?? 0) - seat + this.playerCount()) % this.playerCount();
+  }
+
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.activeNames.map((name) => name.trim());
     const ids = this.playerIds().slice(0, this.playerCount());
     const savedIds = ids.filter((id): id is string => id !== null);
@@ -145,20 +174,11 @@ export class ConcordiaComponent implements OnInit {
       this.error.set(this.i18n.translate('Select each saved player only once.'));
       return;
     }
+    const issue = this.sheetIssue(names.map((_, seat) => seat));
     const concordiaHolder = this.concordiaHolder();
     const praefectusHolder = this.praefectusHolder();
-    if (concordiaHolder === null || praefectusHolder === null) {
-      this.error.set(this.i18n.translate('Select both card holders before saving.'));
-      return;
-    }
-    if (this.scoringMode() === 'calculated' && this.scores().slice(0, this.playerCount())
-      .some((score) => GOODS.reduce((sum, good) => sum + score.houses[good], 0) > 15)) {
-      this.error.set(this.i18n.translate('A player cannot have more than 15 houses.'));
-      return;
-    }
-    if (this.scoringMode() === 'calculated' && this.scores().slice(0, this.playerCount())
-      .some((score) => GOODS.reduce((sum, good) => sum + score.goods[good], 0) > 12)) {
-      this.error.set(this.i18n.translate('A player cannot have more than 12 goods.'));
+    if (issue || concordiaHolder === null || praefectusHolder === null) {
+      this.error.set(issue);
       return;
     }
     this.saving.set(true);
@@ -171,6 +191,7 @@ export class ConcordiaComponent implements OnInit {
           ? { calculatedScores: structuredClone(this.scores().slice(0, this.playerCount())) } : {}),
         totals: this.activeTotals, concordiaHolder, praefectusHolder,
       });
+      this.sheet.finish();
       await this.router.navigateByUrl('/history');
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error, 'Unable to save this game. Please try again.'));
