@@ -431,6 +431,7 @@ describe('score sheets with a calculator', () => {
     it(`scores three rounds of Sushi Go! with ${count} players`, async () => {
       const { component, element, update, fill, savedScores } = await open('sushi-go');
       component.updateCount(count);
+      component.updateCalculating(true);
       await update();
       await fill('Player 1, Round 1 points, Maki roll icons', 4);
       await fill('Player 2, Round 1 points, Tempura', 2);
@@ -442,6 +443,37 @@ describe('score sheets with a calculator', () => {
       const others = count === 2 ? 0 : Math.trunc(-6 / (count - 1));
       expect(component.totals).toEqual(Array.from({ length: count }, (_, player) => player === 0 ? 12 : (player === 1 ? 14 : 0) + others));
       expect(scoreSheetIssue('sushi-go', await savedScores())).toBeNull();
+    });
+  }
+
+  it('takes the points of each Sushi Go! round without the cards', async () => {
+    const { component, element, fill, savedScores } = await open('sushi-go');
+    expect(Array.from(element.querySelectorAll('.setup option'), ({ textContent }) => textContent)).toContain('Calculate from the cards');
+    expect(element.querySelector('.tabs')).toBeNull();
+    for (const [round, points] of [12, 9, 15].entries()) await fill(`Player 1, Round ${round + 1} points`, points);
+    await fill('Player 2, Round 1 points', 30);
+    await fill('Player 1, Puddings', 1);
+    expect(component.totals).toEqual([42, 30]);
+    const scores = await savedScores();
+    expect(scores[0]).toEqual({ values: [12, 9, 15, 1, 6], tieBreak: 1 });
+    expect(scoreSheetIssue('sushi-go', scores)).toBeNull();
+  });
+
+  for (let count = 2; count <= 8; count++) {
+    it(`adds the rounds and desserts of Sushi Go Party! with ${count} players`, async () => {
+      const { component, update, fill, savedScores } = await open('sushi-go-party');
+      component.updateCount(count);
+      await update();
+      for (const [round, points] of [14, -7, 20].entries()) await fill(`Player 1, Round ${round + 1} points`, points);
+      await fill('Player 1, Dessert points', -6);
+      await fill(`Player ${count}, Round 2 points`, 21);
+      expect(component.result()).toBe('Match tied');
+      await fill(`Player ${count}, Dessert cards`, 2);
+      expect(component.totals).toEqual(Array.from({ length: count }, (_, player) => player === 0 || player === count - 1 ? 21 : 0));
+      expect(component.result()).toBe(`Player ${count} wins`);
+      expect(scoreSheetIssue('sushi-go-party', await savedScores())).toBeNull();
+      await fill('Player 1, Round 1 points', -8);
+      expect(component.canSave).toBeFalse();
     });
   }
 });

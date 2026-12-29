@@ -100,11 +100,10 @@ describe('sheet calculators', () => {
     expect(scores[0].tieBreak).toBe(2);
     expect(scoreSheetIssue('sushi-go', scores)).toBeNull();
     expect(scoreSheetIssue('sushi-go', [{ ...scores[0], values: [7, 0, 0, 2, 6] }, scores[1]])).not.toBeNull();
-    expect(scoreSheetIssue('sushi-go', [empty('sushi-go', false), empty('sushi-go', false)])).not.toBeNull();
   });
 
-  it('takes Harmonies and Cascadia points with or without the calculator, but not a mix', () => {
-    for (const slug of ['harmonies', 'cascadia'] as const) {
+  it('takes Harmonies, Cascadia and Sushi Go! points with or without the calculator, but not a mix', () => {
+    for (const slug of ['harmonies', 'cascadia', 'sushi-go'] as const) {
       for (const calculated of [true, false]) {
         expect(scoreSheetIssue(slug, completeScores(slug, [empty(slug, calculated), empty(slug, calculated)]))).withContext(slug).toBeNull();
       }

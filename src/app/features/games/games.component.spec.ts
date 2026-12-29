@@ -119,6 +119,7 @@ describe('GamesComponent', () => {
       ['Skyjo', '/games/skyjo', '/leaderboards/skyjo'],
       ['Splendor', '/games/splendor', '/leaderboards/splendor'],
       ['Splendor Duel', '/games/splendor-duel', '/leaderboards/splendor-duel'],
+      ['Sushi Go Party!', '/games/sushi-go-party', '/leaderboards/sushi-go-party'],
       ['Sushi Go!', '/games/sushi-go', '/leaderboards/sushi-go'],
       ['Targi', '/games/targi', '/leaderboards/targi'],
       ['Tarot', '/games/tarot', '/leaderboards/tarot'],
@@ -151,7 +152,7 @@ describe('GamesComponent', () => {
     ]);
     await create();
 
-    expect(names()).toHaveSize(60);
+    expect(names()).toHaveSize(61);
     expect(names()).toEqual([...names()].sort((a, b) => a!.localeCompare(b!, 'en')));
     expect(element.querySelector('.game-card[href="/games/wingspan"] .meta')?.textContent)
       .toContain('1–5 players · Played Jan 9, 2026');
@@ -208,7 +209,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'another' });
     await update();
     expect(element.querySelector('.table[role="alert"]')?.textContent).toContain('Unable to load your saved players');
-    expect(names()).toHaveSize(60);
+    expect(names()).toHaveSize(61);
   });
 
   it('filters by name and says when nothing matches', async () => {
@@ -219,7 +220,7 @@ describe('GamesComponent', () => {
     expect(names()).toEqual([]);
     expect(element.querySelector('.library')?.textContent).toContain('No game matches your search.');
     search('');
-    expect(names()).toHaveSize(60);
+    expect(names()).toHaveSize(61);
   });
 
   it('keeps the games usable when recent games fail to load', async () => {
@@ -227,7 +228,7 @@ describe('GamesComponent', () => {
     user.set({ uid: 'owner' });
     records.recentGames.and.rejectWith(new Error('failed'));
     await create();
-    expect(names()).toHaveSize(60);
+    expect(names()).toHaveSize(61);
     expect(element.querySelector('.recent [role="alert"]')?.textContent).toContain('Unable to load');
   });
 

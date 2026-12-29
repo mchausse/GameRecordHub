@@ -111,14 +111,18 @@ Some sheets work out points from what players have in front of them:
   animals. Harmonies covers both sides of the board; Cascadia covers wildlife
   cards A-D and the family and intermediate variants, and always works out the
   largest habitat bonuses.
-- Sushi Go! (2-5) takes the cards of each round, and shares maki and pudding
-  points between tied players.
+- Sushi Go! (2-5) takes the points of each round and the puddings, or works them out
+  from the cards of each round when Scoring is set to "Calculate from the cards". Tied
+  players share the maki and pudding points.
 - Fantasy Realms (2-6) scores the cards tapped in each hand, for the base game
   without expansions: wild cards, Book of Changes, and blanked or cleared cards.
 
 What was entered is saved with the points as `inputs` on each score document, and
 the app checks that they match before saving. Firestore rules check the points and
 the format of the inputs, not that one follows from the other.
+
+Sushi Go Party! (2-8) takes the points of each of the three rounds and of the desserts.
+The most dessert cards break ties. The points of each card are not worked out.
 
 Skull King (2-8, ten rounds) and Wizard (3-6, 60 cards divided by the number of
 players) are entered round by round with bids and tricks. Skull King bonus points

@@ -346,11 +346,26 @@ for (let count = 1; count <= 4; count++) {
 for (let count = 2; count <= 5; count++) {
   test(`Sushi Go!: scores rounds and puddings for ${count} players`, async ({ page }) => {
     await open(page, 'sushi-go', count);
+    await cell(page, 1, 'Round 1 points').fill('12');
+    await cell(page, 1, 'Puddings').fill('1');
+    await expect(total(page, 1)).toHaveText('18');
+    await page.getByLabel('Scoring').selectOption('Calculate from the cards');
     await cell(page, 1, 'Round 1 points, Maki roll icons').fill('5');
     await page.locator('.tabs button').nth(2).click();
     await cell(page, 1, 'Round 3 points, Squid nigiri on wasabi').fill('1');
-    await cell(page, 1, 'Puddings').fill('1');
     await expect(total(page, 1)).toHaveText('21');
+    await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
+  });
+}
+
+for (let count = 2; count <= 8; count++) {
+  test(`Sushi Go Party!: adds round and dessert points for ${count} players`, async ({ page }) => {
+    await open(page, 'sushi-go-party', count);
+    for (const [round, points] of [14, -3, 20].entries()) await cell(page, 1, `Round ${round + 1} points`).fill(String(points));
+    await cell(page, 1, 'Dessert points').fill('-6');
+    await cell(page, 1, 'Dessert cards').fill('1');
+    await cell(page, 2, 'Round 1 points').fill('25');
+    await expect(total(page, 1)).toHaveText('25');
     await expect(page.locator('.complete-bar')).toContainText('Player 1 wins');
   });
 }

@@ -22,7 +22,7 @@
     <label setup>{{ 'Scoring' | translate }}
       <select [ngModel]="calculating()" (ngModelChange)="updateCalculating($event)">
         <option [ngValue]="false">{{ 'Enter points' | translate }}</option>
-        <option [ngValue]="true">{{ 'Calculate from the board' | translate }}</option>
+        <option [ngValue]="true">{{ definition.calculator?.optionLabel ?? 'Calculate from the board' | translate }}</option>
       </select>
     </label>
   }

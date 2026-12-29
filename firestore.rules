@@ -33,16 +33,16 @@ rules_version = '2';
 // Everdell, 7 Wonders and 7 Wonders Duel do as well. A 7 Wonders Duel supremacy adds
 // 1000 to the tie-break and wins whatever the totals are.
 // Agricola, Scythe, Cascadia, Sushi Go! and Fantasy Realms use it too. A score can keep the
-// inputs its values were calculated from: always for Sushi Go! and Fantasy Realms, and when
-// the players chose to for Harmonies and Cascadia. Inputs are bounded, but not recomputed,
+// inputs its values were calculated from: always for Fantasy Realms, and when
+// the players chose to for Harmonies, Cascadia and Sushi Go!. Inputs are bounded, but not recomputed,
 // and neither are the points that depend on other players (habitats, maki rolls and puddings).
 // Skyjo (2-8 players), Scattergories (2-6) and Flip 7 (3-8) are single documents. roundScores
 // lists 1-20 rounds of one score per player in a row, and Skyjo's roundEnders the
 // seat that ended each round. Skull King (2-8) and Wizard (3-6) also list the bid, tricks and
 // bonus behind each score, for every round of the game.
 // Splendor, Splendor Duel, Kingdomino, Qwixx, Yahtzee, Patchwork, Forest Shuffle, Calico, Point Salad,
-// Faraway, Great Western Trail, Lost Ruins of Arnak, Brass: Birmingham, Viticulture, Earth and SETI are
-// score sheets too. Kingdomino and Forest Shuffle can keep their inputs. Splendor Duel's tie-break is 1
+// Faraway, Great Western Trail, Lost Ruins of Arnak, Brass: Birmingham, Viticulture, Earth, SETI and
+// Sushi Go Party! (2-8 players) are score sheets too. Kingdomino and Forest Shuffle can keep their inputs. Splendor Duel's tie-break is 1
 // for the only player who met a victory condition.
 // 6 nimmt! and UNO (2-10 players), Hearts (3-6), Rummikub (2-6), Qwirkle (2-4), Phase 10 (2-6), Tarot
 // (3-5) and Belote (2 teams) are single documents of rounds. Phase 10 adds the phases completed in each
@@ -641,10 +641,10 @@ service cloud.firestore {
     // Later sheets, with values checked as text. Their own branch keeps the lists above short.
     function isTextSheet(slug) {
       return slug in ['splendor','splendor-duel','kingdomino','qwixx','yahtzee','patchwork','forest-shuffle','calico','point-salad','faraway',
-        'great-western-trail','lost-ruins-of-arnak','brass-birmingham','viticulture','earth','seti'];
+        'great-western-trail','lost-ruins-of-arnak','brass-birmingham','viticulture','earth','seti','sushi-go-party'];
     }
     function textSheetPlayers(slug, count) {
-      return count >= (slug in ['yahtzee','calico','lost-ruins-of-arnak','viticulture','earth','seti'] ? 1 : 2)
+      return slug == 'sushi-go-party' ? count >= 2 && count <= 8 : count >= (slug in ['yahtzee','calico','lost-ruins-of-arnak','viticulture','earth','seti'] ? 1 : 2)
         && count <= (slug in ['yahtzee','point-salad','faraway','viticulture'] ? 6 : slug in ['qwixx','forest-shuffle','earth'] ? 5
           : slug in ['splendor-duel','patchwork'] ? 2 : 4);
     }
@@ -665,6 +665,7 @@ service cloud.firestore {
         : slug == 'patchwork' ? '^[0-9]{1,3},[01],(8[01]|[1-7]?[0-9]),[01]$'
         : slug == 'seti' ? '^[0-9]{1,3}(,1?[0-9]{1,2}){3}$'
         : slug == 'splendor' ? '^[0-9]{1,2},[0-5],(90|[1-8]?[0-9])$'
+        : slug == 'sushi-go-party' ? '^((-[1-7]|1?[0-9]{1,2}),){3}(-[1-6]|3[0-6]|[12]?[0-9]),(1[0-5]|[0-9])$'
         : '^[0-9]{1,2}(,[0-9]{1,2}){2}$');
     }
     // Qwixx: 1, 3, 6, 10... points for 1, 2, 3, 4... crosses.
@@ -684,7 +685,7 @@ service cloud.firestore {
         : slug == 'qwixx' ? crossPoints(v[0]) + crossPoints(v[1]) + crossPoints(v[2]) + crossPoints(v[3]) - 5 * v[4]
         : slug == 'point-salad' ? v[0] + v[1] + v[2]
         : slug == 'patchwork' ? v[0] + 7 * v[1] - 2 * v[2]
-        : slug == 'seti' ? v[0] + v[1] + v[2] + v[3]
+        : slug in ['seti','sushi-go-party'] ? v[0] + v[1] + v[2] + v[3]
         : slug == 'splendor' ? v[0] + 3 * v[1]
         : v[0];
     }
@@ -699,6 +700,7 @@ service cloud.firestore {
         : slug in ['point-salad','patchwork'] ? v[3]
         : slug == 'viticulture' ? (v[1] * 1000 + v[2]) * 1000 + v[3]
         : slug == 'splendor' ? 90 - v[2]
+        : slug == 'sushi-go-party' ? v[4]
         : v[0] >= 20 || v[1] >= 10 || v[2] >= 10 ? 1 : 0;
     }
     function textSheetScore(slug, score, total) {
@@ -850,7 +852,7 @@ service cloud.firestore {
       return 'inputs' in score
         ? size > 0 && score.inputs is list && score.inputs.size() == size
           && score.inputs.join(',').matches('^[0-9]{1,2}(,[0-9]{1,2})*$')
-        : !(slug in ['sushi-go','fantasy-realms']);
+        : slug != 'fantasy-realms';
     }
     function computedSheetScore(slug, score, total) {
       let v = score.values;
@@ -893,27 +895,28 @@ service cloud.firestore {
           : values[0] + values[1] + values[2] + values[3] + values[4] + values[5]);
     }
     // Each score created with the game checks its own total and tie-break against it, in
-    // sheetScoreMatchesParent. Repeating that here would exceed the limit for seven players.
+    // sheetScoreMatchesParent. Repeating that here would exceed the limit for the largest tables.
     function sheetPlayer(uid, gameId, index) {
-      return getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(string(index))).data.createdAt == request.time;
+      return getAfter(/databases/$(database)/documents/users/$(uid)/games/$(gameId)/scores/$(index)).data.createdAt == request.time;
     }
     // Compares the leader with one player: 1 when ahead, 2 when level and 0 when behind.
     // Every check counts towards the limit of 1000 expressions, which larger tables come close
     // to, so the results are multiplied to compare everyone only once. The leader is level with
     // themself: 2 means they win alone, 4 or more that they share first place and 0 that they trail.
-    function sheetRank(data, best, tieBreak, other) {
-      return best > data.totals[other] ? 1 : best < data.totals[other] ? 0
-        : tieBreak > data.tieBreaks[other] ? 1 : tieBreak == data.tieBreaks[other] ? 2 : 0;
+    function sheetRank(best, tieBreak, total, other) {
+      return best == total ? (tieBreak == other ? 2 : tieBreak > other ? 1 : 0) : best > total ? 1 : 0;
     }
     function sheetStanding(data, count) {
-      let best = data.totals[data.leaderIndex];
-      let tieBreak = data.tieBreaks[data.leaderIndex];
-      return sheetRank(data, best, tieBreak, 0) * sheetRank(data, best, tieBreak, 1)
-        * (count < 3 ? 1 : sheetRank(data, best, tieBreak, 2))
-        * (count < 4 ? 1 : sheetRank(data, best, tieBreak, 3))
-        * (count < 5 ? 1 : sheetRank(data, best, tieBreak, 4))
-        * (count < 6 ? 1 : sheetRank(data, best, tieBreak, 5))
-        * (count < 7 ? 1 : sheetRank(data, best, tieBreak, 6));
+      let totals = data.totals;
+      let ties = data.tieBreaks;
+      let best = totals[data.leaderIndex];
+      let tieBreak = ties[data.leaderIndex];
+      return sheetRank(best, tieBreak, totals[0], ties[0]) * sheetRank(best, tieBreak, totals[1], ties[1])
+        * (count < 3 ? 1 : sheetRank(best, tieBreak, totals[2], ties[2]))
+        * (count < 4 ? 1 : sheetRank(best, tieBreak, totals[3], ties[3]))
+        * (count < 5 ? 1 : sheetRank(best, tieBreak, totals[4], ties[4]))
+        * (count < 6 ? 1 : sheetRank(best, tieBreak, totals[5], ties[5]))
+        * (count < 7 ? 1 : sheetRank(best, tieBreak, totals[6], ties[6]) * (count < 8 ? 1 : sheetRank(best, tieBreak, totals[7], ties[7])));
     }
     // A supremacy wins alone, and only one player can have it.
     function duelStanding(data) {
@@ -947,10 +950,10 @@ service cloud.firestore {
         && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
         && data.tieBreaks is list && data.tieBreaks.size() == count
         && data.totals is list && data.totals.size() == count
-        && sheetPlayer(uid, gameId, 0) && (count < 2 || sheetPlayer(uid, gameId, 1))
-        && (count < 3 || sheetPlayer(uid, gameId, 2)) && (count < 4 || sheetPlayer(uid, gameId, 3))
-        && (count < 5 || sheetPlayer(uid, gameId, 4)) && (count < 6 || sheetPlayer(uid, gameId, 5))
-        && (count < 7 || sheetPlayer(uid, gameId, 6))
+        && sheetPlayer(uid, gameId, '0') && (count < 2 || sheetPlayer(uid, gameId, '1'))
+        && (count < 3 || sheetPlayer(uid, gameId, '2')) && (count < 4 || sheetPlayer(uid, gameId, '3'))
+        && (count < 5 || sheetPlayer(uid, gameId, '4')) && (count < 6 || sheetPlayer(uid, gameId, '5'))
+        && (count < 7 || (sheetPlayer(uid, gameId, '6') && (count < 8 || sheetPlayer(uid, gameId, '7'))))
         && data.leaderIndex is int && data.leaderIndex >= 0 && data.leaderIndex < count
         && data.totals[data.leaderIndex] >= sheetTarget(data.gameSlug)
         && sheetWinner(data, count)
@@ -1211,7 +1214,7 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/users/$(uid)/games/$(gameId))
             && request.resource.data.createdAt == request.time
             && request.resource.data.index is int
-            && request.resource.data.index >= 0 && request.resource.data.index < 7
+            && request.resource.data.index >= 0 && request.resource.data.index < 8
             && scoreId == string(request.resource.data.index)
             && (request.resource.data.keys().hasOnly(['score','index','baseTotal','createdAt'])
               && request.resource.data.keys().hasAll(['score','index','baseTotal','createdAt'])

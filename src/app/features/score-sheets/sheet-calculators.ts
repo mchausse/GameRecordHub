@@ -5,6 +5,8 @@
 export interface SheetCalculator {
   /** Players can also enter the points themselves, as they do unless they turn the calculator on. */
   optional?: boolean;
+  /** Names the option that turns the calculator on, when it does not count what is on a board. */
+  optionLabel?: string;
   /** The first inputs: indexes into these options, the same for every player. */
   choices: readonly CalculatorChoice[];
   /** The fields of the sheet that the calculator fills in, one per group of rows. */
@@ -64,6 +66,7 @@ type GroupInputs = (player: number, group: number) => readonly number[];
 
 interface GroupedOptions {
   optional?: boolean;
+  optionLabel?: string;
   tabs?: boolean;
   namedTabs?: boolean;
   choices?: readonly CalculatorChoice[];
@@ -215,7 +218,7 @@ const SUSHI_ROWS: readonly Row[] = [
 ];
 
 export const SUSHI_GO_CALCULATOR = grouped({
-  tabs: true, fields: [0, 1, 2], slots: SUSHI_ROWS.length,
+  optional: true, optionLabel: 'Calculate from the cards', tabs: true, fields: [0, 1, 2], slots: SUSHI_ROWS.length,
   rows: () => SUSHI_ROWS,
   extra: (_, player, values) => makiPoints(values.map(([rolls]) => rolls))[player],
 });

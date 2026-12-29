@@ -238,6 +238,13 @@ export const GAMES: Record<GameSlug, GameInfo> = {
       accent: '#F0B83C', accentShape: 'M24 16a8 8 0 1 1 0 16a8 8 0 1 1 0-16z',
     },
   },
+  'sushi-go-party': {
+    name: 'Sushi Go Party!', players: '2–8',
+    icon: {
+      tile: '#2F7F79', shape: 'M6 22h36a18 18 0 0 1-36 0z',
+      accent: '#F0B83C', accentShape: 'M15 8a5 5 0 1 1 0 10a5 5 0 1 1 0-10zM33 8a5 5 0 1 1 0 10a5 5 0 1 1 0-10z',
+    },
+  },
   'fantasy-realms': {
     name: 'Fantasy Realms', players: '2–6',
     icon: {
