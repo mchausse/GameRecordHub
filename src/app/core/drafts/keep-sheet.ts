@@ -45,6 +45,10 @@ export interface KeptSheet {
 /** Focusing a field empties it, which is not a score yet. */
 const scoresOf = (values: unknown): string => JSON.stringify(values, (_, value: unknown) => value ?? 0);
 
+/** Two games can start in the same millisecond, in two tabs, so the time alone is not enough. */
+const newGameId = (): string =>
+  [Date.now(), ...crypto.getRandomValues(new Uint32Array(2))].map((part) => part.toString(36)).join('');
+
 /**
  * Saves a score sheet on this device after every change once it has scores, and restores it when its
  * address names an unfinished game or when a visitor returns from signing in. Call it from a
@@ -70,7 +74,7 @@ export function keepSheet(slug: GameSlug, { seats, setup, scores, started }: She
   const game = draft ? null : unfinished.find(inject(ActivatedRoute).snapshot.queryParamMap?.get(GAME_PARAM) ?? null);
   const continued = game?.slug === slug ? game : null;
   const source = draft ? 'sign-in' : continued ? 'unfinished' : 'new';
-  const id = draft?.id ?? continued?.id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  const id = draft?.id ?? continued?.id ?? newGameId();
   const state = draft?.state ?? continued?.state;
   if (state) {
     for (const [key, field] of Object.entries(fields)) {
