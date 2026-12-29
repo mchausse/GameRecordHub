@@ -10,6 +10,8 @@ test('continues any of several unfinished games after reopening the app', async 
     await page.getByRole('textbox', { name: 'Player 1' }).fill(player);
     await firstScore().fill(score);
   }
+  // The game is saved a moment after the last change, along with its address.
+  await expect(page).toHaveURL(/[?&]game=/);
   await page.reload();
   await expect(firstScore()).toHaveValue('30');
 

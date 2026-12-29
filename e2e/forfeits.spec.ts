@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+import { test } from './qa-session';
 
 const fits = 'document.documentElement.scrollWidth <= window.innerWidth';
 
@@ -53,3 +55,32 @@ for (const slug of ['azul', 'skyjo', 'lost-cities', 'sea-salt-paper', 'castle-co
     expect(await page.evaluate(fits)).toBe(true);
   });
 }
+
+test('saves a two-player forfeit to the QA history', async ({ page, signIn }) => {
+  await signIn();
+  const winner = `QA forfeit ${Date.now()}`;
+  await page.goto('/games/lost-cities');
+  await page.getByLabel('Player 2', { exact: true }).fill(winner);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Forfeit, Player 1' }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  const card = page.locator('.history-card').filter({ hasText: winner });
+  await expect(card).toContainText(`${winner} won`);
+  await card.click();
+  await page.locator('.player-tabs button').first().click();
+  await expect(page.locator('.sheet')).toContainText('Player 1 forfeited this game.');
+});
+
+test('saves a larger game that went on after a forfeit to QA', async ({ page, signIn }) => {
+  await signIn();
+  const winner = `QA forfeit of three ${Date.now()}`;
+  await page.goto('/games/azul');
+  await page.locator('.setup select').first().selectOption({ label: '3 players' });
+  await page.getByLabel('Player 2', { exact: true }).fill(winner);
+  await page.getByRole('button', { name: 'Forfeit, Player 1' }).click();
+  await page.locator('.pad tbody tr').first().locator('input').nth(1).fill('20');
+  await expect(page.locator('.complete-bar strong')).toHaveText(`${winner} wins`);
+  await page.getByRole('button', { name: 'Complete & save game' }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(page.locator('.history-card').filter({ hasText: winner })).toContainText(`${winner} won`);
+});
