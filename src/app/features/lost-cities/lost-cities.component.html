@@ -2,7 +2,7 @@
   [playerIds]="playerIds()" [totals]="totals()"
   [result]="totals()[0] === totals()[1] ? ('The match is tied' | translate) : ('{{name}} is leading' | translate:{ name: playerNames()[totals()[0] > totals()[1] ? 0 : 1] })"
   [savedPlayers]="savedPlayers()" [error]="error()" [saving]="saving()" (nameChange)="updateName($event.index, $event.name)"
-  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()">
+  (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="saveGame()" [forfeits]="forfeits">
   <label setup>{{ 'Expeditions' | translate }}
     <select [ngModel]="expeditionCount()" (ngModelChange)="selectExpeditionCount($event)">
       <option [ngValue]="5">{{ '{{count}} expeditions' | translate:{ count: 5 } }} · {{ 'Classic' | translate }}</option>

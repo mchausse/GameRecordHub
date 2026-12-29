@@ -8,6 +8,7 @@ import { UnfinishedGamesService } from '../../core/drafts/unfinished-games.servi
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
@@ -51,6 +52,16 @@ export class CastlesOfBurgundyComponent implements OnInit {
   readonly ownerUid = signal<string | null>(null);
   /** Rejected entries as typed, by "player:field". The player keeps the last valid value. */
   readonly invalidFields = signal<ReadonlyMap<string, number | null>>(new Map());
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'castles-of-burgundy', names: () => this.names, playerIds: () => this.playerIds, totals: () => this.totals,
+    issue: () => this.standingIssue(),
+    compare: (a, b) => this.totals[a] - this.totals[b]
+      || (this.players()[b].emptySpaces ?? 0) - (this.players()[a].emptySpaces ?? 0)
+      || (this.players()[a].finalTurnOrder ?? 0) - (this.players()[b].finalTurnOrder ?? 0),
+    blocked: () => !this.accountMatches(),
+    saved: () => this.finishForfeited(), saving: this.saving, error: this.error,
+  });
   private readonly sheet = keepSheet('castles-of-burgundy', {
     seats: {
       count: Object.assign(() => this.players().length, { set: () => {} }),
@@ -65,11 +76,12 @@ export class CastlesOfBurgundyComponent implements OnInit {
     setup: { revision: this.revision },
     scores: {
       players: this.players,
+      forfeits: this.forfeits.list,
       invalidFields: Object.assign(() => [...this.invalidFields()], {
         set: (entries: Array<[string, number | null]>) => this.invalidFields.set(new Map(entries)),
       }),
     },
-    started: () => this.invalidFields().size > 0 || this.players().some(({ running, finalScore, emptySpaces, finalTurnOrder }) =>
+    started: () => this.forfeits.any || this.invalidFields().size > 0 || this.players().some(({ running, finalScore, emptySpaces, finalTurnOrder }) =>
       running > 0 || emptySpaces !== null || finalTurnOrder !== null || Object.values(finalScore).some((value) => value > 0)),
   });
 
@@ -78,6 +90,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     effect(() => {
       if (this.loaded() && (this.auth.user()?.uid ?? null) !== this.ownerUid()) {
         this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
+        this.forfeits.list.set([]);
         this.invalidFields.set(new Map());
         this.revision.set(null);
         this.dirty.set(false);
@@ -123,6 +136,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
       this.otherRevision = draft && !continued ? draft.revision : null;
       if (draft && opened) {
         this.players.set(draft.players);
+        this.forfeits.list.set([]);
         this.invalidFields.set(new Map());
         this.dirty.set(false);
         this.message.set(this.i18n.translate('Saved game restored.'));
@@ -235,8 +249,35 @@ export class CastlesOfBurgundyComponent implements OnInit {
     }
   }
 
+  /** Like determineBurgundyWinner, only the players still in the game need their tie-break details. */
+  private standingIssue(): string | null {
+    const { standing } = this.forfeits;
+    const players = standing.map((seat) => this.players()[seat]);
+    if (standing.some((seat) => [...this.invalidFields().keys()].some((key) => key.startsWith(`${seat}:`)))) {
+      return this.i18n.translate('Correct the invalid score fields.');
+    }
+    return players.some(({ emptySpaces, finalTurnOrder }) => emptySpaces === null || finalTurnOrder === null)
+      || new Set(players.map(({ finalTurnOrder }) => finalTurnOrder)).size !== players.length
+      ? this.i18n.translate('Enter tie-break details for every player') : null;
+  }
+
+  private async finishForfeited(): Promise<void> {
+    this.dirty.set(false);
+    this.sheet.finish();
+    const revision = this.revision();
+    if (revision === null) return;
+    try {
+      await this.records.discardDraft(revision);
+    } catch (error) {
+      // The game is in the history already, so saving it again would add it twice.
+      console.error('Unable to remove the unfinished game from the account.', error);
+    }
+  }
+
   async complete(): Promise<void> {
-    if (this.saving() || !this.canSave()) return;
+    if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
+    if (!this.canSave()) return;
     try {
       determineBurgundyWinner(burgundyResults(this.players()));
     } catch (error) {
@@ -265,6 +306,7 @@ export class CastlesOfBurgundyComponent implements OnInit {
     try {
       if (this.revision() !== null) await this.records.discardDraft(this.revision()!);
       this.players.set([emptyBurgundyPlayer(0), emptyBurgundyPlayer(1)]);
+      this.forfeits.list.set([]);
       this.revision.set(null);
       this.dirty.set(false);
       this.invalidFields.set(new Map());

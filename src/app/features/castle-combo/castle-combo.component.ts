@@ -12,6 +12,7 @@ import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ClearOnFocusDirective, ClearOnFocusNumberAccessor } from '../../shared/clear-on-focus.directive';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import { selectPlayer } from '../../shared/select-player';
 import {
   CastleComboPlayerScore,
@@ -46,9 +47,17 @@ export class CastleComboComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'castle-combo', names: () => this.activeNames, playerIds: this.playerIds, totals: () => this.activeTotals,
+    issue: () => null,
+    compare: (a, b) => this.playerTotal(a) - this.playerTotal(b) || this.scores()[a].gold - this.scores()[b].gold,
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
   private readonly sheet = keepSheet('castle-combo', {
     seats: { count: this.playerCount, names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
-    scores: { scores: this.scores },
+    scores: { scores: this.scores, forfeits: this.forfeits.list },
   });
 
   constructor() {
@@ -128,6 +137,7 @@ export class CastleComboComponent implements OnInit {
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.activeNames.map((name) => name.trim());
     const activeIds = this.playerIds().slice(0, this.playerCount());
     const savedIds = activeIds.filter((id): id is string => id !== null);

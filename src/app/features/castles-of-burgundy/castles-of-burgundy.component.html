@@ -2,7 +2,7 @@
   [names]="names" [playerIds]="playerIds" [savedPlayers]="savedPlayers()" [counts]="[2, 3, 4]" [totals]="totals"
   [result]="winnerName() ? ('{{name}} wins' | translate:{ name: winnerName()! }) : ('Enter tie-break details for every player' | translate)"
   [ready]="loaded()" [error]="error()" [message]="message()" [saving]="saving()" (countChange)="setPlayerCount($event)"
-  (nameChange)="updateName($event.index, $event.name)" (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="complete()">
+  (nameChange)="updateName($event.index, $event.name)" (playerChange)="selectSavedPlayer($event.index, $event.id)" (save)="complete()" [forfeits]="forfeits">
   <tbody>
     @for (field of fields; track field.key) {
       @if (field.group; as group) {

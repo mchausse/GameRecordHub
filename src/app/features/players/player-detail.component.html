@@ -40,7 +40,7 @@
                 <small>{{ game.playerNames.join(' vs ') }}</small>
                 <time [attr.datetime]="game.completedAt.toISOString()">{{ i18n.formatDate(game.completedAt) }}</time>
               </span>
-              <span class="score"><strong>{{ playerScore(game) }}</strong><small>{{ 'points' | translate }}</small></span>
+              <span class="score"><strong>{{ playerScore(game) ?? '–' }}</strong><small>{{ (gaveUp(game) ? 'Forfeited' : 'points') | translate }}</small></span>
               <span class="game-arrow" aria-hidden="true">→</span>
             </a>
           }

@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { firebaseFirestoreApi, firestore } from '../firebase/firebase';
 import { GameSummary } from './game-outcome';
+import { NewForfeitedGame, SavedForfeitedGame, finalScoreSeats, forfeitWinner } from './forfeits';
 import { StoredGame, gameStore } from './game-store';
 import { LostCitiesExpeditionCount, LostCitiesRound, SavedLostCitiesGame, expeditionsForCount, scoreExpedition } from '../../features/lost-cities/lost-cities.models';
 import { SavedSeaSaltPaperGame, StoredSeaSaltRound, determineWinnerIndex, fromStoredSeaSaltRounds, toStoredSeaSaltRounds } from '../../features/sea-salt-paper/sea-salt-paper.models';
@@ -24,8 +25,10 @@ export type NewConcordiaGame = Omit<SavedConcordiaGame, 'id' | 'completedAt' | '
 export type NewDominionGame = Omit<SavedDominionGame, 'id' | 'completedAt' | 'createdAt' | 'winnerName' | 'winnerPlayerId' | 'winnerIndex' | 'tied' | 'turns' | 'ownerUid'>;
 export type NewScoreSheetGame = Pick<SavedScoreSheetGame, 'gameSlug' | 'playerNames' | 'playerIds' | 'scores'>;
 export type NewRoundSheetGame = Pick<SavedRoundSheetGame, 'gameSlug' | 'playerNames' | 'playerIds' | 'roundScores'>;
-export type SavedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame | SavedScoreSheetGame | SavedRoundSheetGame;
-export type GameSlug = SavedGame['gameSlug'];
+/** A game with a complete score sheet. */
+export type PlayedGame = SavedLostCitiesGame | SavedSeaSaltPaperGame | SavedCastleComboGame | SavedConcordiaGame | SavedBurgundyGame | SavedDominionGame | SavedScoreSheetGame | SavedRoundSheetGame;
+export type SavedGame = PlayedGame | SavedForfeitedGame;
+export type GameSlug = PlayedGame['gameSlug'];
 export interface LeaderboardEntry {
   gameId: string;
   playerIndex: number;
@@ -76,6 +79,22 @@ export class GameRecordsService {
     // A failure is never kept, so the next visit tries again.
     value.catch(() => { if (this.cache.get(name) === entry) this.cache.delete(name); });
     return value;
+  }
+
+  /** Any game in which someone gave up: one document without score sheets, which may be incomplete. */
+  async saveForfeitedGame(game: NewForfeitedGame): Promise<string> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Sign in before saving a game.');
+    const winnerIndex = forfeitWinner(game.places);
+    const reference = await firebaseFirestoreApi.addDoc(
+      firebaseFirestoreApi.collection(firestore, 'users', user.uid, 'games'), {
+        ...game, ownerUid: user.uid, winnerIndex,
+        winnerName: winnerIndex === null ? 'Tie' : game.playerNames[winnerIndex],
+        winnerPlayerId: winnerIndex === null ? null : game.playerIds[winnerIndex],
+        createdAt: firebaseFirestoreApi.serverTimestamp(), completedAt: firebaseFirestoreApi.serverTimestamp(),
+      });
+    this.saved(game.gameSlug);
+    return reference.id;
   }
 
   async saveScoreSheetGame(game: NewScoreSheetGame): Promise<string> {
@@ -311,6 +330,7 @@ export class GameRecordsService {
     if (!user) return [];
     return this.cached(user.uid, 'ratings', async () => Promise.all((await this.gameDocuments()).map(async (game) => {
       const { id, data } = game;
+      if ('forfeited' in data) return this.summary(game) as SavedGame;
       const scores = storedTieBreaks(data) ?? (this.needsScoreDocuments(data)
         ? await Promise.all((data['playerNames'] as string[]).map(async (_, index) => {
           const score = await firebaseFirestoreApi.getDoc(firebaseFirestoreApi.doc(
@@ -409,6 +429,7 @@ export class GameRecordsService {
     const snapshot = await firebaseFirestoreApi.getDoc(reference);
     if (!snapshot.exists()) throw new Error('Game not found.');
     const data = snapshot.data();
+    if ('forfeited' in data) return this.summary({ id: snapshot.id, data }) as SavedGame;
     const gameSlug = data['gameSlug'];
     const scoreDocuments = gameSlug === 'concordia' || gameSlug === 'castles-of-burgundy' || gameSlug === 'dominion'
       || isScoreSheetSlug(gameSlug)
@@ -472,19 +493,20 @@ export class GameRecordsService {
           || !(completedAt instanceof Timestamp)) {
         throw new Error('Invalid saved game for leaderboard.');
       }
-      const scores: unknown[] = gameSlug === 'lost-cities'
+      const seats = 'forfeited' in data ? finalScoreSeats(data as SavedForfeitedGame) : names.map((_, index) => index);
+      const scores: unknown[] = gameSlug === 'lost-cities' && !('forfeited' in data)
         ? totals !== null && typeof totals === 'object' && !Array.isArray(totals)
           ? [Reflect.get(totals, 'player1'), Reflect.get(totals, 'player2')] : []
         : Array.isArray(totals) ? totals : [];
       if (scores.length !== names.length || scores.length === 0
-          || !scores.every((score): score is number => typeof score === 'number' && Number.isFinite(score))) {
+          || !seats.map((seat) => scores[seat]).every((score) => typeof score === 'number' && Number.isFinite(score))) {
         throw new Error('Invalid saved game scores for leaderboard.');
       }
-      return names.map((playerName, playerIndex) => ({
+      return seats.map((playerIndex) => ({
         gameId: id,
         playerIndex,
-        playerName,
-        score: scores[playerIndex],
+        playerName: names[playerIndex],
+        score: scores[playerIndex] as number,
         completedAt: completedAt.toDate(),
       }));
     }).sort((a, b) => (isRoundSheetSlug(gameSlug) && ROUND_SHEETS[gameSlug].lowestWins ? a.score - b.score : b.score - a.score) || b.completedAt.getTime() - a.completedAt.getTime());

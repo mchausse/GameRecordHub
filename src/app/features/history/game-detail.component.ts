@@ -2,7 +2,8 @@ import { Component, OnInit, effect, inject, signal, ChangeDetectionStrategy } fr
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { gameOutcome } from '../../core/games/game-outcome';
+import { finalScoreSeats, isForfeited } from '../../core/games/forfeits';
+import { gameOutcome, gameTotals } from '../../core/games/game-outcome';
 import { GameRecordsService, SavedGame } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -37,6 +38,9 @@ export class GameDetailComponent implements OnInit {
   readonly fromLeaderboard = this.route.snapshot.queryParamMap.get('from') === 'leaderboard';
   readonly gameName = gameName;
   readonly gameOutcome = gameOutcome;
+  readonly gameTotals = gameTotals;
+  readonly isForfeited = isForfeited;
+  readonly finalScoreSeats = finalScoreSeats;
   readonly goods = GOODS;
   readonly gods: God[] = ['vesta', 'jupiter', 'saturnus', 'mercurius', 'mars'];
   readonly categories: ConcordiaCategory[] = [...this.gods, 'minerva'];

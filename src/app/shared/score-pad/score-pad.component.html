@@ -43,6 +43,14 @@
               <input appClearOnFocus [ngModel]="name" (ngModelChange)="rename($index, $event)" (blur)="keepName($index)"
                 maxlength="50" autocomplete="off" [attr.aria-label]="'Player {{number}}' | translate:{ number: $index + 1 }">
             }
+            @if (forfeits(); as forfeits) {
+              @if (forfeits.has(seat)) {
+                <span class="forfeit"><b>{{ 'Forfeited' | translate }}</b>
+                  <button type="button" (click)="forfeits.undo(seat)" [attr.aria-label]="('Undo' | translate) + ', ' + name">{{ 'Undo' | translate }}</button></span>
+              } @else if (forfeits.standing.length > 1) {
+                <span class="forfeit"><button type="button" (click)="forfeits.forfeit(seat)" [attr.aria-label]="('Forfeit' | translate) + ', ' + name">{{ 'Forfeit' | translate }}</button></span>
+              }
+            }
           </div>
         </div>
       }
@@ -54,14 +62,14 @@
       <thead>
         <tr>
           <td></td>
-          @for (name of names(); track $index) { <th scope="col"><span>{{ name }}</span></th> }
+          @for (name of names(); track $index) { <th scope="col" [class.out]="forfeited?.has($index)"><span>{{ name }}</span></th> }
         </tr>
       </thead>
       <ng-content select="tbody" />
       <tfoot>
         <tr>
           <th scope="row">{{ 'Total' | translate }}</th>
-          @for (total of totals(); track $index) { <td [class.best]="isBest($index, total)">{{ total ?? '–' }}</td> }
+          @for (total of totals(); track $index) { <td [class.best]="isBest($index, total)" [class.out]="forfeited?.has($index)">{{ total ?? '–' }}</td> }
         </tr>
       </tfoot>
     </table>
@@ -70,11 +78,11 @@
     <ng-content select="[note]" />
 
     <section class="complete-bar">
-      <strong aria-live="polite">{{ result() }}</strong>
+      <strong aria-live="polite">{{ forfeited?.result() ?? result() }}</strong>
       <div class="actions">
         <ng-content select="[actions]" />
         @if (auth.user()) {
-          <button class="primary" type="button" [disabled]="!canSave()" (click)="save.emit()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
+          <button class="primary" type="button" [disabled]="forfeited ? forfeited.issue !== null : !canSave()" (click)="save.emit()">{{ (saving() ? 'Saving…' : 'Complete & save game') | translate }}</button>
         } @else {
           <a class="primary sign-in-to-save" routerLink="/login">{{ 'Sign in to save this game' | translate }}</a>
         }

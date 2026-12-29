@@ -294,18 +294,19 @@ export function consistentRound(slug: RoundSheetSlug, scores: readonly number[])
     && (!soleLowest || scores.filter((score) => score === Math.min(...scores)).length === 1);
 }
 
-export function validRounds(slug: RoundSheetSlug, rounds: SheetRound[], count: number): boolean {
+/** `seated` is how many play each round, when some of the players gave up on the way. */
+export function validRounds(slug: RoundSheetSlug, rounds: SheetRound[], count: number, seated: (round: number) => number = () => count): boolean {
   const { minScore, maxScore, ender: hasEnder, bidding, deal: dealRules, phases: phaseCount } = ROUND_SHEETS[slug];
   const matches = (scores: number[], expected: SheetRound) => expected.scores.every((score, player) => score === scores[player]);
-  return rounds.length >= 1 && rounds.length <= maxRounds(slug, count) && rounds.every(({ scores, ender, entries, deal, phases }, index) => scores.length === count
-    && (bidding ? entries?.length === count && validTricks(bidding, entries, index + 1)
+  return rounds.length >= 1 && rounds.length <= maxRounds(slug, count) && rounds.every(({ scores, ender, entries, deal, phases }, index) => scores.length === seated(index)
+    && (bidding ? entries?.length === scores.length && validTricks(bidding, entries, index + 1)
       && matches(scores, trickRound(bidding, entries, index + 1)) : !entries)
-    && (dealRules ? !!deal && dealRules.valid(deal, count) && matches(scores, dealRound(dealRules, deal, count)) : !deal)
-    && (phaseCount ? phases?.length === count && phases.every((phase) => phase === 0 || phase === 1) : !phases)
+    && (dealRules ? !!deal && dealRules.valid(deal, scores.length) && matches(scores, dealRound(dealRules, deal, scores.length)) : !deal)
+    && (phaseCount ? phases?.length === scores.length && phases.every((phase) => phase === 0 || phase === 1) : !phases)
     && scores.every((score) => Number.isInteger(score) && score >= minScore && score <= maxScore)
     && consistentRound(slug, scores)
-    && (hasEnder ? ender !== null && Number.isInteger(ender) && ender >= 0 && ender < count : ender === null))
-    && (completedPhases(slug, rounds)?.every((phases) => phases <= phaseCount!) ?? true);
+    && (hasEnder ? ender !== null && Number.isInteger(ender) && ender >= 0 && ender < scores.length : ender === null))
+    && (rounds.some(({ scores }) => scores.length !== count) || (completedPhases(slug, rounds)?.every((phases) => phases <= phaseCount!) ?? true));
 }
 
 export function isRoundSheetComplete(slug: RoundSheetSlug, totals: number[], rounds: number, phases?: number[]): boolean {

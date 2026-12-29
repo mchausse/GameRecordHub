@@ -72,7 +72,7 @@
               <strong>{{ outcome.key | translate:{ name: outcome.name } }}</strong>
               <span class="meta">{{ gameName(game.gameSlug) }} · {{ i18n.formatDate(game.completedAt) }}</span>
             </span>
-            <span class="score">{{ gameTotals(game).join('–') }}</span>
+            <span class="score">{{ scoreLine(game) }}</span>
           </a>
         } @empty {
           <p class="state">{{ (recentLoading() ? 'Loading your games…' : 'No completed games yet') | translate }}</p>

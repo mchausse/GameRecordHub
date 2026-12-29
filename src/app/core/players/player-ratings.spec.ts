@@ -131,4 +131,18 @@ describe('player Elo ratings', () => {
     expect(() => calculatePlayerRatings([game({ ...tied, gameSlug: 'wingspan', scores: [{ tieBreak: Number.NaN }, { tieBreak: 0 }] })]))
       .toThrowError('Invalid saved game tie-break: a');
   });
+
+  it('counts a forfeit as a loss without weighing scores that are not final', () => {
+    const forfeit = (overrides: object) => calculatePlayerRatings([game({
+      gameSlug: 'skyjo', forfeited: [0], places: [2, 1], totals: [null, 90], ...overrides,
+    })]);
+    expect(forfeit({}).get('a')!.overall).toBe(984);
+    expect(forfeit({}).get('b')!.games.skyjo).toBe(1016);
+    expect(forfeit({ totals: [500, 0] })).toEqual(forfeit({}));
+    const three = forfeit({ playerNames: ['A', 'B', 'C'], playerIds: ['a', 'b', 'c'], forfeited: [2], places: [2, 1, 3], totals: [100, 80, 0] });
+    expect(three.get('b')!.overall).toBeGreaterThan(1000);
+    expect(three.get('c')!.overall).toBe(984);
+    const both = forfeit({ playerNames: ['A', 'B', 'C'], playerIds: ['a', 'b', 'c'], forfeited: [0, 2], places: [2, 1, 2], totals: [9, null, 0] });
+    expect(both.get('a')).toEqual(both.get('c'));
+  });
 });

@@ -1140,6 +1140,66 @@ service cloud.firestore {
         && data.createdAt == request.time && data.completedAt == request.time;
     }
 
+    // Any game in which someone gave up. Its score sheets may be incomplete, so it stores places and
+    // totals in one document. The seats that gave up share the last place, and the others are ranked.
+    function isForfeitSlug(slug) {
+      return slug in ['lost-cities','sea-salt-paper','castle-combo','concordia','castles-of-burgundy','dominion',
+        'clank-catacombs','azul','harmonies','wingspan','targi','its-a-wonderful-world','hansa-teutonica',
+        'zenith','catan-duel','catan','mlem','dice-hospital','ticket-to-ride','carcassonne',
+        'terraforming-mars','ark-nova','dune-imperium-uprising','everdell','7-wonders','7-wonders-duel',
+        'agricola','scythe','cascadia','sushi-go','sushi-go-party','fantasy-realms','splendor',
+        'splendor-duel','kingdomino','qwixx','yahtzee','patchwork','forest-shuffle','calico','point-salad',
+        'faraway','great-western-trail','lost-ruins-of-arnak','brass-birmingham','viticulture','earth',
+        'seti','skyjo','scattergories','flip-7','skull-king','wizard','6-nimmt','hearts','uno','rummikub',
+        'qwirkle','phase-10','tarot','belote'];
+    }
+    function forfeitPlace(data, seat, last) {
+      return seat in data.forfeited ? data.places[seat] == last : data.places[seat] < last;
+    }
+    function isValidForfeitedGame(data, uid) {
+      let count = data.playerNames.size();
+      let last = count - data.forfeited.size() + 1;
+      let fields = ['ownerUid','gameSlug','playerNames','playerIds','forfeited','places','totals','winnerIndex','winnerName','winnerPlayerId','createdAt','completedAt'];
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields)
+        && data.ownerUid == uid && isForfeitSlug(data.gameSlug)
+        && data.playerNames is list && count >= 2 && count <= 10
+        && data.playerNames.join('\n').matches('^[^\n]{1,50}(\n[^\n]{1,50})*$')
+        && data.playerIds is list && data.playerIds.size() == count
+        && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
+        && roundSheetPlayer(uid, data.playerIds[0])
+        && roundSheetPlayer(uid, data.playerIds[1])
+        && (count < 3 || roundSheetPlayer(uid, data.playerIds[2]))
+        && (count < 4 || roundSheetPlayer(uid, data.playerIds[3]))
+        && (count < 5 || roundSheetPlayer(uid, data.playerIds[4]))
+        && (count < 6 || roundSheetPlayer(uid, data.playerIds[5]))
+        && (count < 7 || roundSheetPlayer(uid, data.playerIds[6]))
+        && (count < 8 || roundSheetPlayer(uid, data.playerIds[7]))
+        && (count < 9 || roundSheetPlayer(uid, data.playerIds[8]))
+        && (count < 10 || roundSheetPlayer(uid, data.playerIds[9]))
+        && data.forfeited is list && data.forfeited.size() >= 1 && data.forfeited.size() < count
+        && data.forfeited.toSet().size() == data.forfeited.size()
+        && data.forfeited.toSet().hasOnly([0,1,2,3,4,5,6,7,8,9][0:count])
+        && data.places is list && data.places.size() == count
+        && data.places.join(',').matches('^(10|[1-9])(,(10|[1-9]))*$')
+        && forfeitPlace(data, 0, last)
+        && forfeitPlace(data, 1, last)
+        && (count < 3 || forfeitPlace(data, 2, last))
+        && (count < 4 || forfeitPlace(data, 3, last))
+        && (count < 5 || forfeitPlace(data, 4, last))
+        && (count < 6 || forfeitPlace(data, 5, last))
+        && (count < 7 || forfeitPlace(data, 6, last))
+        && (count < 8 || forfeitPlace(data, 7, last))
+        && (count < 9 || forfeitPlace(data, 8, last))
+        && (count < 10 || forfeitPlace(data, 9, last))
+        && data.totals is list && data.totals.size() == count
+        && data.totals.removeAll([null]).join(',').matches('^(-?[0-9]{1,6}(,-?[0-9]{1,6})*)?$')
+        && (data.winnerIndex == null
+          ? data.winnerName == 'Tie' && data.winnerPlayerId == null && data.places.removeAll([1]).size() < count - 1
+          : data.places[data.winnerIndex] == 1 && data.places.removeAll([1]).size() == count - 1
+            && data.winnerName == data.playerNames[data.winnerIndex] && data.winnerPlayerId == data.playerIds[data.winnerIndex])
+        && data.createdAt == request.time && data.completedAt == request.time;
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data, uid)
@@ -1183,7 +1243,9 @@ service cloud.firestore {
       match /games/{gameId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) &&
-          (request.resource.data.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
+          ('forfeited' in request.resource.data
+            ? isValidForfeitedGame(request.resource.data, uid)
+            : request.resource.data.gameSlug in ['azul','harmonies','wingspan','clank-catacombs']
             ? isValidScoreSheetGame(request.resource.data, uid, gameId)
             : request.resource.data.gameSlug == 'castles-of-burgundy'
             ? isValidBurgundyGame(request.resource.data, uid, gameId)

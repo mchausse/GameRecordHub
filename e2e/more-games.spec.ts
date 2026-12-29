@@ -170,7 +170,7 @@ for (let count = 2; count <= 8; count++) {
     await open(page, 'skyjo', count);
     await enterSkyjo(page, count);
     // 45 doubles because others scored less; 11 does not because it is the lowest.
-    await expect(page.locator('.doubled')).toHaveText(['×2 = 90']);
+    await expect(page.locator('.adjusted')).toHaveText(['×2 = 90']);
     await expect(total(page, 1)).toHaveText('101');
     await expect(total(page, 2)).toHaveText('10');
     await expect(page.locator('.complete-bar')).toContainText('Player 2 wins');

@@ -13,9 +13,9 @@ type Data = Record<string, unknown>;
  * Firestore charges for a read even when it finds nothing, so only games that can have a part are asked for it.
  */
 const GAME_PARTS: Record<string, (game: Data) => boolean> = {
-  scores: ({ gameSlug }) => gameSlug !== 'lost-cities' && gameSlug !== 'sea-salt-paper' && !isRoundSheetSlug(gameSlug as string),
+  scores: ({ gameSlug, forfeited }) => !forfeited && gameSlug !== 'lost-cities' && gameSlug !== 'sea-salt-paper' && !isRoundSheetSlug(gameSlug as string),
   details: (game) => game['hasDetails'] === true,
-  inputs: (game) => game['gameSlug'] === 'concordia',
+  inputs: (game) => !game['forfeited'] && game['gameSlug'] === 'concordia',
 };
 /** The security rules allow no other draft. */
 const DRAFT = 'castles-of-burgundy';

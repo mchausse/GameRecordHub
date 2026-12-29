@@ -166,7 +166,7 @@ describe('GameRecordsService', () => {
             createdAt: timestamp, completedAt: timestamp }),
         } as never);
         const game = await TestBed.inject(GameRecordsService).game('game');
-        expect(game.gameSlug === 'sea-salt-paper' && game.roundScores).toEqual([[10, 20, 30], [5, 6, 7]]);
+        expect(game.gameSlug === 'sea-salt-paper' && 'roundScores' in game && game.roundScores).toEqual([[10, 20, 30], [5, 6, 7]]);
       });
 
       for (const slug of ['castle-combo', 'concordia', 'castles-of-burgundy', 'dominion'] as const) {
@@ -183,7 +183,7 @@ describe('GameRecordsService', () => {
           }) as never);
           const game = await TestBed.inject(GameRecordsService).game('game');
           expect(JSON.stringify('scores' in game && game.scores)).toBe(JSON.stringify([{ marker: 1 }, { marker: 2 }]));
-          if (game.gameSlug === 'concordia') expect(game.calculatedScores).toBeUndefined();
+          if (game.gameSlug === 'concordia') expect('calculatedScores' in game).toBeFalse();
         });
       }
 
@@ -206,7 +206,7 @@ describe('GameRecordsService', () => {
           data: () => ({ gameSlug: 'castle-combo', playerNames: ['A'], scores, createdAt: timestamp, completedAt: timestamp }),
         } as never);
         const game = await TestBed.inject(GameRecordsService).game('game');
-        expect(game.gameSlug === 'castle-combo' && game.scores).toEqual(scores);
+        expect(game.gameSlug === 'castle-combo' && 'scores' in game && game.scores).toEqual(scores);
         expect(getDoc).toHaveBeenCalledTimes(1);
       });
     }
@@ -300,7 +300,7 @@ describe('GameRecordsService', () => {
     }) as never);
     const service = TestBed.inject(GameRecordsService);
     const game = await service.game('game');
-    expect(game.gameSlug === 'lost-cities' && game.rounds).toEqual(rounds);
+    expect(game.gameSlug === 'lost-cities' && 'rounds' in game && game.rounds).toEqual(rounds);
     getDoc.calls.reset();
     parent.roundScores[0].player1 = 0;
     service.forget();
@@ -332,7 +332,7 @@ describe('GameRecordsService', () => {
         return Promise.resolve({ id: 'game', exists: () => true, data: () => data });
       }) as never);
       const game = await service.game('game');
-      expect(game.gameSlug === 'concordia' && game.calculatedScores).toEqual(inputs);
+      expect(game.gameSlug === 'concordia' && 'calculatedScores' in game && game.calculatedScores).toEqual(inputs);
     });
   }
 
@@ -817,8 +817,8 @@ describe('GameRecordsService', () => {
     }) as never);
 
     const games = await TestBed.inject(GameRecordsService).gamesForRatings();
-    expect(games[0].gameSlug === 'castle-combo' && games[0].scores).toEqual(scores);
-    expect(games[1].gameSlug === 'castle-combo' && games[1].scores).toEqual(scores);
+    expect(games[0].gameSlug === 'castle-combo' && 'scores' in games[0] && games[0].scores).toEqual(scores);
+    expect(games[1].gameSlug === 'castle-combo' && 'scores' in games[1] && games[1].scores).toEqual(scores);
     expect(firebaseFirestoreApi.getDoc).toHaveBeenCalledTimes(2);
     for (const game of games) {
       expect(calculatePlayerRatings([game]).get('a')!.overall).toBe(1016);
@@ -872,8 +872,52 @@ describe('GameRecordsService', () => {
     expect(games[0].completedAt).toEqual(completedAt);
     expect(games[1].gameSlug).toBe('sea-salt-paper');
     if (games[1].gameSlug === 'sea-salt-paper') {
-      expect(games[1].roundScores).toEqual([[40, 20]]);
+      expect('roundScores' in games[1] && games[1].roundScores).toEqual([[40, 20]]);
     }
     expect(games[1].createdAt).toEqual(createdAt);
+  });
+
+  describe('with a forfeit', () => {
+    const completedAt = Timestamp.fromDate(new Date('2026-01-01'));
+    const record = {
+      gameSlug: 'skyjo', playerNames: ['Ada', 'Mia', 'Sam'], playerIds: ['ada', null, null], forfeited: [0], places: [3, 1, 2],
+      totals: [2, 40, 105], winnerIndex: 1, winnerName: 'Mia', winnerPlayerId: null, completedAt, createdAt: completedAt,
+    };
+
+    it('saves one document with the winner that the places name', async () => {
+      const addDoc = (firebaseFirestoreApi.addDoc as jasmine.Spy).and.resolveTo({ id: 'new' });
+      const service = TestBed.inject(GameRecordsService);
+      const game = { gameSlug: 'azul' as const, playerNames: ['Ada', 'Mia'], playerIds: ['ada', 'mia'], forfeited: [0], places: [2, 1], totals: [null, 7] };
+      await service.saveForfeitedGame(game);
+      expect(addDoc.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ ...game, winnerIndex: 1, winnerName: 'Mia', winnerPlayerId: 'mia' }));
+      await service.saveForfeitedGame({ ...game, playerNames: ['Ada', 'Mia', 'Sam'], playerIds: [null, null, null], places: [3, 1, 1], totals: [1, 2, 2] });
+      expect(addDoc.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ winnerIndex: null, winnerName: 'Tie', winnerPlayerId: null }));
+      authUser.set(null);
+      await expectAsync(service.saveForfeitedGame(game)).toBeRejectedWithError('Sign in before saving a game.');
+    });
+
+    it('leaves scores that are not final out of the leaderboard', async () => {
+      const lost = { ...record, gameSlug: 'lost-cities' };
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [
+        { id: 'three', data: () => record }, { id: 'over', data: () => ({ ...record, forfeited: [0, 2], totals: [null, 0, null] }) },
+      ] });
+      const entries = await TestBed.inject(GameRecordsService).leaderboard('skyjo');
+      expect(entries.map(({ playerName, score }) => [playerName, score])).toEqual([['Mia', 40], ['Sam', 105]]);
+      (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'two', data: () => ({ ...lost, playerNames: ['Ada', 'Mia'], totals: [3, 4] }) }] });
+      expect(await TestBed.inject(GameRecordsService).leaderboard('lost-cities')).toEqual([]);
+    });
+
+    for (const gameSlug of ['azul', 'castles-of-burgundy', 'sea-salt-paper', 'skyjo']) {
+      it(`reads ${gameSlug} without looking for its score sheets`, async () => {
+        (firebaseFirestoreApi.getDocs as jasmine.Spy).and.resolveTo({ docs: [{ id: 'game', data: () => ({ ...record, gameSlug }) }] });
+        spyOn(firebaseFirestoreApi, 'doc').and.returnValue({} as never);
+        const getDoc = spyOn(firebaseFirestoreApi, 'getDoc').and.resolveTo({ id: 'game', exists: () => true, data: () => ({ ...record, gameSlug }) } as never);
+        const service = TestBed.inject(GameRecordsService);
+        expect((await service.gamesForRatings()).map(({ id }) => id)).toEqual(['game']);
+        expect(getDoc).not.toHaveBeenCalled();
+        expect(await service.game('game')).toEqual(jasmine.objectContaining({ id: 'game', totals: record.totals }) as never);
+        expect(getDoc).toHaveBeenCalledTimes(1);
+      });
+    }
   });
 });

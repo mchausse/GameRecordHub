@@ -31,7 +31,8 @@ export class GamesComponent {
   readonly i18n = inject(I18nService);
   readonly gameName = gameName;
   readonly gameOutcome = gameOutcome;
-  readonly gameTotals = gameTotals;
+  /** Totals that were never complete are left out, as a dash already separates the others. */
+  readonly scoreLine = (game: GameSummary): string => gameTotals(game).filter((total) => total !== null).join('–');
   readonly guest = GUEST;
   readonly maxSeats = MAX_SEATS;
   readonly playersError = signal(false);

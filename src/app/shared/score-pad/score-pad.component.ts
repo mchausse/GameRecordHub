@@ -9,6 +9,7 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { ClearOnFocusDirective } from '../clear-on-focus.directive';
 import { GameIconComponent } from '../game-icon.component';
 import { gameName } from '../games';
+import { SheetForfeits } from '../sheet-forfeits';
 import { PlayerInitialComponent } from '../player-initial.component';
 
 /**
@@ -47,6 +48,8 @@ export class ScorePadComponent {
   readonly ready = input(true);
   readonly saving = input(false);
   readonly canSave = input(true);
+  /** Lets players give up. From then on, it decides the result and when the game can be saved. */
+  readonly forfeits = input<SheetForfeits | null>(null);
 
   readonly countChange = output<number>();
   readonly nameChange = output<{ index: number; name: string }>();
@@ -58,7 +61,14 @@ export class ScorePadComponent {
     const totals = this.totals().filter((total): total is number => total !== null);
     return totals.length > 1 && totals.some((total) => total !== 0) ? Math.max(...totals) : null;
   });
+  /** The forfeits of the game, once there are any. */
+  get forfeited(): SheetForfeits | null {
+    const forfeits = this.forfeits();
+    return forfeits?.any ? forfeits : null;
+  }
+
   isBest(index: number, total: number | null): boolean {
+    if (this.forfeited) return this.forfeited.leaders.includes(index);
     return this.highlighted()?.includes(index) ?? (total !== null && total === this.best());
   }
 

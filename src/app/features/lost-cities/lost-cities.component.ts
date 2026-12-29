@@ -11,6 +11,7 @@ import { SavedPlayer } from '../../core/players/player.models';
 import { PlayersService } from '../../core/players/players.service';
 import { TableService } from '../../core/players/table.service';
 import { ScorePadComponent } from '../../shared/score-pad/score-pad.component';
+import { SheetForfeits } from '../../shared/sheet-forfeits';
 import {
   CARD_VALUES,
   ExpeditionId,
@@ -49,10 +50,18 @@ export class LostCitiesComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The players who gave up. */
+  readonly forfeits: SheetForfeits = new SheetForfeits({
+    slug: 'lost-cities', names: () => this.playerNames(), playerIds: this.playerIds, totals: () => this.totals(),
+    issue: () => null,
+    compare: (a, b) => this.totals()[a] - this.totals()[b],
+    saved: () => this.sheet.finish(), saving: this.saving, error: this.error,
+  });
+
   private readonly sheet = keepSheet('lost-cities', {
     seats: { count: Object.assign(() => 2, { set: () => {} }), names: this.playerNames, playerIds: this.playerIds, savedPlayers: this.savedPlayers },
     setup: { expeditionCount: this.expeditionCount, currentRound: this.currentRound },
-    scores: { rounds: this.rounds },
+    scores: { rounds: this.rounds, forfeits: this.forfeits.list },
   });
 
   constructor() {
@@ -127,6 +136,7 @@ export class LostCitiesComponent implements OnInit {
 
   async saveGame(): Promise<void> {
     if (this.saving()) return;
+    if (this.forfeits.any) return this.forfeits.save();
     const names = this.playerNames().map((name) => name.trim());
     const savedIds = this.playerIds().filter((id): id is string => id !== null);
     if (new Set(savedIds).size !== savedIds.length) {

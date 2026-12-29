@@ -2,6 +2,8 @@ import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import { isForfeited } from '../../core/games/forfeits';
+import { gameTotals } from '../../core/games/game-outcome';
 import { GameRecordsService, GameSlug, SavedGame } from '../../core/games/game-records.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -82,6 +84,10 @@ export class PlayerDetailComponent implements OnInit {
     }
   }
 
+  gaveUp(game: SavedGame): boolean {
+    return isForfeited(game) && game.forfeited.includes(this.playerIndex(game));
+  }
+
   gameName(game: SavedGame): string {
     return gameName(game.gameSlug);
   }
@@ -90,11 +96,9 @@ export class PlayerDetailComponent implements OnInit {
     return game.playerIds?.indexOf(this.player()?.id ?? '') ?? -1;
   }
 
-  playerScore(game: SavedGame): number {
+  playerScore(game: SavedGame): number | null {
     const index = this.playerIndex(game);
     if (index < 0) throw new Error('Player is not in this game.');
-    return game.gameSlug === 'lost-cities'
-      ? index === 0 ? game.totals.player1 : game.totals.player2
-      : game.totals[index];
+    return gameTotals(game)[index];
   }
 }
