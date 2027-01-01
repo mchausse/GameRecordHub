@@ -186,6 +186,7 @@ firebase emulators:exec --project demo-score-sheets --only firestore 'node e2e/s
 firebase emulators:exec --project demo-more-games --only firestore 'node e2e/more-games-rules.mjs'
 firebase emulators:exec --project demo-clank-catacombs --only firestore 'node e2e/clank-catacombs-rules.mjs'
 firebase emulators:exec --project demo-forfeits --only firestore 'node e2e/forfeit-rules.mjs'
+firebase emulators:exec --project demo-sea-salt-paper --only firestore 'node e2e/sea-salt-paper-rules.mjs'
 ```
 
 ## Search engine optimization
