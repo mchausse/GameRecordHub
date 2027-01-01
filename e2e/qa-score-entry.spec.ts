@@ -27,6 +27,26 @@ test('QA authenticated score entry persists to the QA database', async ({ page, 
   await expect(page.locator('.history-list')).toContainText(winnerName);
 });
 
+test('QA Sea Salt & Paper persists a game of several rounds', async ({ page, signIn }) => {
+  await signIn();
+  const runId = Date.now();
+  const winnerName = `QA Salt ${runId}`;
+
+  await page.goto('/games/sea-salt-paper');
+  await page.locator('.setup select').first().selectOption({ label: '3 players' });
+  await page.getByLabel('Player 2', { exact: true }).fill(winnerName);
+  const rounds = [[9, 7, 3], [2, 4, 8], [3, 19, 2], [4, 2, 8], [9, 7, 7]];
+  const inputs = page.locator('.pad tbody input');
+  for (const [index, scores] of rounds.entries()) {
+    if (index) await page.getByRole('button', { name: 'Add round' }).click();
+    for (const [seat, score] of scores.entries()) await inputs.nth(index * 3 + seat).fill(String(score));
+  }
+  await page.getByRole('button', { name: 'Complete & save game' }).click();
+
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(page.locator('.history-list')).toContainText(winnerName);
+});
+
 test('QA Castle Combo persists a solo 3x3 score sheet', async ({ page, signIn }) => {
   await signIn();
   const runId = Date.now();

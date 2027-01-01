@@ -160,79 +160,66 @@ service cloud.firestore {
         && data.completedAt is timestamp && data.completedAt == request.time;
     }
 
-    function isValidNameList(names) {
-      return names is list && names.size() >= 2 && names.size() <= 4
-        && names[0] is string && names[0].size() >= 1 && names[0].size() <= 50
-        && names[1] is string && names[1].size() >= 1 && names[1].size() <= 50
-        && (names.size() < 3 || (names[2] is string && names[2].size() >= 1 && names[2].size() <= 50))
-        && (names.size() < 4 || (names[3] is string && names[3].size() >= 1 && names[3].size() <= 50));
+    // Up to 20 rounds of 4 scores are checked in one request, so they are matched together as one text,
+    // such as "9,7,3,scores,2,4,8,scores": checking each score on its own exceeds the limit of 1000
+    // expressions after a few rounds. Each round ends with its keys, so any other key is refused too.
+    function seaSaltRoundList(rounds, size) {
+      return rounds[0].scores.concat(rounds[0].keys())
+        .concat(size > 1 ? rounds[1].scores.concat(rounds[1].keys()) : [])
+        .concat(size > 2 ? rounds[2].scores.concat(rounds[2].keys()) : [])
+        .concat(size > 3 ? rounds[3].scores.concat(rounds[3].keys()) : [])
+        .concat(size > 4 ? rounds[4].scores.concat(rounds[4].keys()) : [])
+        .concat(size > 5 ? rounds[5].scores.concat(rounds[5].keys()) : [])
+        .concat(size > 6 ? rounds[6].scores.concat(rounds[6].keys()) : [])
+        .concat(size > 7 ? rounds[7].scores.concat(rounds[7].keys()) : [])
+        .concat(size > 8 ? rounds[8].scores.concat(rounds[8].keys()) : [])
+        .concat(size > 9 ? rounds[9].scores.concat(rounds[9].keys()) : [])
+        .concat(size > 10 ? rounds[10].scores.concat(rounds[10].keys()) : [])
+        .concat(size > 11 ? rounds[11].scores.concat(rounds[11].keys()) : [])
+        .concat(size > 12 ? rounds[12].scores.concat(rounds[12].keys()) : [])
+        .concat(size > 13 ? rounds[13].scores.concat(rounds[13].keys()) : [])
+        .concat(size > 14 ? rounds[14].scores.concat(rounds[14].keys()) : [])
+        .concat(size > 15 ? rounds[15].scores.concat(rounds[15].keys()) : [])
+        .concat(size > 16 ? rounds[16].scores.concat(rounds[16].keys()) : [])
+        .concat(size > 17 ? rounds[17].scores.concat(rounds[17].keys()) : [])
+        .concat(size > 18 ? rounds[18].scores.concat(rounds[18].keys()) : [])
+        .concat(size > 19 ? rounds[19].scores.concat(rounds[19].keys()) : []);
     }
-    function isValidTotalList(totals, playerCount) {
-      return totals is list && totals.size() == playerCount
-        && totals[0] is number && totals[0] >= 0 && totals[0] <= 2000
-        && totals[1] is number && totals[1] >= 0 && totals[1] <= 2000
-        && (playerCount < 3 || (totals[2] is number && totals[2] >= 0 && totals[2] <= 2000))
-        && (playerCount < 4 || (totals[3] is number && totals[3] >= 0 && totals[3] <= 2000));
+    function areSeaSaltRounds(list, size, count) {
+      return list.size() == size * (count + 1)
+        && list.join(',').matches(count == 2 ? '^(((2000|1?[0-9]{1,3}([.][0-9]+)?),){2}scores,?)+$'
+          : count == 3 ? '^(((2000|1?[0-9]{1,3}([.][0-9]+)?),){3}scores,?)+$'
+          : '^(((2000|1?[0-9]{1,3}([.][0-9]+)?),){4}scores,?)+$');
     }
-    function isValidSeaSaltRound(round, playerCount) {
-      return round is map
-        && round.keys().hasOnly(['scores'])
-        && round.scores is list
-        && round.scores.size() == playerCount
-        && round.scores.size() >= 2
-        && round.scores.size() <= 4
-        && round.scores[0] is number && round.scores[0] >= 0 && round.scores[0] <= 2000
-        && round.scores[1] is number && round.scores[1] >= 0 && round.scores[1] <= 2000
-        && (playerCount < 3 || (round.scores[2] is number && round.scores[2] >= 0 && round.scores[2] <= 2000))
-        && (playerCount < 4 || (round.scores[3] is number && round.scores[3] >= 0 && round.scores[3] <= 2000));
-    }
-    function areValidSeaSaltRounds(rounds, playerCount) {
-      return rounds is list && rounds.size() >= 1 && rounds.size() <= 20
-        && isValidSeaSaltRound(rounds[0], playerCount)
-        && (rounds.size() < 2 || isValidSeaSaltRound(rounds[1], playerCount))
-        && (rounds.size() < 3 || isValidSeaSaltRound(rounds[2], playerCount))
-        && (rounds.size() < 4 || isValidSeaSaltRound(rounds[3], playerCount))
-        && (rounds.size() < 5 || isValidSeaSaltRound(rounds[4], playerCount))
-        && (rounds.size() < 6 || isValidSeaSaltRound(rounds[5], playerCount))
-        && (rounds.size() < 7 || isValidSeaSaltRound(rounds[6], playerCount))
-        && (rounds.size() < 8 || isValidSeaSaltRound(rounds[7], playerCount))
-        && (rounds.size() < 9 || isValidSeaSaltRound(rounds[8], playerCount))
-        && (rounds.size() < 10 || isValidSeaSaltRound(rounds[9], playerCount))
-        && (rounds.size() < 11 || isValidSeaSaltRound(rounds[10], playerCount))
-        && (rounds.size() < 12 || isValidSeaSaltRound(rounds[11], playerCount))
-        && (rounds.size() < 13 || isValidSeaSaltRound(rounds[12], playerCount))
-        && (rounds.size() < 14 || isValidSeaSaltRound(rounds[13], playerCount))
-        && (rounds.size() < 15 || isValidSeaSaltRound(rounds[14], playerCount))
-        && (rounds.size() < 16 || isValidSeaSaltRound(rounds[15], playerCount))
-        && (rounds.size() < 17 || isValidSeaSaltRound(rounds[16], playerCount))
-        && (rounds.size() < 18 || isValidSeaSaltRound(rounds[17], playerCount))
-        && (rounds.size() < 19 || isValidSeaSaltRound(rounds[18], playerCount))
-        && (rounds.size() < 20 || isValidSeaSaltRound(rounds[19], playerCount));
+    function isSeaSaltWinner(data, count) {
+      return data.winnerName == 'Tie' && data.winnerPlayerId == null
+        || data.winnerName == data.playerNames[0] && data.winnerPlayerId == data.playerIds[0]
+        || data.winnerName == data.playerNames[1] && data.winnerPlayerId == data.playerIds[1]
+        || count > 2 && data.winnerName == data.playerNames[2] && data.winnerPlayerId == data.playerIds[2]
+        || count > 3 && data.winnerName == data.playerNames[3] && data.winnerPlayerId == data.playerIds[3];
     }
     function isValidSeaSaltPaperGame(data, uid) {
+      let count = data.playerNames.size();
+      let size = data.roundScores.size();
+      let target = count == 2 ? 40 : count == 3 ? 35 : 30;
       return data.keys().hasOnly(['ownerUid','gameSlug','playerNames','playerIds','roundScores','totals','targetScore','winnerName','winnerPlayerId','createdAt','completedAt'])
-        && data.keys().hasAll(['ownerUid','gameSlug','playerNames','playerIds','roundScores','totals','targetScore','winnerName','winnerPlayerId','createdAt','completedAt'])
+        && data.keys().size() == 11
         && data.ownerUid == uid
-        && data.gameSlug == 'sea-salt-paper'
-        && isValidNameList(data.playerNames)
-        && isValidPlayerIdList(data.playerIds, data.playerNames.size(), uid)
-        && areValidSeaSaltRounds(data.roundScores, data.playerNames.size())
-        && isValidTotalList(data.totals, data.playerNames.size())
-        && data.targetScore == (data.playerNames.size() == 2 ? 40 : (data.playerNames.size() == 3 ? 35 : 30))
-        && (data.totals[0] >= data.targetScore || data.totals[1] >= data.targetScore
-          || (data.playerNames.size() >= 3 && data.totals[2] >= data.targetScore)
-          || (data.playerNames.size() == 4 && data.totals[3] >= data.targetScore))
-        && (data.winnerName == 'Tie' || data.winnerName == data.playerNames[0]
-          || data.winnerName == data.playerNames[1]
-          || (data.playerNames.size() >= 3 && data.winnerName == data.playerNames[2])
-          || (data.playerNames.size() == 4 && data.winnerName == data.playerNames[3]))
-        && ((data.winnerName == 'Tie' && data.winnerPlayerId == null)
-          || (data.winnerName == data.playerNames[0] && data.winnerPlayerId == data.playerIds[0])
-          || (data.winnerName == data.playerNames[1] && data.winnerPlayerId == data.playerIds[1])
-          || (data.playerNames.size() >= 3 && data.winnerName == data.playerNames[2] && data.winnerPlayerId == data.playerIds[2])
-          || (data.playerNames.size() == 4 && data.winnerName == data.playerNames[3] && data.winnerPlayerId == data.playerIds[3]))
-        && data.createdAt is timestamp && data.createdAt == request.time
-        && data.completedAt is timestamp && data.completedAt == request.time;
+        && data.playerNames is list && count >= 2 && count <= 4
+        && data.playerNames.join('\n').matches('^[^\n]{1,50}(\n[^\n]{1,50})*$')
+        && data.playerIds is list && data.playerIds.size() == count
+        && data.playerIds.removeAll([null]).toSet().size() == data.playerIds.removeAll([null]).size()
+        && roundSheetPlayer(uid, data.playerIds[0]) && roundSheetPlayer(uid, data.playerIds[1])
+        && (count < 3 || roundSheetPlayer(uid, data.playerIds[2])) && (count < 4 || roundSheetPlayer(uid, data.playerIds[3]))
+        && data.roundScores is list && size >= 1 && size <= 20
+        && areSeaSaltRounds(seaSaltRoundList(data.roundScores, size), size, count)
+        && data.totals is list && data.totals.size() == count
+        && data.totals.join(',').matches('^(2000|1?[0-9]{1,3}([.][0-9]+)?)(,(2000|1?[0-9]{1,3}([.][0-9]+)?))*$')
+        && data.targetScore == target
+        && (data.totals[0] >= target || data.totals[1] >= target
+          || count > 2 && data.totals[2] >= target || count > 3 && data.totals[3] >= target)
+        && isSeaSaltWinner(data, count)
+        && data.createdAt == request.time && data.completedAt == request.time;
     }
     function isValidCastleComboNameList(names) {
       return names is list && names.size() >= 1 && names.size() <= 4
